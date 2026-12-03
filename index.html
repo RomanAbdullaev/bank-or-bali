@@ -112,7 +112,7 @@ canvas{image-rendering:pixelated}
 #miniBox{width:440px;background:#1a1c2c;border:4px solid #a7f070;box-shadow:6px 6px 0 #000;padding:14px;font-size:8px;line-height:13px}
 #miniBox h2{font-size:10px;color:#a7f070;margin:0 0 10px}
 .mopts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}.mopts button{font-size:9px!important;padding:12px 6px!important}
-.mopts.cards button{background:#12142a!important;box-shadow:none!important;border:3px solid #333c57!important;padding:10px!important}.mopts.cards button:hover{border-color:#a7f070!important}.bcard{display:block;position:relative;width:150px;height:94px;margin:0 auto;border:3px solid #000;border-radius:8px;box-shadow:inset 0 -6px 0 rgba(0,0,0,.18)}.bcard .chip{position:absolute;left:14px;top:30px;width:24px;height:18px;background:#c2a14d;border:2px solid #6e4530}.bcard .num{position:absolute;left:14px;right:14px;bottom:16px;height:4px;background:rgba(0,0,0,.28);box-shadow:0 0 0 0 transparent}.bcard .bk{position:absolute;right:10px;top:8px;font-size:7px;font-weight:normal;color:rgba(0,0,0,.4)}
+.mopts.cards button{background:#12142a!important;box-shadow:none!important;border:3px solid #333c57!important;padding:10px!important}.mopts.cards button:hover{border-color:#a7f070!important}.bcard{display:block;position:relative;width:150px;height:94px;margin:0 auto;border:3px solid #000;border-radius:8px;box-shadow:inset 0 -6px 0 rgba(0,0,0,.18)}.bcard .chip{position:absolute;left:14px;top:30px;width:24px;height:18px;background:#c2a14d;border:2px solid #6e4530}.bcard .num{position:absolute;left:14px;right:14px;bottom:16px;height:4px;background:rgba(0,0,0,.28);box-shadow:0 0 0 0 transparent}.bcard .bk{position:absolute;right:9px;top:8px;display:flex;align-items:center;gap:4px;font-size:6px;font-weight:normal;color:rgba(0,0,0,.5)}.bcard .hs{width:24px;height:15px;display:block}.bcard.dark .bk{color:#f4f4f4}.bcard.dark .num{background:rgba(255,255,255,.35)}
 .mem{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:10px}
 .mem button{height:70px;padding:0!important;display:flex;align-items:center;justify-content:center}
 .mem button canvas{width:48px;height:48px}.mem button.done{opacity:.35}
@@ -183,7 +183,7 @@ legend{font-family:'Press Start 2P',monospace;font-size:9px;color:var(--acc);pad
     <div id="clientBox"><canvas id="clientCv" width="24" height="24"></canvas><div id="clientName"></div><div id="bubble"></div></div>
     <div id="queueTitle"></div><div id="queue"></div>
   </div>
-  <div id="desk"><div id="note"></div><div id="jar"><canvas id="jarCv" width="20" height="26"></canvas><div class="jl">БАЛИ</div><div id="jarTxt"></div></div><canvas id="catCv" width="20" height="12"></canvas><div id="props"></div><div id="lampZone"><span>UV</span></div><div id="docs"></div><canvas id="lampCv" width="40" height="44"></canvas></div>
+  <div id="desk"><div id="note"></div><div id="jar"><canvas id="jarCv" width="20" height="26"></canvas><div class="jl">БАЛИ</div><div id="jarTxt"></div></div><canvas id="catCv" width="20" height="12"></canvas><div id="props"></div><div id="lampZone"></div><div id="docs"></div><canvas id="lampCv" width="40" height="44"></canvas></div>
   <div id="term">
     <div id="screen"><h3>ЧЕСТНОБАНК · ТЕРМИНАЛ v1.98</h3><div id="ops"></div><div id="fields"></div><div id="callStatus"></div><div id="termHint"></div></div>
     <div id="actions"><button id="bDo" class="primary">Выполнить</button><button id="bRefuse" class="danger">Отказать</button><button id="bShadow" class="shadow">Теневой</button><button id="bAsk">Спросить</button><button id="bCall">Позвонить в отдел</button></div>
@@ -669,7 +669,7 @@ function runMini(c, done) {
     miniShow(`<h2>ВЫПУСК КАРТЫ</h2><div>Какую карту выпустить?</div><div class="mopts cards"></div>`);
     const box = $('miniBox').querySelector('.mopts');
     const choose = i => { closeMini(); done(names[i] === c.cardColor ? {} : { colorWrong: true }); };
-    shuffle(names.map((n, i) => [n, i])).forEach(([n, i]) => { const b = document.createElement('button'); b.className = 'cardc'; b.setAttribute('aria-label', n); b.dataset.c = n; b.innerHTML = `<span class="bcard" style="background:${CARD_COLORS[n]}"><i class="chip"></i><i class="num"></i><b class="bk">BANK</b></span>`; b.onclick = () => choose(i); box.appendChild(b); });
+    shuffle(names.map((n, i) => [n, i])).forEach(([n, i]) => { const b = document.createElement('button'); b.className = 'cardc'; b.setAttribute('aria-label', n); b.dataset.c = n; b.innerHTML = `<span class="bcard" style="background:${CARD_COLORS[n]}"><i class="chip"></i><i class="num"></i><b class="bk"><svg class="hs" viewBox="0 0 16 10" shape-rendering="crispEdges" aria-hidden="true"><g fill="currentColor"><rect x="0" y="3" width="3" height="5" opacity=".6"/><rect x="13" y="2" width="3" height="5" opacity=".6"/><rect x="3" y="4" width="7" height="3"/><rect x="4" y="7" width="5" height="1"/><rect x="6" y="2" width="7" height="3"/><rect x="7" y="1" width="3" height="1"/></g><g fill="#000" opacity=".25"><rect x="5" y="5" width="1" height="2"/><rect x="7" y="5" width="1" height="2"/><rect x="9" y="3" width="1" height="2"/></g></svg>ЧЕСТНОБАНК</b></span>`; if (n === 'чёрный') b.firstChild.classList.add('dark'); b.onclick = () => choose(i); box.appendChild(b); });
     miniKeys = k => { const n = Number(k); if (n >= 1 && n <= 4) choose(n - 1); };
   } else if (c.service === 'transfer') {
     const country = c.country || pick(Object.keys(COUNTRIES)); const right = COUNTRIES[country] || 'Столица';
@@ -746,7 +746,7 @@ const HERO_LOOK = { skin: '#f2c9a0', hair: '#2b1d14', style: 0, shirt: '#3b5dc9'
 const heroFull = () => S.hero ? `${S.hero.first} ${S.hero.last}` : '';
 function showTitle() {
   S.phase = 'title'; S.cur = null; renderAll();
-  overlay(`<h1>BANK OR BALI?</h1><p class="dim">прототип 0.4 · 7 дней до сокращения (в прототипе — ${CFG.days})</p><p>Серогорск. «ЧестноБанк» — старый народный банк на ребрендинге. Вы — клерк. Объявлено сокращение. По 8 клиентов в день, норма — ${CFG.norm}. Работайте честно ради карьеры — или копите на «Сказочный Бали».</p><p class="dim">Нажмите на клиента в очереди, чтобы позвать его к окну. Документы можно двигать; клик по подчёркнутому значению вставляет его в терминал, или впишите вручную.</p>`,
+  overlay(`<h1>BANK OR BALI?</h1><p class="dim">прототип 0.5 · 7 дней до сокращения (в прототипе — ${CFG.days})</p><p>Серогорск. «ЧестноБанк» — старый народный банк на ребрендинге. Вы — клерк. Объявлено сокращение. По 8 клиентов в день, норма — ${CFG.norm}. Работайте честно ради карьеры — или копите на «Сказочный Бали».</p><p class="dim">Нажмите на клиента в очереди, чтобы позвать его к окну. Документы можно двигать; клик по подчёркнутому значению вставляет его в терминал, или впишите вручную.</p>`,
     [{ label: 'Начать смену', cls: 'primary', primary: true, fn: showCreate }]);
 }
 const CC_OPTS = { skin: SKIN, hair: HAIR, style: [0, 1, 2, 3], shirt: SHIRT };
@@ -817,7 +817,7 @@ function showEnding(firedByNorm) {
   if (key === 'month') store.set('bc_portrait', { look: S.hero.look, name: heroFull(), date: fmtDate(today()) });
   const seen = store.get('bc_endings') || []; if (!seen.includes(key)) { seen.push(key); store.set('bc_endings', seen); }
   S.phase = 'ending'; renderAll();
-  overlay(`<h1>${E[key][0]}</h1><img class="face" src="${faceImg(Object.assign({}, S.hero.look, { bg: '#257179' }))}"><p>${E[key][1]}</p>${extra ? `<p>${extra}</p>` : ''}<p class="dim" style="clear:both">${esc(heroFull())}. Копилка: ${S.bali}.</p><p class="dim">Секретная концовка: ??? (в версии 0.4)</p>`,
+  overlay(`<h1>${E[key][0]}</h1><img class="face" src="${faceImg(Object.assign({}, S.hero.look, { bg: '#257179' }))}"><p>${E[key][1]}</p>${extra ? `<p>${extra}</p>` : ''}<div style="clear:both"></div>`,
     [{ label: 'Сыграть снова', cls: 'primary', primary: true, fn: showTitle }]);
 }
 let toastTimer = null;
@@ -1153,15 +1153,15 @@ function wcBg(s, t) {
   [[40, 40], [44, 46], [42, 52], [47, 58]].forEach(([x, y], i, a) => { if (i) { const [px, py] = a[i - 1]; for (let k = 0; k <= 6; k++) P('#8a8a8a', px + (x - px) * k / 6, py + (y - py) * k / 6); } });
   P(Math.floor(t / 130) % 9 === 0 ? '#666' : '#fff8c0', 70, 0, 20, 2);
   [92, 114, 136].forEach(x => { P('#94b0c2', x, 18, 20, 56); P('#7a90a8', x, 18, 1, 56); P('#566c86', x + 16, 44, 2, 3); });
-  P('#c8c0b0', 24, 8, 44, 30); P('#cfe8ff', 26, 10, 40, 26); P('#e8f4ff', 28, 12, 10, 3); T('Улыбайтесь!', 27, 30, '#b13e53', 3);
+  P('#c8c0b0', 24, 8, 44, 30); P('#cfe8ff', 26, 10, 40, 26); P('#e8f4ff', 28, 12, 10, 3);
   P('#d0d0d0', 4, 44, 14, 10); P('#94b0c2', 6, 54, 10, 1);
 }
 const stallFeet = ({ P }) => { P('#1a1c2c', 118, 74, 6, 3); P('#1a1c2c', 126, 74, 6, 3); P('#29366f', 119, 70, 4, 4); P('#29366f', 127, 70, 4, 4); P('#f4ecd6', 116, 66, 18, 4); };
-const mirrorHero = s => { s.F(heroLook(), 34, 12, 1); s.T('Улыбайтесь!', 27, 30, '#b13e53', 3); };
+const mirrorHero = s => { s.F(heroLook(), 34, 12, 1); };
 const phoneHero = ({ P }, t) => { P('#1a1c2c', 60, 52, 14, 22); P('#0b1a12', 61, 54, 12, 17); const o = Math.floor(t / 300) % 2; P('#5ff2ff', 64 + o, 58, 3, 7); P('#ff5fa2', 66 - o, 59, 3, 7); P('#f4f4f4', 65, 59, 3, 6); };
 function picCutlet(s, t) { const { P } = s; P('#7a6a58', 0, 0, 160, 90); P('#c2a14d', 0, 56, 160, 34); P('#f4f4f4', 44, 46, 72, 22); P('#f4f4f4', 48, 44, 64, 26); P('#d8d8d8', 50, 48, 60, 18); P('#ffe27a', 56, 50, 24, 12); P('#8a5a3b', 84, 50, 20, 11); P('#6e4530', 84, 58, 20, 3); P('#94b0c2', 122, 42, 2, 28); P('#94b0c2', 120, 42, 6, 2); P('rgba(255,255,255,.6)', 70 + Math.floor(t / 400) % 3, 38, 1, 5); }
 function picStairs(s, t) { smokeBg(s, t); s.F(heroLook(), 8, 34, 2); }
-function picToilet(s, t) { const { P, T } = s; wcBg(s, t); P('#94b0c2', 40, 10, 50, 64); P('#7a90a8', 40, 10, 1, 64); P('#29366f', 54, 74, 6, 4); P('#29366f', 70, 74, 6, 4); P('#1a1c2c', 52, 78, 9, 3); P('#1a1c2c', 69, 78, 9, 3); P('#f4f4f4', 5, 5, 16, 16); P('#1a1c2c', 12, 8, 2, 6); P('#1a1c2c', 12, 13, 6, 2); T('13-14', 3, 23, '#1a1c2c', 3); }
+function picToilet(s, t) { const { P, T } = s; wcBg(s, t); P('#94b0c2', 40, 10, 50, 64); P('#7a90a8', 40, 10, 1, 64); P('#29366f', 54, 74, 6, 4); P('#29366f', 70, 74, 6, 4); P('#1a1c2c', 52, 78, 9, 3); P('#1a1c2c', 69, 78, 9, 3); P('#1a1c2c', 4, 4, 18, 18); P('#f4f4f4', 5, 5, 16, 16); P('#1a1c2c', 12, 6, 2, 2); P('#1a1c2c', 12, 18, 2, 2); P('#1a1c2c', 6, 12, 2, 2); P('#1a1c2c', 18, 12, 2, 2); P('#1a1c2c', 12, 8, 2, 5); P('#1a1c2c', 14, 11, 2, 2); P('#1a1c2c', 16, 10, 1, 2); P('#b13e53', 12, 12, 2, 2); }
 const deskBg = ({ P }) => { P('#2f3550', 0, 0, 160, 30); P('#9a6440', 0, 30, 160, 60); for (let y = 34; y < 90; y += 8) P('#8c5a3a', 0, y, 160, 1); };
 const FOOD = [
   { draw: (s) => { const { P, T } = s; deskBg(s); P('#e0b070', 48, 46, 44, 6); P('#38b764', 46, 52, 48, 3); P('#ff9fa0', 48, 55, 44, 3); P('#e0b070', 48, 58, 44, 6); P('rgba(255,255,255,.35)', 44, 42, 52, 26); P('#c68b59', 106, 40, 18, 24); P('#b13e53', 106, 37, 18, 4); P('#ffcd75', 108, 46, 14, 7); P('#ffcd75', 14, 34, 26, 18); T('обед!', 16, 41, '#b13e53', 3); }, text: () => '«Ненавижу арахисовое масло»' },
