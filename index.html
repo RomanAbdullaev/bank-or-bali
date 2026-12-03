@@ -61,12 +61,16 @@ canvas{image-rendering:pixelated}
 #note b{color:#b13e53}
 #props{position:absolute;right:8px;top:8px;display:flex;flex-direction:column;gap:6px;align-items:flex-end}
 .prop{font-size:6px;background:#1a1c2c;border:2px solid #000;padding:4px 6px;color:var(--acc)}
-#jar{position:absolute;left:188px;top:10px;width:64px;text-align:center;font-size:6px;line-height:9px;color:#ffcd75;z-index:1}#jarCv{width:40px;height:52px;display:block;margin:0 auto 2px}#jar .jl{color:#fff}#jar .jb{height:5px;background:#1a1c2c;border:1px solid #000;margin:3px 6px 0}#jar .jb i{display:block;height:100%;background:#ffcd75}
+#jar{position:absolute;left:188px;top:10px;width:64px;text-align:center;font-size:6px;line-height:9px;color:#ffcd75;z-index:1}#jarCv{width:40px;height:52px;display:block;margin:0 auto 2px}#jar .jl{color:#fff}
 #catCv{position:absolute;left:10px;bottom:12px;width:80px;height:48px;display:none;pointer-events:none}
 .scene{display:block;width:560px;height:315px;margin:0 auto 10px;border:3px solid #000;image-rendering:pixelated}.scene.sm{width:480px;height:270px}
-#lampZone{position:absolute;right:8px;bottom:8px;width:120px;height:80px;border:3px dashed #ffcd75;background:rgba(80,40,140,.35);font-size:6px;line-height:10px;color:#ffcd75;display:none;align-items:center;justify-content:center;text-align:center;padding:4px}
-#lampZone.on{display:flex}#lampZone.hot{background:rgba(160,80,255,.65);box-shadow:0 0 14px #b56bff;color:#fff}
-#docs{position:absolute;inset:0}
+#lampZone{position:absolute;left:150px;top:404px;width:140px;height:102px;display:none;align-items:flex-end;justify-content:center;padding-bottom:10px;font-size:6px;color:rgba(230,200,255,.55);clip-path:polygon(63% 0,93% 0,100% 100%,0 100%);background:radial-gradient(ellipse 70% 30% at 55% 88%,rgba(190,110,255,.55),rgba(150,70,255,.12) 70%,transparent),linear-gradient(180deg,rgba(181,107,255,.32),rgba(140,70,240,.2));pointer-events:none;animation:uvHum 2.4s steps(4) infinite}
+#lampZone.on{display:flex}#lampZone.hot{background:radial-gradient(ellipse 75% 34% at 55% 88%,rgba(220,160,255,.8),rgba(170,90,255,.3) 70%,transparent),linear-gradient(180deg,rgba(200,130,255,.55),rgba(160,80,255,.38));color:#fff}
+@keyframes uvHum{0%,100%{opacity:1}50%{opacity:.85}75%{opacity:.95}}
+#lampCv{position:absolute;right:2px;bottom:4px;width:120px;height:132px;display:none;pointer-events:none;z-index:1}
+#docs{z-index:2}.doc.uvlit{box-shadow:0 0 14px #b56bff,3px 3px 0 rgba(0,0,0,.45)}.doc.uvlit::after{content:'';position:absolute;inset:0;background:rgba(150,70,255,.28);mix-blend-mode:multiply;pointer-events:none}
+#coffeeCv{width:72px;height:102px;display:block}
+#docs{position:absolute;inset:0;z-index:2}
 .doc{position:absolute;width:168px;background:var(--paper);color:var(--paperInk);border:2px solid #000;box-shadow:3px 3px 0 rgba(0,0,0,.45);font-size:6px;line-height:10px;padding:5px;cursor:grab;touch-action:none}
 .doc.dragging{cursor:grabbing;z-index:50}
 .doc h4{margin:0 0 4px;font-size:7px;font-weight:normal;background:var(--paperInk);color:var(--paper);padding:2px 4px}
@@ -104,7 +108,7 @@ canvas{image-rendering:pixelated}
 .cc{display:flex;gap:18px;align-items:flex-start}.cc canvas{width:144px;height:144px;border:4px solid #000;flex:none}
 .cc label{font-size:7px;color:var(--dim)}.cc input{font-family:inherit;font-size:9px;background:#000;color:var(--ink);border:2px solid #566c86;padding:5px;width:240px;margin:3px 0 8px}
 .cc .opt{display:flex;align-items:center;gap:6px;margin-bottom:6px;font-size:7px}.cc .opt span{width:120px;text-align:center}
-#mini{position:absolute;left:304px;top:30px;width:656px;height:510px;background:rgba(10,10,20,.7);display:flex;align-items:center;justify-content:center;z-index:90}
+#mini{position:absolute;left:0;top:0;width:960px;height:540px;background:rgba(10,10,20,.7);display:flex;align-items:center;justify-content:center;z-index:90}
 #miniBox{width:440px;background:#1a1c2c;border:4px solid #a7f070;box-shadow:6px 6px 0 #000;padding:14px;font-size:8px;line-height:13px}
 #miniBox h2{font-size:10px;color:#a7f070;margin:0 0 10px}
 .mopts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}.mopts button{font-size:9px!important;padding:12px 6px!important}
@@ -155,7 +159,7 @@ legend{font-family:'Press Start 2P',monospace;font-size:9px;color:var(--acc);pad
 .brow input{font:15px Inter,sans-serif;color:var(--ink);background:#0d0e17;border:2px solid var(--line);padding:7px 8px;text-align:right;min-height:40px}
 .brow small{display:block;color:var(--dim);font-size:12px}
 @media(max-width:760px){#editView{flex-direction:column;overflow:auto}#list{width:100%;max-height:45vh;border-right:0;border-bottom:3px solid var(--panel)}#form{overflow:visible}.choiceRow{grid-template-columns:1fr 1fr}}
-@media(prefers-reduced-motion:reduce){#desk{transition:none}}
+@media(prefers-reduced-motion:reduce){#desk{transition:none}#lampZone{animation:none}}
 </style>
 </head>
 <body>
@@ -179,7 +183,7 @@ legend{font-family:'Press Start 2P',monospace;font-size:9px;color:var(--acc);pad
     <div id="clientBox"><canvas id="clientCv" width="24" height="24"></canvas><div id="clientName"></div><div id="bubble"></div></div>
     <div id="queueTitle"></div><div id="queue"></div>
   </div>
-  <div id="desk"><div id="note"></div><div id="jar"><canvas id="jarCv" width="20" height="26"></canvas><div class="jl">БАЛИ</div><div id="jarTxt"></div><div class="jb"><i id="jarBar"></i></div></div><canvas id="catCv" width="20" height="12"></canvas><div id="props"></div><div id="lampZone">UV-ЛАМПА: перетащите сюда документ</div><div id="docs"></div></div>
+  <div id="desk"><div id="note"></div><div id="jar"><canvas id="jarCv" width="20" height="26"></canvas><div class="jl">БАЛИ</div><div id="jarTxt"></div></div><canvas id="catCv" width="20" height="12"></canvas><div id="props"></div><div id="lampZone"><span>UV</span></div><div id="docs"></div><canvas id="lampCv" width="40" height="44"></canvas></div>
   <div id="term">
     <div id="screen"><h3>ЧЕСТНОБАНК · ТЕРМИНАЛ v1.98</h3><div id="ops"></div><div id="fields"></div><div id="callStatus"></div><div id="termHint"></div></div>
     <div id="actions"><button id="bDo" class="primary">Выполнить</button><button id="bRefuse" class="danger">Отказать</button><button id="bShadow" class="shadow">Теневой</button><button id="bAsk">Спросить</button><button id="bCall">Позвонить в отдел</button></div>
@@ -472,7 +476,8 @@ const say = line => { $('bubble').textContent = line || ''; };
 function renderNote() {
   $('note').innerHTML = `<b>ЧЕСТНОБАНК · ПАМЯТКА</b><br>Сегодня: ${fmtDate(today())}<br><br><b>СТОП-ЛИСТ стран:</b><br>• ${STOP.map(esc).join('<br>• ')}<br><br>Лимит перевода: ${CFG.transferLimit.toLocaleString('ru-RU')} без декларации<br>Паспорт и доверенность — проверь срок!<br>Имя и подпись в паспорте = в заявлении. Фото = лицо.`;
   const PROPS = { coffee: 'Кофемашина', lamp: 'UV-лампа', autofill: 'Автозаполнение', monitor: 'Поиск по справочнику', sign: 'Табличка', ficus: 'Фикус' };
-  $('props').innerHTML = S.upgrades.map(u => `<div class="prop">${PROPS[u]}</div>`).join('');
+  $('props').innerHTML = (has('coffee') ? '<canvas id="coffeeCv" width="24" height="34" title="Кофемашина"></canvas>' : '') + S.upgrades.filter(u => u !== 'coffee' && u !== 'lamp').map(u => `<div class="prop">${PROPS[u]}</div>`).join('');
+  $('lampCv').style.display = has('lamp') ? 'block' : 'none';
   $('lampZone').classList.toggle('on', has('lamp') && !(S.event && S.event.type === 'light'));
   $('desk').classList.toggle('dark', !!(S.event && S.event.type === 'light'));
 }
@@ -557,10 +562,10 @@ function attachDrag(el, d) {
     if (e.button !== 0) return; const sx = e.clientX, sy = e.clientY, ox = d.x, oy = d.y; let moved = false; const val = e.target.closest('.val.f');
     el.setPointerCapture(e.pointerId);
     el.onpointermove = ev => { const dx = (ev.clientX - sx) / S.scale, dy = (ev.clientY - sy) / S.scale; if (!moved && Math.abs(dx) + Math.abs(dy) > 4) { moved = true; el.classList.add('dragging'); }
-      if (moved) { d.x = Math.max(0, Math.min(352 - el.offsetWidth, ox + dx)); d.y = Math.max(0, Math.min(510 - el.offsetHeight, oy + dy)); el.style.left = d.x + 'px'; el.style.top = d.y + 'px'; $('lampZone').classList.toggle('hot', overLamp(el)); } };
+      if (moved) { d.x = Math.max(0, Math.min(352 - el.offsetWidth, ox + dx)); d.y = Math.max(0, Math.min(510 - el.offsetHeight, oy + dy)); el.style.left = d.x + 'px'; el.style.top = d.y + 'px'; const uv = overLamp(el); $('lampZone').classList.toggle('hot', uv); el.classList.toggle('uvlit', uv); } };
     el.onpointerup = ev => { el.onpointermove = null; el.onpointerup = null; el.classList.remove('dragging');
       if (!moved) { if (val) clickValue(val.dataset.f, val.textContent); return; }
-      $('lampZone').classList.remove('hot');
+      $('lampZone').classList.remove('hot'); el.classList.remove('uvlit');
       if (overLamp(el)) { d.revealed = true; renderDocs(); return; }
       el.style.pointerEvents = 'none'; const under = document.elementFromPoint(ev.clientX, ev.clientY); el.style.pointerEvents = '';
       if (under && under.closest('#term') && has('autofill')) { autofill(d); d.x = ox; d.y = oy; renderDocs(); } };
@@ -741,7 +746,7 @@ const HERO_LOOK = { skin: '#f2c9a0', hair: '#2b1d14', style: 0, shirt: '#3b5dc9'
 const heroFull = () => S.hero ? `${S.hero.first} ${S.hero.last}` : '';
 function showTitle() {
   S.phase = 'title'; S.cur = null; renderAll();
-  overlay(`<h1>BANK OR BALI?</h1><p class="dim">прототип 0.3 · 7 дней до сокращения (в прототипе — ${CFG.days})</p><p>Серогорск. «ЧестноБанк» — старый народный банк на ребрендинге. Вы — клерк. Объявлено сокращение. По 8 клиентов в день, норма — ${CFG.norm}. Работайте честно ради карьеры — или копите на «Сказочный Бали».</p><p class="dim">Нажмите на клиента в очереди, чтобы позвать его к окну. Документы можно двигать; клик по подчёркнутому значению вставляет его в терминал, или впишите вручную.</p>`,
+  overlay(`<h1>BANK OR BALI?</h1><p class="dim">прототип 0.4 · 7 дней до сокращения (в прототипе — ${CFG.days})</p><p>Серогорск. «ЧестноБанк» — старый народный банк на ребрендинге. Вы — клерк. Объявлено сокращение. По 8 клиентов в день, норма — ${CFG.norm}. Работайте честно ради карьеры — или копите на «Сказочный Бали».</p><p class="dim">Нажмите на клиента в очереди, чтобы позвать его к окну. Документы можно двигать; клик по подчёркнутому значению вставляет его в терминал, или впишите вручную.</p>`,
     [{ label: 'Начать смену', cls: 'primary', primary: true, fn: showCreate }]);
 }
 const CC_OPTS = { skin: SKIN, hair: HAIR, style: [0, 1, 2, 3], shirt: SHIRT };
@@ -822,7 +827,7 @@ $('bSpeed').onclick = () => { S.speed = S.speed === 1 ? 3 : 1; renderTop(); };
 function fit() { const v = $('playView'); const s = Math.min(v.clientWidth / 960, v.clientHeight / 540) || 1; S.scale = s; $('game').style.transform = `scale(${s})`; $('wrap').style.width = 960 * s + 'px'; $('wrap').style.height = 540 * s + 'px'; }
 addEventListener('resize', fit);
 let last = performance.now();
-function loop(t) { const dt = Math.min(0.1, (t - last) / 1000) * S.speed; last = t; if (S.phase === 'shift' && $('overlay').classList.contains('hidden') && $('playView').classList.contains('on')) tick(dt); drawWeather(t); drawCat(t); if (anim) anim(t); requestAnimationFrame(loop); }
+function loop(t) { const dt = Math.min(0.1, (t - last) / 1000) * S.speed; last = t; if (S.phase === 'shift' && $('overlay').classList.contains('hidden') && $('playView').classList.contains('on')) tick(dt); drawWeather(t); drawCat(t); drawCoffee(t); drawLamp(t); if (anim) anim(t); requestAnimationFrame(loop); }
 
 /* ================= База данных и вкладки ================= */
 let db = null, canWrite = false, online = false;
@@ -1228,7 +1233,41 @@ function drawJar() {
   P('#b13e53', 2, 0, 16, 3); P('rgba(200,230,255,.3)', 1, 3, 18, 22);
   const h = Math.round(21 * fill); for (let i = 0; i < h; i++) P(i % 3 ? '#c2a14d' : '#ffcd75', 2, 24 - i, 16, 1);
   P('#cfe8ff', 1, 3, 1, 22); P('#cfe8ff', 18, 3, 1, 22); P('#cfe8ff', 1, 25, 18, 1); P('#f4f4f4', 4, 6, 1, 6);
-  $('jarTxt').textContent = `${S.bali}/${CFG.baliCost}`; $('jarBar').style.width = Math.round(fill * 100) + '%';
+  $('jarTxt').textContent = `${S.bali}/${CFG.baliCost}`;
+}
+function drawCoffee(t) {
+  const cv = $('coffeeCv'); if (!cv) return; const g = cv.getContext('2d'); g.clearRect(0, 0, 24, 34);
+  const P = (c, x, y, w = 1, h = 1) => { g.fillStyle = c; g.fillRect(x, y, w, h); }, o = 6;
+  // пар над крышкой
+  for (let k = 0; k < 3; k++) { const ph = ((t / 900) + k / 3) % 1, y = Math.round(o - 1 - ph * 6), x = 6 + k * 4 + Math.round(Math.sin(t / 300 + k * 2) * 1.2); g.globalAlpha = 0.75 * (1 - ph); P('#f4f4f4', x, y); P('#cfe8ff', x + (k % 2 ? 1 : -1), y - 1); }
+  g.globalAlpha = 1;
+  P('#1a1c2c', 1, o, 22, 3); P('#566c86', 2, o + 1, 20, 1);                     // крышка
+  P('#333c57', 2, o + 3, 20, 20); P('#41485d', 2, o + 3, 2, 20);               // корпус
+  P('#1a1c2c', 15, o + 5, 6, 11); P('#41a6f6', 16, o + 8, 4, 7); P('#73eff7', 16, o + 8, 4, 1); // бак с водой
+  P('#1a1c2c', 6, o + 5, 6, 3); P('#566c86', 8, o + 8, 2, 1);                  // носик
+  const dp = (t / 450) % 1; if (dp < 0.8) P('#4a2a14', 8, o + 9 + Math.round(dp * 6));   // капля
+  P('#94b0c2', 4, o + 13, 10, 1); P('#94b0c2', 4, o + 13, 1, 10); P('#94b0c2', 13, o + 13, 1, 10); P('#94b0c2', 4, o + 22, 10, 1); // колба
+  P('rgba(200,230,255,.18)', 5, o + 14, 8, 3); P('#f4f4f4', 5, o + 14, 1, 3);
+  P('#4a2a14', 5, o + 17, 8, 5); P('#6b3e1f', 5, o + 17, 8, 1);               // кофе
+  for (let k = 0; k < 4; k++) { const bp = ((t / 520) + k * 0.27) % 1, bx = 5 + ((k * 5 + Math.floor(t / 2080)) % 8), by = o + 21 - Math.round(bp * 4); P(bp > 0.8 ? '#c2a14d' : '#a0703c', bx, by); } // бульки
+  if (Math.floor(t / 260) % 3 === 0) P('#a0703c', 6 + Math.floor(t / 780) % 6, o + 16); // всплеск над поверхностью
+  P('#94b0c2', 14, o + 15, 2, 1); P('#94b0c2', 15, o + 15, 1, 5); P('#94b0c2', 14, o + 19, 2, 1); // ручка
+  P('#b13e53', 4, o + 23, 10, 1);                                               // плитка
+  P('#1a1c2c', 1, o + 24, 22, 3); P('#566c86', 2, o + 24, 20, 1);              // подставка
+  P(Math.floor(t / 700) % 2 ? '#a7f070' : '#38b764', 18, o + 19, 2, 1);        // индикатор
+}
+function drawLamp(t) {
+  const cv = $('lampCv'); if (!has('lamp')) return; const g = cv.getContext('2d'); g.clearRect(0, 0, 40, 44);
+  const P = (c, x, y, w = 1, h = 1) => { g.fillStyle = c; g.fillRect(x, y, w, h); }, off = evOn('light');
+  P('#1a1c2c', 24, 40, 14, 4); P('#41485d', 25, 40, 12, 1);                    // основание
+  P('#1a1c2c', 30, 14, 3, 26); P('#566c86', 31, 14, 1, 26);                    // стойка
+  for (let i = 0; i < 14; i++) { P('#1a1c2c', 30 - i, 14 - Math.round(i * 0.45), 2, 2); P('#566c86', 30 - i, 14 - Math.round(i * 0.45), 1, 1); } // плечо
+  P('#c2a14d', 30, 13, 3, 3);                                                   // шарнир
+  P('#1a1c2c', 3, 4, 15, 6); P('#41285e', 4, 5, 13, 4); P('#8b5ab5', 4, 5, 13, 1); // плафон
+  P('#1a1c2c', 2, 9, 17, 2);
+  const fl = !off && Math.floor(t / 90) % 23 !== 0;                             // лёгкое мерцание
+  P(off ? '#333c57' : fl ? '#e6c8ff' : '#b56bff', 4, 10, 13, 1);               // трубка
+  if (!off && fl) { g.globalAlpha = .45; P('#b56bff', 3, 11, 15, 1); g.globalAlpha = 1; }
 }
 function drawCat(t) {
   const cv = $('catCv'); cv.style.display = S.cat ? 'block' : 'none'; if (!S.cat) return;
