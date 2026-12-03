@@ -21,7 +21,7 @@ body{font:15px/1.5 Inter,system-ui,sans-serif;display:flex;flex-direction:column
 #nav .logo{font-family:'Press Start 2P',monospace;font-size:11px;color:var(--acc);margin-right:10px;white-space:nowrap}
 #nav button{font:600 13px Inter,sans-serif;color:var(--ink);background:transparent;border:2px solid transparent;border-radius:0;padding:6px 10px;cursor:pointer;white-space:nowrap}
 #nav button.on{border-color:var(--acc);color:var(--acc)}
-#nav .sp{flex:1}
+#nav .sp{flex:1}#ver{font:600 12px Inter,sans-serif;color:var(--dim);margin-left:8px;white-space:nowrap}
 #dbStatus{font-size:12px;color:var(--dim);white-space:nowrap}
 .view{flex:1;min-height:0;display:none}
 .view.on{display:flex}
@@ -168,6 +168,7 @@ legend{font-family:'Press Start 2P',monospace;font-size:9px;color:var(--acc);pad
   <button data-v="play" class="on">Играть</button>
   <button data-v="edit">Редакция</button>
   <button data-v="bal">Баланс</button>
+  <span id="ver"></span>
   <span class="sp"></span>
   <span id="dbStatus">Подключаю базу…</span>
   <button id="bExport">Скачать HTML</button>
@@ -218,7 +219,9 @@ legend{font-family:'Press Start 2P',monospace;font-size:9px;color:var(--acc);pad
 'use strict';
 const PAGE_SRC = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
 const SEED = JSON.parse(document.getElementById('seed').textContent);
+const VERSION = '0.6'; // версия прототипа: меняется только здесь
 const $ = id => document.getElementById(id);
+$('ver').textContent = 'v' + VERSION;
 const rnd = n => Math.floor(Math.random() * n);
 const pick = a => a[rnd(a.length)];
 const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = rnd(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
@@ -746,7 +749,7 @@ const HERO_LOOK = { skin: '#f2c9a0', hair: '#2b1d14', style: 0, shirt: '#3b5dc9'
 const heroFull = () => S.hero ? `${S.hero.first} ${S.hero.last}` : '';
 function showTitle() {
   S.phase = 'title'; S.cur = null; renderAll();
-  overlay(`<h1>BANK OR BALI?</h1><p class="dim">прототип 0.5 · 7 дней до сокращения (в прототипе — ${CFG.days})</p><p>Серогорск. «ЧестноБанк» — старый народный банк на ребрендинге. Вы — клерк. Объявлено сокращение. По 8 клиентов в день, норма — ${CFG.norm}. Работайте честно ради карьеры — или копите на «Сказочный Бали».</p><p class="dim">Нажмите на клиента в очереди, чтобы позвать его к окну. Документы можно двигать; клик по подчёркнутому значению вставляет его в терминал, или впишите вручную.</p>`,
+  overlay(`<h1>BANK OR BALI?</h1><p class="dim">прототип ${VERSION} · 7 дней до сокращения (в прототипе — ${CFG.days})</p><p>Серогорск. «ЧестноБанк» — старый народный банк на ребрендинге. Вы — клерк. Объявлено сокращение. По 8 клиентов в день, норма — ${CFG.norm}. Работайте честно ради карьеры — или копите на «Сказочный Бали».</p><p class="dim">Нажмите на клиента в очереди, чтобы позвать его к окну. Документы можно двигать; клик по подчёркнутому значению вставляет его в терминал, или впишите вручную.</p>`,
     [{ label: 'Начать смену', cls: 'primary', primary: true, fn: showCreate }]);
 }
 const CC_OPTS = { skin: SKIN, hair: HAIR, style: [0, 1, 2, 3], shirt: SHIRT };
