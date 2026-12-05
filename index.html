@@ -63,7 +63,7 @@ canvas{image-rendering:pixelated}
 .prop{font-size:6px;background:#1a1c2c;border:2px solid #000;padding:4px 6px;color:var(--acc)}
 #jar{position:absolute;left:188px;top:10px;width:64px;text-align:center;font-size:6px;line-height:9px;color:#ffcd75;z-index:1}#jarCv{width:40px;height:52px;display:block;margin:0 auto 2px}#jar .jl{color:#fff}
 #catCv{position:absolute;left:10px;bottom:12px;width:80px;height:48px;display:none;pointer-events:none}
-.flags button.flagb{padding:6px;background:#333c57}.flags canvas{width:72px;height:48px;image-rendering:pixelated;display:block}
+.mopts.flags{grid-template-columns:auto auto;justify-content:center;gap:16px 24px;margin-top:14px}.mopts.flags button.flagb{padding:0!important;background:transparent!important;box-shadow:none!important;border:3px solid #1a1c2c!important;outline:2px solid #333c57;line-height:0}.mopts.flags button.flagb:hover,.mopts.flags button.flagb:focus-visible{outline-color:#a7f070}.flags canvas{width:96px;height:64px;image-rendering:pixelated;display:block}
 .scene{display:block;width:560px;height:315px;margin:0 auto 10px;border:3px solid #000;image-rendering:pixelated}.scene.sm{width:480px;height:270px}
 #lampZone{position:absolute;left:150px;top:404px;width:140px;height:102px;display:none;align-items:flex-end;justify-content:center;padding-bottom:10px;font-size:6px;color:rgba(230,200,255,.55);clip-path:polygon(63% 0,93% 0,100% 100%,0 100%);background:radial-gradient(ellipse 70% 30% at 55% 88%,rgba(190,110,255,.55),rgba(150,70,255,.12) 70%,transparent),linear-gradient(180deg,rgba(181,107,255,.32),rgba(140,70,240,.2));pointer-events:none;animation:uvHum 2.4s steps(4) infinite}
 #lampZone.on{display:flex}#lampZone.hot{background:radial-gradient(ellipse 75% 34% at 55% 88%,rgba(220,160,255,.8),rgba(170,90,255,.3) 70%,transparent),linear-gradient(180deg,rgba(200,130,255,.55),rgba(160,80,255,.38));color:#fff}
@@ -220,7 +220,7 @@ legend{font-family:'Press Start 2P',monospace;font-size:9px;color:var(--acc);pad
 'use strict';
 const PAGE_SRC = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
 const SEED = JSON.parse(document.getElementById('seed').textContent);
-const VERSION = '0.7'; // версия прототипа: меняется только здесь
+const VERSION = '0.8'; // версия прототипа: меняется только здесь
 const $ = id => document.getElementById(id);
 $('ver').textContent = 'v' + VERSION;
 const rnd = n => Math.floor(Math.random() * n);
@@ -1681,7 +1681,7 @@ function showEnding(firedByNorm) {
 function endingScreen(key, title, text, extra) {
   const seen = store.get('bc_endings') || []; if (!seen.includes(key)) { seen.push(key); store.set('bc_endings', seen); }
   S.phase = 'ending'; renderAll();
-  overlay(`<h1>${title}</h1><img class="face" src="${faceImg(Object.assign({}, S.hero.look, { bg: '#257179' }))}"><p>${esc(text)}</p>${extra ? `<p>${esc(extra)}</p>` : ''}<p class="dim">${warm() ? 'Тёплая версия' : 'Грустная версия'}</p><div style="clear:both"></div>`,
+  overlay(`<h1>${title}</h1><img class="face" src="${faceImg(Object.assign({}, S.hero.look, { bg: '#257179' }))}"><p>${esc(text)}</p>${extra ? `<p>${esc(extra)}</p>` : ''}<div style="clear:both"></div>`,
     [{ label: 'Сыграть снова', cls: 'primary', primary: true, fn: showTitle }]);
 }
 function takeOffBadge() {
