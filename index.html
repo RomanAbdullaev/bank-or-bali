@@ -222,7 +222,7 @@ legend{font-family:'Press Start 2P',monospace;font-size:9px;color:var(--acc);pad
 'use strict';
 const PAGE_SRC = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
 const SEED = JSON.parse(document.getElementById('seed').textContent);
-const VERSION = '0.9'; // версия прототипа: меняется только здесь
+const VERSION = '0.10'; // версия прототипа: меняется только здесь
 const $ = id => document.getElementById(id);
 $('ver').textContent = 'v' + VERSION;
 const rnd = n => Math.floor(Math.random() * n);
@@ -483,7 +483,27 @@ function renderClient() {
   if (!c) { const g = cv.getContext('2d'); g.fillStyle = '#1a1c2c'; g.fillRect(0, 0, 24, 24); $('clientName').textContent = ''; return; }
   drawFace(cv, c.look); $('clientName').innerHTML = esc(c.name) + (c.tag === 'denim' ? '<br><span class="dim">в джинсовой куртке</span>' : '');
 }
-const say = line => { $('bubble').textContent = line || ''; };
+/* Печатная машинка: реплики клиента и текст катсцен появляются постепенно */
+const TW_MS = 18, TW_COMMA = 70, TW_STOP = 170; // мс на символ и паузы после знаков
+const twDelay = ch => /[.!?…]/.test(ch) ? TW_STOP : /[,;:—]/.test(ch) ? TW_COMMA : TW_MS;
+let bubbleLine = null, bubbleTimer = null;
+const say = line => {
+  line = line || ''; if (line === bubbleLine) return; bubbleLine = line; clearTimeout(bubbleTimer); const el = $('bubble');
+  if (!line) { el.textContent = ''; return; }
+  let j = 0; const st = () => { j++; el.textContent = line.slice(0, j); if (j < line.length) bubbleTimer = setTimeout(st, twDelay(line[j - 1])); }; st();
+  el.onclick = () => { clearTimeout(bubbleTimer); el.textContent = line; };
+};
+const TW = { timer: null, done: null };
+function typewrite(root, onDone) {
+  clearTimeout(TW.timer); TW.done = null;
+  const nodes = []; root.querySelectorAll('p:not(.now)').forEach(p => { if (p.closest('.btns')) return; const w = document.createTreeWalker(p, NodeFilter.SHOW_TEXT); let n; while ((n = w.nextNode())) if (n.nodeValue.trim()) nodes.push([n, n.nodeValue]); });
+  if (!nodes.length) { onDone(); return; }
+  nodes.forEach(([n]) => { n.nodeValue = ''; });
+  let i = 0, j = 0;
+  const finish = () => { clearTimeout(TW.timer); TW.timer = null; TW.done = null; nodes.forEach(([n, t]) => { n.nodeValue = t; }); onDone(); };
+  const step = () => { const [n, t] = nodes[i]; j++; n.nodeValue = t.slice(0, j); const ch = t[j - 1]; if (j >= t.length) { i++; j = 0; } if (i >= nodes.length) return finish(); TW.timer = setTimeout(step, twDelay(ch)); };
+  TW.done = finish; step();
+}
 function renderNote() {
   $('note').innerHTML = `<b>ЧЕСТНОБАНК · ПАМЯТКА</b><br>Сегодня: ${fmtDate(today())}<br><br><b>СТОП-ЛИСТ стран:</b><br>• ${STOP.map(esc).join('<br>• ')}<br><br>Лимит перевода: ${CFG.transferLimit.toLocaleString('ru-RU')} без декларации<br>Паспорт и доверенность — проверь срок!<br>Имя и подпись в паспорте = в заявлении. Фото = лицо.`;
   const PROPS = { coffee: 'Кофемашина', lamp: 'UV-лампа', autofill: 'Автозаполнение', monitor: 'Поиск по справочнику', sign: 'Табличка', ficus: 'Фикус' };
@@ -749,11 +769,12 @@ function robbery() {
 /* ================= Оверлеи ================= */
 let overlayPrimary = null;
 function overlay(html, buttons) {
-  $('panel').innerHTML = html + '<div class="btns"></div>'; const box = $('panel').querySelector('.btns'); overlayPrimary = null;
+  $('panel').innerHTML = html + '<div class="btns"></div>'; const box = $('panel').querySelector('.btns'); overlayPrimary = null; box.style.visibility = 'hidden';
   buttons.forEach((b, i) => { const el = document.createElement('button'); el.textContent = b.label; if (b.cls) el.className = b.cls; el.onclick = () => { if (!b.keep) hideOverlay(); b.fn(); }; box.appendChild(el); if (b.primary || (i === 0 && buttons.length === 1)) overlayPrimary = el; });
   $('overlay').classList.remove('hidden');
+  typewrite($('panel'), () => { box.style.visibility = ''; });
 }
-function hideOverlay() { $('overlay').classList.add('hidden'); overlayPrimary = null; anim = null; }
+function hideOverlay() { clearTimeout(TW.timer); TW.done = null; $('overlay').classList.add('hidden'); overlayPrimary = null; anim = null; }
 function infoModal(title, text) { setTimeout(() => overlay(`<h2>${esc(title)}</h2><p>${esc(text)}</p>`, [{ label: 'Понятно', cls: 'primary', primary: true, fn: () => { if (!S.queue.length && !S.cur && !S.busy) endHalf(); } }]), 300); }
 const faceImg = look => { const c = document.createElement('canvas'); c.width = 24; c.height = 24; drawFace(c, look); return c.toDataURL(); };
 const BOSS_LOOK = { skin: '#e0a878', hair: '#888888', style: 2, combover: true, wide: true, suit: true, badge: true, bg: '#29366f' };
@@ -832,6 +853,7 @@ function showSummary() {
 let toastTimer = null;
 function toast(msg, cls = '') { const el = $('toast'); el.textContent = msg; el.className = cls; el.style.display = 'block'; clearTimeout(toastTimer); toastTimer = setTimeout(() => el.style.display = 'none', 2600); }
 $('bDo').onclick = () => decide('do'); $('bRefuse').onclick = () => decide('refuse'); $('bShadow').onclick = () => decide('shadow'); $('bAsk').onclick = ask; $('bCall').onclick = callDept;
+$('overlay').addEventListener('click', e => { if (TW.done && !e.target.closest('button, input, textarea')) TW.done(); });
 $('bSpeed').onclick = () => { S.speed = S.speed === 1 ? 3 : 1; renderTop(); };
 function fit() { const v = $('playView'); const s = Math.min(v.clientWidth / 960, v.clientHeight / 540) || 1; S.scale = s; $('game').style.transform = `scale(${s})`; $('wrap').style.width = 960 * s + 'px'; $('wrap').style.height = 540 * s + 'px'; }
 addEventListener('resize', fit);
@@ -1648,7 +1670,7 @@ function evePlaque(where, draw, text) {
 }
 function cookGame(k) {
   const d = DISHES[k]; const order = d.steps; let i = 0; const btns = shuffle(order.map((x, j) => [x, j]));
-  overlay(`<h2>ВЕЧЕР · КУХНЯ</h2><p>Рецепт «${esc(d.name)}» на экране: ${order.map(esc).join(' → ')}</p><p class="dim">Повторите по порядку. Рецепт исчезнет через пару секунд.</p><p id="ckLine"></p>`.replace('<p>Рецепт', '<p id="ckRecipe">Рецепт'),
+  overlay(`<h2>ВЕЧЕР · КУХНЯ</h2><p>Рецепт «${esc(d.name)}» на экране: ${order.map(esc).join(' → ')}</p><p class="dim now">Повторите по порядку. Рецепт исчезнет через пару секунд.</p><p id="ckLine" class="now"></p>`.replace('<p>Рецепт', '<p id="ckRecipe" class="now">Рецепт'),
     btns.map(([x]) => ({ label: x, keep: true, fn: () => {
       if (x !== order[i]) { lifeAdd(1); hideOverlay(); return evePlaque('Квартира', homeBg, `Что-то пошло не так. ${d.name} получилось… своеобразным. Зато вы смеялись так, что соседи стучали по батарее.`); }
       i++; $('ckLine').textContent = order.slice(0, i).join(' → ');
