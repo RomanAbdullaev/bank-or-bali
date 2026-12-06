@@ -35,7 +35,7 @@ canvas{image-rendering:pixelated}
 #game button.primary{background:#257179;box-shadow:inset -2px -2px 0 #1a3a3e,inset 2px 2px 0 #38b764}
 #game button.danger{background:var(--bad);box-shadow:inset -2px -2px 0 #5d2034,inset 2px 2px 0 #ef7d57}
 #game button.shadow{background:#41285e;box-shadow:inset -2px -2px 0 #1a1c2c,inset 2px 2px 0 #8b5ab5}
-#top{position:absolute;left:0;top:0;width:960px;height:30px;background:#000;display:flex;align-items:center;gap:16px;padding:0 10px;font-size:9px}
+#top{position:absolute;left:0;top:0;width:960px;height:30px;z-index:110;background:#000;display:flex;align-items:center;gap:16px;padding:0 10px;font-size:9px}
 #top .sp{flex:1}#top button{padding:4px 6px;font-size:8px}
 #left{position:absolute;left:0;top:30px;width:300px;height:510px;background:#333c57;border-right:4px solid #000}
 #winFrame{position:absolute;left:10px;top:8px;width:200px;height:104px;border:4px solid #566c86;background:#000}
@@ -101,7 +101,7 @@ canvas{image-rendering:pixelated}
 #offerTag{font-size:6px;color:#ef7d57;margin-top:6px;min-height:10px;line-height:10px}
 #help{font-size:6px;line-height:10px;color:#1a1c2c;margin-top:6px}
 #overlay{position:absolute;inset:0;background:rgba(10,10,20,.82);display:flex;align-items:center;justify-content:center;z-index:100}
-#overlay.hidden,#mini.hidden{display:none}
+#overlay.hidden,#mini.hidden,#menu.hidden{display:none}
 #panel{width:640px;max-height:510px;overflow:auto;background:#1a1c2c;border:4px solid #ffcd75;box-shadow:8px 8px 0 #000;padding:16px;font-size:8px;line-height:14px}
 #panel h1{font-size:22px;line-height:30px;margin:0 0 8px;color:var(--acc)}#panel h2{font-size:12px;line-height:18px;margin:0 0 10px;color:var(--acc)}
 #panel p{margin:0 0 10px}#panel .btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
@@ -112,6 +112,8 @@ canvas{image-rendering:pixelated}
 .cc label{font-size:7px;color:var(--dim)}.cc input{font-family:inherit;font-size:9px;background:#000;color:var(--ink);border:2px solid #566c86;padding:5px;width:240px;margin:3px 0 8px}
 .cc .opt{display:flex;align-items:center;gap:6px;margin-bottom:6px;font-size:7px}.cc .opt span{width:120px;text-align:center}
 #mini{position:absolute;left:0;top:0;width:960px;height:540px;background:rgba(10,10,20,.7);display:flex;align-items:center;justify-content:center;z-index:90}
+#menu{position:absolute;left:0;top:0;width:960px;height:540px;background:rgba(10,10,20,.75);display:flex;align-items:center;justify-content:center;z-index:120}
+#menuBox{width:320px;background:#1a1c2c;border:4px solid #ffcd75;box-shadow:8px 8px 0 #000;padding:18px;font-size:8px;line-height:14px;text-align:center}#menuBox h2{margin:0 0 12px}#menuBox button{display:block;width:100%;margin:8px 0;padding:10px 6px}
 #miniBox{width:440px;background:#1a1c2c;border:4px solid #a7f070;box-shadow:6px 6px 0 #000;padding:14px;font-size:8px;line-height:13px}
 #miniBox h2{font-size:10px;color:#a7f070;margin:0 0 10px}
 .mopts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}.mopts button{font-size:9px!important;padding:12px 6px!important}
@@ -179,7 +181,7 @@ legend{font-family:'Press Start 2P',monospace;font-size:9px;color:var(--acc);pad
 
 <section id="playView" class="view on">
  <div id="wrap"><div id="game">
-  <div id="top"><span id="tDay"></span><span id="tHalf" class="dim"></span><span class="sp"></span><span id="tNorm"></span><span id="tRep"></span><button id="bSpeed"></button></div>
+  <div id="top"><span id="tDay"></span><span id="tHalf" class="dim"></span><span class="sp"></span><span id="tNorm"></span><span id="tRep"></span><button id="bSpeed"></button><button id="bMenu">Меню</button></div>
   <div id="left">
     <div id="winFrame"><canvas id="weather" width="96" height="48"></canvas></div>
     <div id="evBadge"></div>
@@ -195,6 +197,7 @@ legend{font-family:'Press Start 2P',monospace;font-size:9px;color:var(--acc);pad
   </div>
   <div id="toast"></div>
   <div id="mini" class="hidden"><div id="miniBox"></div></div>
+  <div id="menu" class="hidden"><div id="menuBox"></div></div>
   <div id="overlay" class="hidden"><div id="panel"></div></div>
  </div></div>
 </section>
@@ -222,7 +225,7 @@ legend{font-family:'Press Start 2P',monospace;font-size:9px;color:var(--acc);pad
 'use strict';
 const PAGE_SRC = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
 const SEED = JSON.parse(document.getElementById('seed').textContent);
-const VERSION = '0.10'; // версия прототипа: меняется только здесь
+const VERSION = '0.11'; // версия прототипа: меняется только здесь
 const $ = id => document.getElementById(id);
 $('ver').textContent = 'v' + VERSION;
 const rnd = n => Math.floor(Math.random() * n);
@@ -454,6 +457,7 @@ function startHalf(h) {
 
 /* ================= Рендер игры ================= */
 function renderTop() {
+  $('bMenu').style.visibility = ['title', 'create'].includes(S.phase) ? 'hidden' : '';
   $('tDay').textContent = `День ${S.day} · ${fmtDate(today())}`;
   $('tHalf').textContent = S.phase === 'shift' ? (S.half === 0 ? 'до обеда' : 'после обеда') : '';
   $('tNorm').textContent = `Выполнено: ${S.doneToday}/${normFor(dayN())}`; $('tNorm').className = S.doneToday >= normFor(dayN()) ? 'good' : '';
@@ -782,9 +786,9 @@ const HERO_LOOK = { skin: '#f2c9a0', hair: '#2b1d14', style: 0, shirt: '#3b5dc9'
 const heroFull = () => S.hero ? `${S.hero.first} ${S.hero.last}` : '';
 function showTitle() {
   S.phase = 'title'; S.cur = null; renderAll();
-  const B = BAL_MODES;
+  const B = BAL_MODES; const sv = store.get(SAVE_KEY);
   overlay(`<h1>BANK OR BALI?</h1><p class="dim">прототип ${VERSION} · 10 рабочих дней до сокращения</p><p>Серогорск. «ЧестноБанк» — старый народный банк на ребрендинге. Вы — клерк. Объявлено сокращение. Зарплата — ${CFG.salary} в день, на старте у вас ${CFG.startMoney}. После смены — вечер: квартира, кино, кафе или друзья. Работайте честно ради карьеры — или копите на «Сказочный Бали».</p><p class="dim">Полная версия — ${B.full.days} дней, события по календарю, путёвка ${B.full.baliCost}. Тестовая — ${B.test.days} дня, все события сразу, путёвка ${B.test.baliCost}.</p>`,
-    [{ label: 'Полная версия', cls: 'primary', primary: true, fn: () => { useMode('full'); showCreate(); } }, { label: 'Тестовая версия', fn: () => { useMode('test'); showCreate(); } }]);
+    (sv ? [{ label: `Продолжить · день ${sv.day}, ${MODE_NAME[sv.mode || 'test'].toLowerCase()}`, cls: 'primary', primary: true, fn: loadGame }] : []).concat([{ label: 'Полная версия', cls: sv ? '' : 'primary', primary: !sv, fn: () => { useMode('full'); showCreate(); } }, { label: 'Тестовая версия', fn: () => { useMode('test'); showCreate(); } }]));
 }
 const CC_OPTS = { skin: SKIN, hair: HAIR, style: [0, 1, 2, 3], shirt: SHIRT };
 const CC_LAB = { skin: 'Кожа', hair: 'Цвет волос', style: 'Причёска', shirt: 'Одежда' };
@@ -805,6 +809,7 @@ function showCreate() {
   setTimeout(() => $('ccFirst') && $('ccFirst').focus(), 50);
 }
 function newGame() {
+  store.set(SAVE_KEY, null);
   Object.assign(S, { day: 1, rep: CFG.startRep, bali: 0, reprInRow: 0, upgrades: [], used: new Set(), shadowYesterday: 0, shadowTotal: 0, auditLost: 0, bossCalled: false, robberyDone: false, praiseHero: false, lastOp: null });
   S.usedLunch = new Set(); S.usedEvents = new Set(); S.cat = false; S.carry = {};
   Object.assign(S, { autofillUntil: 0, cbFrom: 0, cbTo: 0, probation: false, invite: null, bali: CFG.startMoney, flags: {}, life: 0, homeStreak: 0, next: { clients: [], brief: [] }, sched: [], forced: [], usedEve: new Set(), extraHalf: [], auditBoost: 0 });
@@ -819,7 +824,7 @@ function startDay() {
   if (S.swapBtns) { setActOrder(ACT_ORDER); S.swapBtns = false; } S.invite = null; S.forceCb = !!(S.cbFrom && S.day >= S.cbFrom && S.day <= S.cbTo);
   const special = applyMorning(); const boost = S.auditBoost > 0 ? 0.25 : 0; if (S.auditBoost > 0) S.auditBoost--;
   if (S.shadowYesterday > 0 && Math.random() < Math.min(0.85, CFG.auditPerShadow * S.shadowYesterday + boost)) { S.auditLost = Math.floor(S.bali * CFG.auditTake); S.bali -= S.auditLost; S.rep = Math.max(0, S.rep + CFG.rep.audit); }
-  buildDay(special); S.phase = 'brief'; renderAll(); showBrief();
+  buildDay(special); S.phase = 'brief'; renderAll(); saveGame(); showBrief();
 }
 const BRIEF = [n => `Доброе утро, ${n}! Давайте засинкаемся по KPI. Грядёт сокращение — останется лучший. Норма — ${normFor(dayN())} клиентов из ${dayN()}. Сегодня в скоупе карты и переводы за рубеж. Стоп-лист — на памятке.`,
   n => `${n}, апдейт по продукту: запускаем обмен валюты. Фальшивок в городе всё больше — чекайте купюры. Карты и переводы никто не отменял.`,
@@ -854,11 +859,35 @@ let toastTimer = null;
 function toast(msg, cls = '') { const el = $('toast'); el.textContent = msg; el.className = cls; el.style.display = 'block'; clearTimeout(toastTimer); toastTimer = setTimeout(() => el.style.display = 'none', 2600); }
 $('bDo').onclick = () => decide('do'); $('bRefuse').onclick = () => decide('refuse'); $('bShadow').onclick = () => decide('shadow'); $('bAsk').onclick = ask; $('bCall').onclick = callDept;
 $('overlay').addEventListener('click', e => { if (TW.done && !e.target.closest('button, input, textarea')) TW.done(); });
+const SAVE_KEY = 'bc_save';
+function saveGame() {
+  const o = {}; for (const [k, v] of Object.entries(S)) { if (['cur', 'busy', 'mini', 'event', 'heroDraft'].includes(k)) continue; o[k] = v instanceof Set ? { __set: [...v] } : v; }
+  o.__v = VERSION; store.set(SAVE_KEY, o);
+}
+function loadGame() {
+  const o = store.get(SAVE_KEY); if (!o) return showTitle();
+  useMode(o.mode || 'test');
+  for (const [k, v] of Object.entries(o)) { if (k === '__v') continue; S[k] = v && v.__set ? new Set(v.__set) : v; }
+  Object.assign(S, { cur: null, busy: false, mini: false, event: null, op: null, inputs: {}, speed: 1 }); setActOrder(ACT_ORDER); S.swapBtns = false;
+  S.phase = 'brief'; renderAll(); showBrief();
+}
+function menuShow(html) { $('menuBox').innerHTML = html; $('menu').classList.remove('hidden'); }
+function closeMenu() { $('menu').classList.add('hidden'); }
+function openMenu() {
+  menuShow(`<h2>МЕНЮ</h2><button id="mCont" class="primary">Продолжить</button><button id="mRestart" class="danger">Начать заново</button><p class="dim">Игра сохраняется в начале каждого рабочего дня.</p>`);
+  $('mCont').onclick = closeMenu;
+  $('mRestart').onclick = () => {
+    menuShow(`<h2>НАЧАТЬ ЗАНОВО?</h2><p>Текущее прохождение будет потеряно.</p><button id="mYes" class="danger">Да, начать заново</button><button id="mNo">Отмена</button>`);
+    $('mYes').onclick = () => { store.set(SAVE_KEY, null); closeMenu(); closeMini(); hideOverlay(); S.cur = null; S.queue = []; showTitle(); };
+    $('mNo').onclick = openMenu;
+  };
+}
+$('bMenu').onclick = () => { if ($('menu').classList.contains('hidden')) openMenu(); else closeMenu(); };
 $('bSpeed').onclick = () => { S.speed = S.speed === 1 ? 3 : 1; renderTop(); };
 function fit() { const v = $('playView'); const s = Math.min(v.clientWidth / 960, v.clientHeight / 540) || 1; S.scale = s; $('game').style.transform = `scale(${s})`; $('wrap').style.width = 960 * s + 'px'; $('wrap').style.height = 540 * s + 'px'; }
 addEventListener('resize', fit);
 let last = performance.now();
-function loop(t) { const dt = Math.min(0.1, (t - last) / 1000) * S.speed; last = t; if (S.phase === 'shift' && $('overlay').classList.contains('hidden') && $('playView').classList.contains('on')) tick(dt); drawWeather(t); drawCat(t); drawItem(t); drawCoffee(t); drawLamp(t); if (anim) anim(t); requestAnimationFrame(loop); }
+function loop(t) { const dt = Math.min(0.1, (t - last) / 1000) * S.speed; last = t; if (S.phase === 'shift' && $('overlay').classList.contains('hidden') && $('menu').classList.contains('hidden') && $('playView').classList.contains('on')) tick(dt); drawWeather(t); drawCat(t); drawItem(t); drawCoffee(t); drawLamp(t); if (anim) anim(t); requestAnimationFrame(loop); }
 
 /* ================= База данных и вкладки ================= */
 let db = null, canWrite = false, online = false;
@@ -1711,6 +1740,7 @@ function showEnding(firedByNorm) {
   const E = END[key]; const txt = warm() ? E.w : E.s; endingScreen(key, E.t, typeof txt === 'function' ? txt() : txt, extra);
 }
 function endingScreen(key, title, text, extra) {
+  store.set(SAVE_KEY, null);
   const seen = store.get('bc_endings') || []; if (!seen.includes(key)) { seen.push(key); store.set('bc_endings', seen); }
   S.phase = 'ending'; renderAll();
   overlay(`<h1>${title}</h1><img class="face" src="${faceImg(Object.assign({}, S.hero.look, { bg: '#257179' }))}"><p>${esc(text)}</p>${extra ? `<p>${esc(extra)}</p>` : ''}<div style="clear:both"></div>`,
