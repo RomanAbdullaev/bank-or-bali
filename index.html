@@ -52,9 +52,10 @@ canvas{image-rendering:pixelated}
 .qslot{background:#1a1c2c;border:3px solid #000;display:flex;gap:6px;align-items:center;padding:4px;cursor:pointer;position:relative}
 .qslot:hover{border-color:var(--acc)}
 .qslot canvas{width:48px;height:48px;flex:none}
-.qslot .qn{font-size:6px;line-height:9px}
+.qslot .qn{font-size:6px;line-height:9px}.qslot .qn span{display:block}
 .qbar{position:absolute;left:58px;right:6px;bottom:6px;height:6px;background:#000}.qbar i{display:block;height:100%}
 .qslot.denim{outline:2px dashed #3a6ea5}
+#queue.dense .qslot{padding:2px 4px;min-height:0;overflow:hidden}#queue.dense .qslot canvas{width:var(--qc);height:var(--qc)}#queue.dense .qn{min-width:0;align-self:flex-start;padding-top:2px}#queue.dense .qn span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#queue.dense .qbar{left:calc(var(--qc) + 12px);bottom:4px;height:4px}#queue.tiny .qn .sv{display:none}
 #desk{position:absolute;left:304px;top:30px;width:352px;height:510px;background:repeating-linear-gradient(0deg,var(--wood) 0 14px,var(--wood2) 14px 16px);border-right:4px solid #000;transition:filter .4s}
 #desk.dark{filter:brightness(.38) saturate(.6)}
 #note{position:absolute;left:8px;top:8px;width:160px;background:#ffcd75;color:#5d275d;border:2px solid #000;padding:6px;font-size:6px;line-height:10px;transform:rotate(-1.5deg)}
@@ -225,7 +226,7 @@ legend{font-family:'Press Start 2P',monospace;font-size:9px;color:var(--acc);pad
 'use strict';
 const PAGE_SRC = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
 const SEED = JSON.parse(document.getElementById('seed').textContent);
-const VERSION = '0.11'; // версия прототипа: меняется только здесь
+const VERSION = '0.12'; // версия прототипа: меняется только здесь
 const $ = id => document.getElementById(id);
 $('ver').textContent = 'v' + VERSION;
 const rnd = n => Math.floor(Math.random() * n);
@@ -472,11 +473,13 @@ function renderWall() {
 }
 function renderQueue() {
   const q = $('queue'); q.innerHTML = '';
+  const rows = Math.max(2, Math.ceil(S.queue.length / 2)), rowH = (156 - 6 * (rows - 1)) / rows;
+  q.className = rows > 2 ? 'dense' + (rows > 3 ? ' tiny' : '') : ''; q.style.gridTemplateRows = `repeat(${rows}, ${rowH}px)`; q.style.setProperty('--qc', Math.max(16, Math.floor(rowH - 12)) + 'px');
   $('queueTitle').textContent = S.queue.length ? 'Очередь — нажмите на клиента' : 'Очередь пуста';
   S.queue.forEach((c, i) => {
     const el = document.createElement('div'); el.className = 'qslot' + (c.tag === 'denim' ? ' denim' : '');
     el.innerHTML = `<canvas width="24" height="24"></canvas><div class="qn"></div><div class="qbar"><i></i></div>`;
-    el.querySelector('.qn').innerHTML = `${esc(c.name)}<br><span class="dim">${c.choices ? '???' : SVC_NAME[c.service]}</span>`;
+    el.querySelector('.qn').innerHTML = `<span>${esc(c.name)}</span><span class="dim sv">${c.choices ? '???' : SVC_NAME[c.service]}</span>`;
     drawFace(el.querySelector('canvas'), c.look); el.onclick = () => callClient(i); q.appendChild(el);
   });
   updateBars();
@@ -488,7 +491,7 @@ function renderClient() {
   drawFace(cv, c.look); $('clientName').innerHTML = esc(c.name) + (c.tag === 'denim' ? '<br><span class="dim">в джинсовой куртке</span>' : '');
 }
 /* Печатная машинка: реплики клиента и текст катсцен появляются постепенно */
-const TW_MS = 18, TW_COMMA = 70, TW_STOP = 170; // мс на символ и паузы после знаков
+const TW_MS = 20, TW_COMMA = 77, TW_STOP = 187; // мс на символ и паузы после знаков
 const twDelay = ch => /[.!?…]/.test(ch) ? TW_STOP : /[,;:—]/.test(ch) ? TW_COMMA : TW_MS;
 let bubbleLine = null, bubbleTimer = null;
 const say = line => {
@@ -839,7 +842,7 @@ function showBrief() {
   if (S.reprInRow) txt += `<br><br><span class="bad">У вас ${S.reprInRow} выговор(а) подряд. Третий — и попрощаемся.</span>`;
   txt += '<br><br>' + QUOTES[(S.day - 1) % QUOTES.length];
   if (S.bossAnswer) txt += '<br><br>' + HINTS[S.bossAnswer];
-  overlay(`<h2>УТРЕННИЙ БРИФИНГ · ДЕНЬ ${S.day}</h2><img class="face" src="${faceImg(BOSS_LOOK)}"><p class="dim">Аркадий Палыч, начальник отдела</p><p>${txt}</p><p style="clear:both"></p>`, [{ label: 'К окну', cls: 'primary', primary: true, fn: () => startHalf(0) }]);
+  overlay(`<h2>УТРЕННИЙ БРИФИНГ · ДЕНЬ ${S.day}</h2><img class="face" src="${faceImg(BOSS_LOOK)}"><p class="dim now">Аркадий Палыч, начальник отдела</p><p>${txt}</p><p style="clear:both"></p>`, [{ label: 'За рабочий стол', cls: 'primary', primary: true, fn: () => startHalf(0) }]);
 }
 const RES = { ok: 'выполнено', caught: 'хулиган остановлен', fooled: 'проведён хулиган', refused: 'отказ хорошему', error: 'ошибка', shadow: 'теневое', left: 'ушёл' };
 function showSummary() {
@@ -1270,7 +1273,7 @@ const LOC = {
         { label: '«Листать Свайпер»', fn: () => { S.fx.noFraud = true; S.later = S.later.map(c => c.honest ? c : genericClient(c.service, true)); return 'Мэтч! Настроение такое, что все проходимцы сегодня обходят вашу стойку стороной.'; } }] }] } };
 function lunchPlaque(title, draw, text) {
   overlay(`<h2>ОБЕД · ${esc(title).toUpperCase()}</h2><canvas id="scn" class="scene sm" width="480" height="270"></canvas><p>${esc(text)}</p>`,
-    [{ label: 'К окну', cls: 'primary', primary: true, fn: () => startHalf(1) }]);
+    [{ label: 'За рабочий стол', cls: 'primary', primary: true, fn: () => startHalf(1) }]);
   bindAnim(draw);
 }
 /* ---------- Копилка и кошка на столе ---------- */
@@ -1338,6 +1341,7 @@ const CLASSMATE_LOOK = { skin: '#f2c9a0', hair: '#d4a84b', style: 0, glasses: 's
 const DOOR_LOOK = { skin: '#f2c9a0', hair: '#a0522d', style: 1, shirt: '#94b0c2', bg: '#257179' };
 
 const lifeAdd = d => { S.life += d; };
+const amt = p => S.treat ? 0 : Math.min(S.bali, Math.max(0, Math.round(S.bali * p))); // сумма, которую реально спишет pay(S.bali * p)
 const pay = x => { if (S.treat) return 0; const v = Math.min(S.bali, Math.max(0, Math.round(x))); S.bali -= v; return v; };
 const achAdd = k => { const a = store.get('bc_ach') || []; if (!a.includes(k)) { a.push(k); store.set('bc_ach', a); } };
 const sched = (inDays, item) => { S.sched.push(Object.assign({ day: S.day + inDays }, item)); };
@@ -1516,7 +1520,7 @@ function setupLunch070() {
   const bor = LOC.smoke.events.find(e => e.id === 'borrow'); if (bor) bor.opts[0].label = '«Занять 100»';
   LOC.street = { name: 'Улица у банка', bg: streetBg, nothing: null, events: [
     { id: 'zaven', need: 200, npc: 'zaven', line: '«Э, дорогой! Ты мне за шаурму должен, помнишь? С прошлого месяца!»', opts: [
-      { label: 'Отдать', fn: () => { const v = Math.max(10, Math.round(S.bali * 0.05)); pay(v); S.flags.shawarma = true; return `Вы отдаёте ${v}. Дядя Завен расцветает: «Вот это мужчина! Завтра обед — за мой счёт!»`; } },
+      { label: () => `Отдать ${Math.min(S.bali, Math.max(10, Math.round(S.bali * 0.05)))}`, fn: () => { const v = Math.max(10, Math.round(S.bali * 0.05)); pay(v); S.flags.shawarma = true; return `Вы отдаёте ${v}. Дядя Завен расцветает: «Вот это мужчина! Завтра обед — за мой счёт!»`; } },
       { label: '«Это был не я»', fn: () => { if (Math.random() < 0.5) { S.flags.shawarma = true; return '«Ай, перепутал! Тот был с усами. Прости, дорогой — шаурма за мной!»'; } addRep(-4); return 'Скандал на всю улицу. Из окон банка выглядывают коллеги. Ваш статус среди них тает на глазах.'; } }] },
     { id: 'bum', npc: 'bum', line: 'Человек на лавочке поднимает на вас неожиданно ясный взгляд: «Банковский? Присядь».', opts: [
       { label: 'Дать мелочь', show: () => S.bali >= 10, fn: () => { pay(10); S.flags.bum = true; sched(1, { kind: 'client', type: 'bumHint' }); return '«Спасибо. Завтра к тебе придёт человек с чужим лицом. Смотри не на бумагу — на него самого»'; } },
@@ -1527,7 +1531,7 @@ function setupLunch070() {
       { label: 'Стукнуть банкомат', fn: () => { if (Math.random() < 0.5) { addRep(-3); return 'Банкомат выплёвывает карту — и тут же прибегает Толик: «Ты чё, казённое имущество бьёшь?!»'; } S.bali += 300; return 'Банкомат выплёвывает карту… и ещё 300 купюрами. Он явно чувствует вину.'; } },
       { label: '«Плюну — завтра разберусь»', fn: () => { sched(1, { kind: 'client', type: 'atmGuy' }); return 'Вы машете рукой. Банкомат довольно урчит.'; } }] },
     { id: 'fil', day: 6, npc: 'fil', line: 'Фил в стильной куртке: «Т-Коин! Иксы к пятнице! Заходи, пока не поздно, брат»', opts: [
-      { label: 'Вложить 20%', show: () => S.bali > 0, fn: () => { const v = pay(S.bali * 0.2); sched(1, { kind: 'fil', amount: v }); return `Вы отдаёте ${v}. Фил хлопает по плечу: «Ты в игре!»`; } },
+      { label: () => `Вложить ${amt(0.2)}`, show: () => S.bali > 0, fn: () => { const v = pay(S.bali * 0.2); sched(1, { kind: 'fil', amount: v }); return `Вы отдаёте ${v}. Фил хлопает по плечу: «Ты в игре!»`; } },
       { label: 'Сдать охране', fn: () => { addRep(2); S.flags.filReported = true; return 'Толик уводит Фила. Тот кричит: «Вы ещё будете мне звонить!»'; } },
       { label: 'Взять визитку', fn: () => { S.flags.filCard = true; return 'Визитка с голограммой. «Фил. Визионер». Пригодится. Наверное.'; } }] },
     { id: 'granny', npc: 'granny', line: '«Сынок, ты ж из банка? У меня ваше приложение опять упало! Помоги, а?»', opts: [
@@ -1555,8 +1559,8 @@ function playLunchEvent(L, ev) {
   const who = ev.npc === 'boss' ? 'Аркадий Палыч, начальник отдела' : ev.npc && ev.npc !== 'hero' ? NPC[ev.npc].name : '';
   const line = typeof ev.line === 'function' ? ev.line() : ev.line;
   const opts = ev.opts.filter(o => !o.show || o.show());
-  overlay(`<h2>ОБЕД · ${esc(L.name).toUpperCase()}</h2><canvas id="scn" class="scene sm" width="480" height="270"></canvas>${who ? `<p class="dim">${esc(who)}</p>` : ''}<p>${esc(line)}</p>`,
-    opts.map(o => ({ label: o.label, fn: () => { const txt = o.fn(); renderTop(); lunchPlaque(L.name, draw, txt); } })));
+  overlay(`<h2>ОБЕД · ${esc(L.name).toUpperCase()}</h2><canvas id="scn" class="scene sm" width="480" height="270"></canvas>${who ? `<p class="dim now">${esc(who)}</p>` : ''}<p>${esc(line)}</p>`,
+    opts.map(o => ({ label: typeof o.label === 'function' ? o.label() : o.label, fn: () => { const txt = o.fn(); renderTop(); lunchPlaque(L.name, draw, txt); } })));
   bindAnim(draw);
 }
 function lunchPool(key) { return LOC[key].events.filter(e => !e.forced && (e.repeat || !S.usedLunch.has(e.id)) && (CFG.allEvents || (e.day || 1) <= S.day) && (!e.need || S.bali >= e.need)); }
@@ -1633,10 +1637,10 @@ const EVE = {
       { label: 'Отказаться', fn: () => '«Ну и не знай», — говорит гадалка и допивает ваш кофе.' }] }],
   friends: [
     { id: 'fBday', need: 100, npc: FRIEND_LOOK, who: 'День рождения Гоши', line: 'У Гоши день рождения. Что дарим?', opts: [
-      { label: 'Новый MePhone', fn: () => { pay(S.bali * 0.2); lifeAdd(2); return 'Гоша визжит как ребёнок. Остаток вечера он фотографирует вас на новый MePhone.'; } },
-      { label: 'Новый XiaoRolla', fn: () => { pay(S.bali * 0.1); lifeAdd(1); return '«Китайский? Да он лучше MePhone!» — врёт Гоша. Но радуется по-настоящему.'; } }] },
+      { label: () => `Новый MePhone (${amt(0.2)})`, fn: () => { pay(S.bali * 0.2); lifeAdd(2); return 'Гоша визжит как ребёнок. Остаток вечера он фотографирует вас на новый MePhone.'; } },
+      { label: () => `Новый XiaoRolla (${amt(0.1)})`, fn: () => { pay(S.bali * 0.1); lifeAdd(1); return '«Китайский? Да он лучше MePhone!» — врёт Гоша. Но радуется по-настоящему.'; } }] },
     { id: 'fPyramid', need: 100, npc: FRIEND2_LOOK, who: 'Подруга Лена', line: '«Есть тема! Финансовая пирамида… то есть сообщество. Вкладываешь — через день удваиваешь!»', opts: [
-      { label: 'Вложиться (20%)', fn: () => { const v = pay(S.bali * 0.2); sched(2, { kind: 'pyramid', amount: v }); return `Вы вложили ${v}. Лена обнимает вас: «Ты в команде!»`; } },
+      { label: () => `Вложиться (${amt(0.2)})`, fn: () => { const v = pay(S.bali * 0.2); sched(2, { kind: 'pyramid', amount: v }); return `Вы вложили ${v}. Лена обнимает вас: «Ты в команде!»`; } },
       { label: 'Отговорить друзей', fn: () => { lifeAdd(1); return 'Вы полчаса рассказываете про пирамиды. Друзья кивают. Кажется, вы спасли чью-то зарплату.'; } }] },
     { id: 'fQuiz', need: 50, npc: null, quiz: true, who: 'Квиз в баре «Голубая устрица»', line: 'Взнос за квиз — 50. Друзья спрашивают: как назовём команду?', opts: [
       { label: '«Клуб Праведников»', fn: () => { pay(50); lifeAdd(3); return 'Первое место! Вы играли очень слаженно и не допустили ни одной ошибки — вы стали самыми умными.'; } },
@@ -1688,8 +1692,8 @@ function playEvening(place, ev) {
   const draw = (s, t) => { if (ev.quiz) cafeBg(s, t, true); else P0.bg(s, t, ev); if (ev.npc) s.F(ev.npc, 6, 36, 2); };
   const opts = ev.opts.filter(o => !o.show || o.show());
   const where = ev.quiz ? 'Кафе «Голубая устрица»' : P0.name;
-  overlay(`<h2>ВЕЧЕР · ${esc(where).toUpperCase()}</h2><canvas id="scn" class="scene sm" width="480" height="270"></canvas>${ev.who ? `<p class="dim">${esc(ev.who)}${S.treat ? (S.invited ? ' · по приглашению' : ' · друзья угощают') : ''}</p>` : ''}<p>${esc(ev.line)}</p>`,
-    opts.map(o => ({ label: o.label, fn: () => { const txt = o.fn(); if (txt == null) return; renderTop(); evePlaque(where, S.dream ? (s, t) => c3(s, t) : draw, txt); S.dream = false; } })));
+  overlay(`<h2>ВЕЧЕР · ${esc(where).toUpperCase()}</h2><canvas id="scn" class="scene sm" width="480" height="270"></canvas>${ev.who ? `<p class="dim now">${esc(ev.who)}${S.treat ? (S.invited ? ' · по приглашению' : ' · друзья угощают') : ''}</p>` : ''}<p>${esc(ev.line)}</p>`,
+    opts.map(o => ({ label: typeof o.label === 'function' ? o.label() : o.label, fn: () => { const txt = o.fn(); if (txt == null) return; renderTop(); evePlaque(where, S.dream ? (s, t) => c3(s, t) : draw, txt); S.dream = false; } })));
   bindAnim(draw);
 }
 function evePlaque(where, draw, text) {
@@ -1803,7 +1807,7 @@ function showAttestation() {
   if (S.rep >= 70) { v = `«${esc(S.hero.first)}, вы — наш драйвер роста. Держите премию». +300 в банку.`; S.bali += 300; cls = 'good'; }
   else if (S.rep >= 40) v = '«Работаете. Но мне нужен вау-эффект. Держитесь».';
   else { v = '«Это испытательный срок. На следующей неделе норма — на одного клиента больше. Синергия под угрозой».'; S.probation = true; cls = 'bad'; }
-  overlay(`<h2>ПЯТНИЦА · АТТЕСТАЦИЯ</h2><img class="face" src="${faceImg(BOSS_LOOK)}"><p class="dim">Аркадий Палыч, начальник отдела</p><p class="${cls}">${v}</p><div style="clear:both"></div>`, [{ label: 'Выходные', cls: 'primary', primary: true, fn: showWeekend }]);
+  overlay(`<h2>ПЯТНИЦА · АТТЕСТАЦИЯ</h2><img class="face" src="${faceImg(BOSS_LOOK)}"><p class="dim now">Аркадий Палыч, начальник отдела</p><p class="${cls}">${v}</p><div style="clear:both"></div>`, [{ label: 'Выходные', cls: 'primary', primary: true, fn: showWeekend }]);
 }
 function showWeekend() {
   const bits = ['Суббота. Вы спите до обеда, и никто не просит засинкаться.'];
