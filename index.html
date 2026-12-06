@@ -63,6 +63,8 @@ canvas{image-rendering:pixelated}
 .prop{font-size:6px;background:#1a1c2c;border:2px solid #000;padding:4px 6px;color:var(--acc)}
 #jar{position:absolute;left:188px;top:10px;width:64px;text-align:center;font-size:6px;line-height:9px;color:#ffcd75;z-index:1}#jarCv{width:40px;height:52px;display:block;margin:0 auto 2px}#jar .jl{color:#fff}
 #catCv{position:absolute;left:10px;bottom:12px;width:80px;height:48px;display:none;pointer-events:none}
+#itemCv{position:absolute;left:96px;bottom:12px;width:48px;height:60px;display:none;z-index:3;cursor:pointer;image-rendering:pixelated}
+.btabs{display:flex;gap:8px;margin:6px 0 10px}
 .mopts.flags{grid-template-columns:auto auto;justify-content:center;gap:16px 24px;margin-top:14px}.mopts.flags button.flagb{padding:0!important;background:transparent!important;box-shadow:none!important;border:3px solid #1a1c2c!important;outline:2px solid #333c57;line-height:0}.mopts.flags button.flagb:hover,.mopts.flags button.flagb:focus-visible{outline-color:#a7f070}.flags canvas{width:96px;height:64px;image-rendering:pixelated;display:block}
 .scene{display:block;width:560px;height:315px;margin:0 auto 10px;border:3px solid #000;image-rendering:pixelated}.scene.sm{width:480px;height:270px}
 #lampZone{position:absolute;left:150px;top:404px;width:140px;height:102px;display:none;align-items:flex-end;justify-content:center;padding-bottom:10px;font-size:6px;color:rgba(230,200,255,.55);clip-path:polygon(63% 0,93% 0,100% 100%,0 100%);background:radial-gradient(ellipse 70% 30% at 55% 88%,rgba(190,110,255,.55),rgba(150,70,255,.12) 70%,transparent),linear-gradient(180deg,rgba(181,107,255,.32),rgba(140,70,240,.2));pointer-events:none;animation:uvHum 2.4s steps(4) infinite}
@@ -185,7 +187,7 @@ legend{font-family:'Press Start 2P',monospace;font-size:9px;color:var(--acc);pad
     <div id="clientBox"><canvas id="clientCv" width="24" height="24"></canvas><div id="clientName"></div><div id="bubble"></div></div>
     <div id="queueTitle"></div><div id="queue"></div>
   </div>
-  <div id="desk"><div id="note"></div><div id="jar"><canvas id="jarCv" width="20" height="26"></canvas><div class="jl">БАЛИ</div><div id="jarTxt"></div></div><canvas id="catCv" width="20" height="12"></canvas><div id="props"></div><div id="lampZone"></div><div id="docs"></div><canvas id="lampCv" width="40" height="44"></canvas></div>
+  <div id="desk"><div id="note"></div><div id="jar"><canvas id="jarCv" width="20" height="26"></canvas><div class="jl">БАЛИ</div><div id="jarTxt"></div></div><canvas id="catCv" width="20" height="12"></canvas><canvas id="itemCv" width="16" height="20" title="Подарок Маши"></canvas><div id="props"></div><div id="lampZone"></div><div id="docs"></div><canvas id="lampCv" width="40" height="44"></canvas></div>
   <div id="term">
     <div id="screen"><h3>ЧЕСТНОБАНК · ТЕРМИНАЛ v1.98</h3><div id="ops"></div><div id="fields"></div><div id="callStatus"></div><div id="termHint"></div></div>
     <div id="actions"><button id="bDo" class="primary">Выполнить</button><button id="bRefuse" class="danger">Отказать</button><button id="bShadow" class="shadow">Теневой</button><button id="bAsk">Спросить</button><button id="bCall">Позвонить в отдел</button></div>
@@ -220,7 +222,7 @@ legend{font-family:'Press Start 2P',monospace;font-size:9px;color:var(--acc);pad
 'use strict';
 const PAGE_SRC = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
 const SEED = JSON.parse(document.getElementById('seed').textContent);
-const VERSION = '0.8'; // версия прототипа: меняется только здесь
+const VERSION = '0.9'; // версия прототипа: меняется только здесь
 const $ = id => document.getElementById(id);
 $('ver').textContent = 'v' + VERSION;
 const rnd = n => Math.floor(Math.random() * n);
@@ -233,14 +235,14 @@ const addDays = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); r
 const store = { get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { } } };
 
 /* ================= Баланс ================= */
-const CFG = { days: 3, norm: 5, startRep: 50, baliCost: 2000, transferLimit: 10000, startMoney: 200, salary: 100, salaryLow: 50, lifeWarm: 3, lifeFree: 5, flow: [6, 6, 8, 8, 8, 8, 8, 8, 10, 10],
+const CFG = { days: 3, norm: 5, startRep: 50, baliCost: 2000, transferLimit: 10000, startMoney: 200, salary: 100, salaryLow: 50, lifeWarm: 3, lifeFree: 5, allEvents: 1, flow: [6, 6, 8, 8, 8, 8, 8, 8, 10, 10],
   rep: { ok: 2, caught: 4, error: -4, refusedHonest: -4, fooled: -4, left: -3, shadow: -12, norm: 2, audit: -10, bossOk: 5, bossBad: -3, favor: 2, greyFavor: -6, denimOk: 6, denimBad: -8 },
   auditPerShadow: 0.15, auditTake: 0.3, compChance: 0.6, compFraud: 0.3, callBlock: 0.25, waitDrainSec: 360, serveDrainSec: 240,
   kind: { ordinary: 0.5, parody: 0.3, unique: 0.2 },
   upgrades: ['coffee', 'lamp', 'autofill', 'monitor', 'sign', 'ficus'] };
 const BAL_META = [
-  ['days', 'Дней в прототипе', 'В полной игре — 10'], ['norm', 'Норма при 8 клиентах', 'При 6 и 10 клиентах пересчитывается пропорционально'], ['startMoney', 'Деньги на старте', ''], ['salary', 'Зарплата за день', ''], ['salaryLow', 'Зарплата в день ниже нормы', ''], ['lifeWarm', '«Жизнь»: порог тёплой концовки', 'В полной игре ≈ 6'], ['lifeFree', '«Жизнь»: порог «Своей жизни»', 'В полной игре ≈ 10'], ['startRep', 'Стартовая репутация', 'Скрытая, 0–100'],
-  ['baliCost', 'Цена путёвки на Бали', 'В полной игре — 6000; в 3-дневном прототипе — 2000'], ['transferLimit', 'Лимит перевода', 'Без декларации'],
+  ['days', 'Дней в кампании', 'Полная — 10, тестовая — 3'], ['norm', 'Норма при 8 клиентах', 'При 6 и 10 клиентах пересчитывается пропорционально'], ['startMoney', 'Деньги на старте', ''], ['salary', 'Зарплата за день', ''], ['salaryLow', 'Зарплата в день ниже нормы', ''], ['lifeWarm', '«Жизнь»: порог тёплой концовки', 'В полной игре ≈ 6'], ['lifeFree', '«Жизнь»: порог «Своей жизни»', 'В полной игре ≈ 10'], ['allEvents', 'Все события сразу', '1 — обеды без ограничения «с какого дня», 0 — по календарю'], ['startRep', 'Стартовая репутация', 'Скрытая, 0–100'],
+  ['baliCost', 'Цена путёвки на Бали', 'Полная — 6000, тестовая — 2000'], ['transferLimit', 'Лимит перевода', 'Без декларации'],
   ['rep.ok', 'Репутация: задание выполнено', ''], ['rep.caught', 'Репутация: хулиган пойман', ''], ['rep.error', 'Репутация: ошибка', ''], ['rep.refusedHonest', 'Репутация: отказ хорошему', ''],
   ['rep.fooled', 'Репутация: проведён хулиган', ''], ['rep.left', 'Репутация: клиент ушёл', ''], ['rep.shadow', 'Репутация: теневая операция', ''], ['rep.norm', 'Репутация: норма выполнена', ''], ['rep.audit', 'Репутация: проверка', ''],
   ['auditPerShadow', 'Проверка: шанс за 1 теневую операцию', '0.15 = 15%'], ['auditTake', 'Проверка: доля конфискации', ''],
@@ -249,13 +251,13 @@ const BAL_META = [
   ['kind.ordinary', 'Тип клиента: обычный', 'Доля, 0.5 = 50%'], ['kind.parody', 'Тип клиента: пасхалка', ''], ['kind.unique', 'Тип клиента: уникальный', '']];
 const getP = k => k.split('.').reduce((o, p) => o[p], CFG);
 const setP = (k, v) => { const ps = k.split('.'); const last = ps.pop(); ps.reduce((o, p) => o[p], CFG)[last] = v; };
-function applyBalance(vals) { if (!vals) return; BAL_META.forEach(([k]) => { const v = Number(vals[k]); if (vals[k] !== undefined && vals[k] !== '' && !isNaN(v)) setP(k, v); }); CFG.days = Math.max(1, Math.min(7, Math.round(CFG.days))); }
+function applyBalance(vals) { if (!vals) return; BAL_META.forEach(([k]) => { const v = Number(vals[k]); if (vals[k] !== undefined && vals[k] !== '' && !isNaN(v)) setP(k, v); }); CFG.days = Math.max(1, Math.min(10, Math.round(CFG.days))); }
 const balanceValues = () => Object.fromEntries(BAL_META.map(([k]) => [k, getP(k)]));
 
 /* ================= Данные ================= */
 let CHARS = SEED.chars.slice();
 let STOP = SEED.stopList.slice();
-applyBalance(SEED.balance);
+applyBalance(SEED.balance && SEED.balance.modes ? SEED.balance.modes.test : SEED.balance);
 const SVC = { 'Открыть карту': 'card', 'Перевод за рубеж': 'transfer', 'Обмен валюты': 'exchange', 'Закрыть счёт': 'close' };
 const SVC_NAME = { card: 'Открыть карту', transfer: 'Перевод за рубеж', exchange: 'Обмен валюты', close: 'Закрыть счёт' };
 const TRICK = { 'нет': null, 'стоп-лист': 'stoplist', 'чужой паспорт': 'mismatch', 'просроченный паспорт': 'expired', 'превышен лимит': 'limit', 'фальшивые купюры': 'fake', 'просроченная доверенность': 'poa' };
@@ -533,13 +535,13 @@ function renderTerminal() {
   $('bCall').classList.toggle('on', !!c.needsCall); $('bCall').disabled = lock || c.calling || c.called;
   $('callStatus').textContent = !c.needsCall ? '' : c.calling ? '…звоним в отдел, ждём ответа…' : c.called ? (c.callBlocked ? 'Отдел: счёт под блокировкой! В операции отказать.' : 'Отдел: всё в порядке, проводите.') : '⚠ Операция требует подтверждения отдела';
   ops.innerHTML = '<div style="width:100%">Выберите операцию:</div>';
-  unlocked(S.day).forEach(s => { const b = document.createElement('button'); b.textContent = SVC_NAME[s]; if (S.op === s) b.className = 'sel'; b.onclick = () => { S.op = s; renderTerminal(); }; ops.appendChild(b); });
+  unlocked(S.day).forEach(s => { const b = document.createElement('button'); b.textContent = SVC_NAME[s]; if (S.op === s) b.className = 'sel'; b.onclick = () => { S.op = s; if (autoFw()) fwFill(); renderTerminal(); }; ops.appendChild(b); });
   fields.innerHTML = '';
   if (S.op) SERVICE_FIELDS[S.op].forEach(f => {
     const w = document.createElement('div'); w.className = 'fld'; w.innerHTML = `<label>${FIELD_LAB[f]}</label><input data-k="${f}">`;
     const inp = w.querySelector('input'); inp.value = S.inputs[f] || ''; inp.oninput = () => { S.inputs[f] = inp.value; }; fields.appendChild(w);
   });
-  $('termHint').textContent = has('autofill') ? 'Автозаполнение: перетащите документ на терминал.' : 'Впишите данные в поля или кликните по подчёркнутому значению на документе.';
+  $('termHint').textContent = autoFw() ? 'Новая прошивка: данные клиента подставляются сами после выбора операции.' : has('autofill') ? 'Автозаполнение: перетащите документ на терминал.' : 'Впишите данные в поля или кликните по подчёркнутому значению на документе.';
 }
 function renderAll() { renderTop(); renderWall(); renderQueue(); renderClient(); renderNote(); renderDocs(); renderTerminal(); if (S.cur && !S.busy) say(S.cur.lastLine || S.cur.lines.hello); }
 
@@ -651,7 +653,7 @@ function clientLeft(c, wasCur) {
 function afterClient() {
   S.served++;
   if (S.event) { S.event.left--; if (S.event.left <= 0) endEvent(); }
-  if (!S.event && !S.eventToday && S.day >= 2 && S.served === S.eventAt && (S.queue.length || S.later.length)) { startEvent(); return; }
+  if (!S.event && !S.eventToday && (S.day >= 2 || S.forceCb) && S.served === S.eventAt && (S.queue.length || S.later.length)) { startEvent(); return; }
   if (!S.queue.length && !S.cur && $('overlay').classList.contains('hidden')) endHalf();
 }
 function tick(dt) {
@@ -718,6 +720,7 @@ function startEvent() {
   S.usedEvents.forEach(k => { w[k] = 0; });
   const tot = Object.values(w).reduce((a, b) => a + b, 0); if (!tot) { S.eventToday = null; return; } let r = Math.random() * tot; let type = 'light';
   for (const [k, v] of Object.entries(w)) { if (r < v) { type = k; break; } r -= v; }
+  if (S.forceCb) type = 'cb';
   S.eventToday = type; S.usedEvents.add(type);
   if (type === 'robbery') { S.robberyDone = true; return robbery(); }
   S.event = { type, left: 2 }; $('evBadge').style.display = type === 'boss' ? 'none' : 'block'; $('evBadge').textContent = type === 'boss' ? '' : EV[type].title;
@@ -758,8 +761,9 @@ const HERO_LOOK = { skin: '#f2c9a0', hair: '#2b1d14', style: 0, shirt: '#3b5dc9'
 const heroFull = () => S.hero ? `${S.hero.first} ${S.hero.last}` : '';
 function showTitle() {
   S.phase = 'title'; S.cur = null; renderAll();
-  overlay(`<h1>BANK OR BALI?</h1><p class="dim">прототип ${VERSION} · 10 рабочих дней до сокращения (в прототипе — ${CFG.days})</p><p>Серогорск. «ЧестноБанк» — старый народный банк на ребрендинге. Вы — клерк. Объявлено сокращение. Зарплата — ${CFG.salary} в день, на старте у вас ${CFG.startMoney}. После смены — вечер: квартира, кино, кафе или друзья. Работайте честно ради карьеры — или копите на «Сказочный Бали».</p><p class="dim">Нажмите на клиента в очереди, чтобы позвать его к окну. Документы можно двигать; клик по подчёркнутому значению вставляет его в терминал, или впишите вручную.</p>`,
-    [{ label: 'Начать смену', cls: 'primary', primary: true, fn: showCreate }]);
+  const B = BAL_MODES;
+  overlay(`<h1>BANK OR BALI?</h1><p class="dim">прототип ${VERSION} · 10 рабочих дней до сокращения</p><p>Серогорск. «ЧестноБанк» — старый народный банк на ребрендинге. Вы — клерк. Объявлено сокращение. Зарплата — ${CFG.salary} в день, на старте у вас ${CFG.startMoney}. После смены — вечер: квартира, кино, кафе или друзья. Работайте честно ради карьеры — или копите на «Сказочный Бали».</p><p class="dim">Полная версия — ${B.full.days} дней, события по календарю, путёвка ${B.full.baliCost}. Тестовая — ${B.test.days} дня, все события сразу, путёвка ${B.test.baliCost}.</p>`,
+    [{ label: 'Полная версия', cls: 'primary', primary: true, fn: () => { useMode('full'); showCreate(); } }, { label: 'Тестовая версия', fn: () => { useMode('test'); showCreate(); } }]);
 }
 const CC_OPTS = { skin: SKIN, hair: HAIR, style: [0, 1, 2, 3], shirt: SHIRT };
 const CC_LAB = { skin: 'Кожа', hair: 'Цвет волос', style: 'Причёска', shirt: 'Одежда' };
@@ -782,15 +786,16 @@ function showCreate() {
 function newGame() {
   Object.assign(S, { day: 1, rep: CFG.startRep, bali: 0, reprInRow: 0, upgrades: [], used: new Set(), shadowYesterday: 0, shadowTotal: 0, auditLost: 0, bossCalled: false, robberyDone: false, praiseHero: false, lastOp: null });
   S.usedLunch = new Set(); S.usedEvents = new Set(); S.cat = false; S.carry = {};
-  Object.assign(S, { bali: CFG.startMoney, flags: {}, life: 0, homeStreak: 0, next: { clients: [], brief: [] }, sched: [], forced: [], usedEve: new Set(), extraHalf: [], auditBoost: 0 });
+  Object.assign(S, { autofillUntil: 0, cbFrom: 0, cbTo: 0, probation: false, invite: null, bali: CFG.startMoney, flags: {}, life: 0, homeStreak: 0, next: { clients: [], brief: [] }, sched: [], forced: [], usedEve: new Set(), extraHalf: [], auditBoost: 0 });
   showComic(0);
 }
 function startDay() {
   Object.assign(S, { doneToday: 0, results: [], shadowToday: 0, tired: false, cur: null, event: null, eventToday: null, served: 0 });
-  S.eventAt = S.day >= 2 ? 1 + rnd(6) : -1; $('evBadge').style.display = 'none';
+  S.eventAt = S.day >= 2 || S.forceCb ? 1 + rnd(Math.max(1, dayN() - 2)) : -1; $('evBadge').style.display = 'none';
   S.lunchToday = null; S.bossAnswer = pick(['classic', 'motley', 'white']); S.missOne = false;
   S.fx = { calm: false, repX2: false, bribeX: 1, noFraud: false, noMath: !!S.carry.noMath, hardMath: !!S.carry.hardMath }; S.carry = {};
   S.rumorTrue = false; S.rumorToday = null; S.favorGrey = Math.random() < 0.5; S.auditLost = 0; S.salaryMul = 0; S.salaryCut = false; S.extraHalf = [];
+  if (S.swapBtns) { setActOrder(ACT_ORDER); S.swapBtns = false; } S.invite = null; S.forceCb = !!(S.cbFrom && S.day >= S.cbFrom && S.day <= S.cbTo);
   const special = applyMorning(); const boost = S.auditBoost > 0 ? 0.25 : 0; if (S.auditBoost > 0) S.auditBoost--;
   if (S.shadowYesterday > 0 && Math.random() < Math.min(0.85, CFG.auditPerShadow * S.shadowYesterday + boost)) { S.auditLost = Math.floor(S.bali * CFG.auditTake); S.bali -= S.auditLost; S.rep = Math.max(0, S.rep + CFG.rep.audit); }
   buildDay(special); S.phase = 'brief'; renderAll(); showBrief();
@@ -798,7 +803,7 @@ function startDay() {
 const BRIEF = [n => `Доброе утро, ${n}! Давайте засинкаемся по KPI. Грядёт сокращение — останется лучший. Норма — ${normFor(dayN())} клиентов из ${dayN()}. Сегодня в скоупе карты и переводы за рубеж. Стоп-лист — на памятке.`,
   n => `${n}, апдейт по продукту: запускаем обмен валюты. Фальшивок в городе всё больше — чекайте купюры. Карты и переводы никто не отменял.`,
   n => `${n}, скоуп расширяется: закрытие счетов. Доверенности — строго по сроку! Остальное — как обычно.`,
-  n => `${n}, финальный спринт. Держим темп, коллеги.`];
+  n => S.day >= CFG.days ? `${n}, финальный спринт. Держим темп, коллеги.` : S.day === 6 ? `${n}, новая неделя — новые KPI. Сокращение никто не отменял.` : `${n}, держим темп. Председатель смотрит на наши цифры.`];
 const HINTS = { motley: 'Днём у меня встреча с итальянскими партнёрами — они обожают всё яркое.', classic: 'Вечером переговоры с консервативными банкирами из Цюриха.', white: 'Вечером я ведущий на свадьбе. Жених в чёрном, мне надо выделяться — но благородно.' };
 function showBrief() {
   let txt = BRIEF[Math.min(S.day - 1, 3)](esc(S.hero.first));
@@ -822,7 +827,7 @@ function showSummary() {
   const fired = S.reprInRow >= 3; const last = S.day >= CFG.days;
   const verdict = ok ? '<p class="good">Норма выполнена. Начальник хвалит вас при всех.</p>' : mercy ? '<p>Норма не выполнена, но начальник машет рукой: «Так и быть — день сегодня был тот ещё». Без выговора.</p>' : '<p class="bad">Норма не выполнена. Выговор.</p>';
   overlay(`<h2>ИТОГ ДНЯ ${S.day}</h2><p>Выполнено заданий: ${S.doneToday} из ${S.results.length}</p>${verdict}${up && !last ? `<p>Завтра в кабинете: ${UPN[up][0]} — ${UPN[up][1]}.</p>` : ''}<table>${rows}</table><p>Зарплата: +${wage}${ok ? '' : ' (урезана за невыполненную норму)'}. В банке «БАЛИ»: ${S.bali}</p>`,
-    [{ label: fired || last ? 'Итог' : 'Вечер', cls: 'primary', primary: true, fn: () => { if (fired || last) showEnding(fired); else showEvening(); } }].concat(last && !fired && canFree() ? [{ label: 'Снять бейдж', cls: 'shadow', fn: takeOffBadge }] : []));
+    [{ label: fired || last ? 'Итог' : S.day === 5 ? 'Аттестация' : 'Вечер', cls: 'primary', primary: true, fn: () => { if (fired || last) showEnding(fired); else if (S.day === 5) showAttestation(); else showEvening(); } }].concat(last && !fired && canFree() ? [{ label: 'Снять бейдж', cls: 'shadow', fn: takeOffBadge }] : []).concat(last && !fired && S.flags.baliClue && S.bali >= CFG.baliCost ? [{ label: 'Купить путёвку', cls: 'shadow', fn: buyTicket }] : []));
 }
 let toastTimer = null;
 function toast(msg, cls = '') { const el = $('toast'); el.textContent = msg; el.className = cls; el.style.display = 'block'; clearTimeout(toastTimer); toastTimer = setTimeout(() => el.style.display = 'none', 2600); }
@@ -831,7 +836,7 @@ $('bSpeed').onclick = () => { S.speed = S.speed === 1 ? 3 : 1; renderTop(); };
 function fit() { const v = $('playView'); const s = Math.min(v.clientWidth / 960, v.clientHeight / 540) || 1; S.scale = s; $('game').style.transform = `scale(${s})`; $('wrap').style.width = 960 * s + 'px'; $('wrap').style.height = 540 * s + 'px'; }
 addEventListener('resize', fit);
 let last = performance.now();
-function loop(t) { const dt = Math.min(0.1, (t - last) / 1000) * S.speed; last = t; if (S.phase === 'shift' && $('overlay').classList.contains('hidden') && $('playView').classList.contains('on')) tick(dt); drawWeather(t); drawCat(t); drawCoffee(t); drawLamp(t); if (anim) anim(t); requestAnimationFrame(loop); }
+function loop(t) { const dt = Math.min(0.1, (t - last) / 1000) * S.speed; last = t; if (S.phase === 'shift' && $('overlay').classList.contains('hidden') && $('playView').classList.contains('on')) tick(dt); drawWeather(t); drawCat(t); drawItem(t); drawCoffee(t); drawLamp(t); if (anim) anim(t); requestAnimationFrame(loop); }
 
 /* ================= База данных и вкладки ================= */
 let db = null, canWrite = false, online = false;
@@ -846,7 +851,7 @@ document.querySelectorAll('#nav [data-v]').forEach(b => b.onclick = () => showVi
   const t = setTimeout(() => status('База отвечает медленно — пока встроенные данные'), 10000);
   db.collection('chars').onSnapshot(snap => { clearTimeout(t); online = true; if (!snap.empty) { CHARS = snap.docs.map(d => Object.assign({}, d.data(), { id: d.id })); status(`База ✓ · персонажей: ${CHARS.length}`); } else status('База пуста — встроенные данные'); renderList(); if (S.phase === 'title') showTitle(); },
     err => { clearTimeout(t); status('База недоступна — встроенные данные'); });
-  db.doc('config/balance').onSnapshot(s => { if (s.exists) { const d = s.data(); applyBalance(d.values); if (Array.isArray(d.stopList)) STOP = d.stopList.slice(); renderBal(true); renderNote(); } }, () => { });
+  db.doc('config/balance').onSnapshot(s => { if (s.exists) { const d = s.data(); loadModes(d.modes ? { modes: d.modes } : d.values); applyBalance(BAL_MODES[S.mode || 'test']); if (Array.isArray(d.stopList)) STOP = d.stopList.slice(); renderBal(true); renderNote(); } }, () => { });
 })();
 
 /* ================= Редакция ================= */
@@ -959,25 +964,29 @@ async function delChar() {
 
 /* ================= Баланс ================= */
 let balDirty = false;
+function balCollect() { const vals = {}; $('balBox').querySelectorAll('[data-b]').forEach(el => vals[el.dataset.b] = Number(el.value)); return vals; }
 function renderBal(fromDb) {
   if (fromDb && balDirty) return;
-  $('balBox').innerHTML = `<h2>Баланс</h2><p class="sub" style="color:var(--dim)">Числа применяются к новой игре. Репутация в игре скрыта — здесь видны её правила.</p>
-    ${BAL_META.map(([k, l, h]) => `<div class="brow"><label for="b_${k}">${esc(l)}${h ? `<small>${esc(h)}</small>` : ''}</label><input id="b_${k}" data-b="${k}" type="number" step="any" value="${getP(k)}"></div>`).join('')}
+  const V = BAL_MODES[balTab] || balanceValues();
+  $('balBox').innerHTML = `<h2>Баланс</h2><div class="btabs">${['full', 'test'].map(m => `<button class="ebtn${m === balTab ? ' primary' : ''}" data-tab="${m}">${MODE_NAME[m]}</button>`).join('')}</div>
+    <p class="sub" style="color:var(--dim)">${balTab === 'full' ? 'Полная версия: 10 дней, события по календарю.' : 'Тестовая версия: короткая кампания для плейтеста, все события доступны сразу.'} Числа применяются к новой игре. Репутация в игре скрыта — здесь видны её правила.</p>
+    ${BAL_META.map(([k, l, h]) => `<div class="brow"><label for="b_${k}">${esc(l)}${h ? `<small>${esc(h)}</small>` : ''}</label><input id="b_${k}" data-b="${k}" type="number" step="any" value="${V[k] != null ? V[k] : getP(k)}"></div>`).join('')}
     <div class="brow" style="grid-template-columns:1fr"><label class="fl">Стоп-лист стран (по одной в строке)<textarea id="bStop" style="min-height:90px">${esc(STOP.join('\n'))}</textarea></label></div>
     <div class="bar"><button class="ebtn primary" id="bBalSave"${canWrite || !online ? '' : ' disabled'}>Сохранить баланс</button><span id="balMsg"></span></div>`;
+  $('balBox').querySelectorAll('[data-tab]').forEach(b => b.onclick = () => { BAL_MODES[balTab] = balCollect(); balTab = b.dataset.tab; renderBal(); if (balDirty) $('balMsg').textContent = 'Есть несохранённые изменения'; });
   $('balBox').querySelectorAll('input,textarea').forEach(el => el.oninput = () => { balDirty = true; $('balMsg').textContent = 'Есть несохранённые изменения'; });
   $('bBalSave').onclick = async () => {
-    const vals = {}; $('balBox').querySelectorAll('[data-b]').forEach(el => vals[el.dataset.b] = Number(el.value));
+    BAL_MODES[balTab] = balCollect();
     const stop = $('bStop').value.split('\n').map(s => s.trim()).filter(Boolean);
-    applyBalance(vals); STOP = stop; $('bBalSave').disabled = true;
-    try { if (db) await db.doc('config/balance').set({ values: balanceValues(), stopList: STOP }); balDirty = false; $('balMsg').textContent = 'Сохранено'; renderNote(); } catch (e) { $('balMsg').textContent = 'Не удалось сохранить'; }
+    applyBalance(BAL_MODES[S.mode || 'test']); STOP = stop; $('bBalSave').disabled = true;
+    try { if (db) await db.doc('config/balance').set({ values: BAL_MODES.test, modes: BAL_MODES, stopList: STOP }); balDirty = false; $('balMsg').textContent = 'Сохранено'; renderNote(); } catch (e) { $('balMsg').textContent = 'Не удалось сохранить'; }
     $('bBalSave').disabled = false;
   };
 }
 
 /* ================= Экспорт ================= */
 $('bExport').onclick = async () => {
-  const data = JSON.stringify({ chars: CHARS.map(cleanChar), balance: balanceValues(), stopList: STOP }).replace(/</g, '\\u003c');
+  const data = JSON.stringify({ chars: CHARS.map(cleanChar), balance: { modes: BAL_MODES }, stopList: STOP }).replace(/</g, '\\u003c');
   const html = PAGE_SRC.replace(/(<script id="seed" type="application\/json">)[\s\S]*?(<\/script>)/, (_, a, b) => a + data + b);
   try { const dl = window.claude && window.claude.use ? await window.claude.use('downloads') : null; if (!dl) { status('Скачивание здесь недоступно'); return; } await dl.save({ filename: 'bank-or-bali.html', data: html }); status('Файл сохранён'); }
   catch (e) { status('Скачивание отменено'); }
@@ -1282,7 +1291,7 @@ const pay = x => { if (S.treat) return 0; const v = Math.min(S.bali, Math.max(0,
 const achAdd = k => { const a = store.get('bc_ach') || []; if (!a.includes(k)) { a.push(k); store.set('bc_ach', a); } };
 const sched = (inDays, item) => { S.sched.push(Object.assign({ day: S.day + inDays }, item)); };
 const dayN = () => CFG.flow[Math.min(CFG.flow.length, S.day) - 1] || 8;
-const normFor = n => Math.max(1, Math.round(n * CFG.norm / 8));
+const normFor = n => Math.max(1, Math.round(n * CFG.norm / 8)) + (S.probation && S.day >= 6 ? 1 : 0);
 const lifeState = () => S.life <= 0 ? 0 : S.life >= CFG.lifeWarm ? 2 : 1;
 const warm = () => S.life >= CFG.lifeWarm;
 const anchor = () => !!(S.flags.neighbor || S.flags.dateStay || S.flags.swiperDate || S.flags.dream === 'life');
@@ -1499,7 +1508,7 @@ function playLunchEvent(L, ev) {
     opts.map(o => ({ label: o.label, fn: () => { const txt = o.fn(); renderTop(); lunchPlaque(L.name, draw, txt); } })));
   bindAnim(draw);
 }
-function lunchPool(key) { return LOC[key].events.filter(e => !e.forced && (e.repeat || !S.usedLunch.has(e.id)) && (e.day || 1) <= S.day && (!e.need || S.bali >= e.need)); }
+function lunchPool(key) { return LOC[key].events.filter(e => !e.forced && (e.repeat || !S.usedLunch.has(e.id)) && (CFG.allEvents || (e.day || 1) <= S.day) && (!e.need || S.bali >= e.need)); }
 function showLunch() {
   S.phase = 'lunch';
   if (S.forced.length) { const f = S.forced.shift(); const L = LOC[f.loc]; const ev = L.events.find(e => e.id === f.id); if (ev) return playLunchEvent(L, ev); }
@@ -1604,7 +1613,7 @@ function fortune() {
 }
 function evAvail(place) { return EVE[place].filter(e => !S.usedEve.has(e.id) && (!e.cond || e.cond()) && (S.treat || !e.need || S.bali >= e.need) && (!PLACES[place].ticket || S.treat || S.bali >= PLACES[place].ticket)); }
 function showEvening() {
-  S.phase = 'evening'; S.treat = false; renderAll();
+  S.phase = 'evening'; S.treat = false; S.invited = false; renderAll();
   if (S.flags.jealous && S.flags.neighbor) {
     S.flags.jealous = false; S.flags.neighbor = false; achAdd('goat');
     overlay(`<h2>ВЕЧЕР · КВАРТИРА</h2><canvas id="scn" class="scene sm" width="480" height="270"></canvas><p>Соседка видела вас вчера. На кровати — записка: «Козёл». Плед она забрала.</p>`, [{ label: 'Дальше', cls: 'primary', primary: true, fn: showEvening }]);
@@ -1616,6 +1625,7 @@ function showEvening() {
     if (pool.length) return overlay(`<h2>ВЕЧЕР · ДЕНЬ ${S.day}</h2><p>Денег нет, а дома вы сидите уже третий вечер. Звонят друзья: «Собирайся! Сегодня мы угощаем»</p>`, [{ label: 'Пойти с друзьями', cls: 'primary', primary: true, fn: () => playEvening(place, pick(pool)) }]); S.treat = false; }
   const btn = p => ({ label: `${PLACES[p].short || PLACES[p].name} · ${PLACES[p].hint}`, keep: true, fn: () => {
     if (p === 'home' && homeBlocked) { toast(pick(HOME_NO).replace(/[«»]/g, ''), ''); return; }
+    if (S.invite && S.invite.place === p) { const iv = EVE[p].find(e => e.id === S.invite.id && !S.usedEve.has(e.id)); S.invite = null; if (iv) { S.treat = true; S.invited = true; hideOverlay(); return playEvening(p, iv); } }
     const pool = evAvail(p); if (!pool.length) { toast(p === 'cinema' && S.bali < 100 ? 'На билет не хватает.' : 'Сегодня туда не тянет.', 'bad'); return; }
     hideOverlay(); playEvening(p, pick(pool)); } });
   overlay(`<h2>ВЕЧЕР · ДЕНЬ ${S.day}</h2><p>Смена окончена. Серогорск зажигает окна. В кармане: ${S.bali}.</p><p class="dim">Куда пойти после работы?</p>`, ['home', 'cinema', 'cafe', 'friends'].map(btn));
@@ -1627,7 +1637,7 @@ function playEvening(place, ev) {
   const draw = (s, t) => { if (ev.quiz) cafeBg(s, t, true); else P0.bg(s, t, ev); if (ev.npc) s.F(ev.npc, 6, 36, 2); };
   const opts = ev.opts.filter(o => !o.show || o.show());
   const where = ev.quiz ? 'Кафе «Голубая устрица»' : P0.name;
-  overlay(`<h2>ВЕЧЕР · ${esc(where).toUpperCase()}</h2><canvas id="scn" class="scene sm" width="480" height="270"></canvas>${ev.who ? `<p class="dim">${esc(ev.who)}${S.treat ? ' · друзья угощают' : ''}</p>` : ''}<p>${esc(ev.line)}</p>`,
+  overlay(`<h2>ВЕЧЕР · ${esc(where).toUpperCase()}</h2><canvas id="scn" class="scene sm" width="480" height="270"></canvas>${ev.who ? `<p class="dim">${esc(ev.who)}${S.treat ? (S.invited ? ' · по приглашению' : ' · друзья угощают') : ''}</p>` : ''}<p>${esc(ev.line)}</p>`,
     opts.map(o => ({ label: o.label, fn: () => { const txt = o.fn(); if (txt == null) return; renderTop(); evePlaque(where, S.dream ? (s, t) => c3(s, t) : draw, txt); S.dream = false; } })));
   bindAnim(draw);
 }
@@ -1698,9 +1708,88 @@ function jarChoice() {
     { label: 'Выкинуть в окно', fn: () => fin('Купюры бесконечно долго летят на фоне вечернего Серогорска, словно первые снежинки в начале тягучего и невероятно хмурого декабря. Они падают возле голубей.') }]);
 }
 
-setupLunch070();
+
+/* ================= 0.9: режимы игры, новые обеды курилки и туалета, приглашения, пятница ================= */
+const KIRILL_LOOK = { skin: '#f2c9a0', hair: '#1a1c2c', style: 0, glasses: 'plain', shirt: '#333c57', bg: '#29366f' };
+const MASHA_LOOK = { skin: '#f5d6c6', hair: '#b13e53', style: 1, shirt: '#94b0c2', bg: '#566c86' };
+const DIPLO_LOOK = { skin: '#e0a878', hair: '#333c57', style: 3, glasses: 'shades', mustache: true, shirt: '#1a1c2c', bg: '#3a3f58' };
+const ACT_ORDER = ['bDo', 'bRefuse', 'bShadow', 'bAsk'];
+function setActOrder(order) { const a = $('actions'), call = $('bCall'); order.forEach(id => a.insertBefore($(id), call)); }
+const autoFw = () => S.autofillUntil && S.day <= S.autofillUntil;
+function fwFill() { const c = S.cur; if (!c || !S.op || !c.docs) return; c.docs.forEach(d => (DOC_FIELDS[d.type] || []).forEach(([k, f]) => { if (f && SERVICE_FIELDS[S.op].includes(f) && d[k] != null) S.inputs[f] = String(d[k]); })); }
+function setupLunch090() {
+  NPC.kirill = { name: 'Айтишник Кирилл', look: KIRILL_LOOK }; NPC.masha = { name: 'Маша из кредитного, бывшая', look: MASHA_LOOK }; NPC.diplo = { name: 'Человек с дипломатом', look: DIPLO_LOOK };
+  LOC.smoke.events.push(
+    { id: 'kirill', day: 3, npc: 'kirill', line: '«Тут вышла новая прошивка на терминал. Хочешь, обновлю на пару дней? Правда, я не уверен, что она нормально работает. Под твой страх и риск»', opts: [
+      { label: 'Обновить', fn: () => { if (Math.random() < 0.5) { S.autofillUntil = S.day + 1; return 'Прошивка встала! До конца завтрашнего дня терминал сам подставляет данные клиента из документов.'; }
+        S.swapBtns = true; setActOrder(shuffle(ACT_ORDER.slice())); return 'Прошивка встала криво. Кнопки на терминале до конца дня поменялись местами.'; } },
+      { label: 'Отказаться', fn: () => '«Ну и сиди на старой версии, динозавр»' }] },
+    { id: 'masha', day: 6, npc: 'masha', line: 'Маша плачет у перил с коробкой в руках: «Руководство решило, что искусственный интеллект будет выполнять мою работу на 12% быстрее, а стоит он в два раза дешевле». Она протягивает вам что-то из коробки: «Возьми на память».', opts: [
+      { label: 'Взять кактус', fn: () => { S.flags.deskItem = 'cactus'; return 'Кактус теперь стоит у вас на столе. Ткните в него — он обиженно сбросит иголки. И отрастит снова.'; } },
+      { label: 'Взять кубик Рубика', fn: () => { S.flags.deskItem = 'rubik'; return 'Кубик Рубика теперь лежит у вас на столе. Покрутите его, когда клиенты закончатся. Или не закончатся.'; } }] },
+    { id: 'diplo', day: 6, npc: 'diplo', line: 'Подозрительный человек с дипломатом просит прикурить и ненавязчиво заводит разговор о подозрительных операциях в вашем банке.', opts: [
+      { label: 'Поболтать', fn: () => { S.cbFrom = S.day + 1; S.cbTo = S.day + 2; return 'Он внимательно слушает, кивает и благодарит. Кажется, вы сказали лишнее.'; } },
+      { label: 'Промолчать', fn: () => { addRep(4); return 'Подозрительный человек что-то записал в блокнот и молча ушёл.'; } }] });
+  LOC.wc.events.push(
+    { id: 'pavlych', day: 6, npc: 'hero', line: 'В соседней кабинке вы слышите, как Аркадий Палыч разговаривает по телефону: «…да, председатель в курсе того, что мы проведём эти деньги через офшорные счета…»', opts: [
+      { label: 'Слушать дальше', fn: () => { S.flags.baliClue = true; return 'Вы узнаёте, что руководство банка само проводит теневые операции. Вам ещё больше претит мысль работать здесь до конца года, а мысль накопить на Бали становится всё приятнее.'; } },
+      { label: 'Кашлянуть', fn: () => { addRep(-3); return 'Аркадий Палыч замолкает и стремительно убегает из туалета, забыв надеть штаны. Он вас запомнил.'; } }] },
+    { id: 'envelope', npc: 'hero', line: 'Под раковиной лежит подозрительный бумажный конверт.', opts: [
+      { label: 'Поднять', fn: () => { if (Math.random() < 0.5) { S.bali += 200; return 'В конверте — 200. Ничьи. Теперь ваши.'; } return 'Это просто кусок туалетной бумаги, сложенный конвертиком. Кто-то здесь очень скучает.'; } },
+      { label: 'Игнорировать', fn: () => { addRep(-2); return 'Весь день вас съедает мысль, что там всё-таки могли быть деньги. Клиенты это чувствуют.'; } }] });
+  const fav = LOC.canteen.events.find(e => e.id === 'favor'); const f0 = fav.opts[0].fn;
+  fav.opts[0].fn = () => { const t = f0(); S.invite = { place: 'cinema', id: 'kBlock' }; return t + ' «И держи лишний билет на „Киборга-убийцу“ на сегодня — жена не идёт»'; };
+  const rum = LOC.canteen.events.find(e => e.id === 'rumor'); const r0 = rum.opts[0].fn;
+  rum.opts[0].fn = () => { const t = r0(); S.invite = { place: 'cafe', id: 'cFortune' }; return t + ' Тётя Валя добавляет: «А вечером загляни к гадалке в „Голубую устрицу“. Скажи, что от меня — денег не возьмёт»'; };
+  const ph = LOC.wc.events.find(e => e.id === 'phone'); const p1 = ph.opts[1].fn;
+  ph.opts[1].fn = () => { const t = p1(); S.invite = { place: 'cafe', id: 'cSwiper' }; return t + ' Мэтч пишет: «Сегодня вечером в „Голубой устрице“?»'; };
+}
+
+/* ---------- Пятница дня 5: аттестация и выходные ---------- */
+function showAttestation() {
+  let v, cls = '';
+  if (S.rep >= 70) { v = `«${esc(S.hero.first)}, вы — наш драйвер роста. Держите премию». +300 в банку.`; S.bali += 300; cls = 'good'; }
+  else if (S.rep >= 40) v = '«Работаете. Но мне нужен вау-эффект. Держитесь».';
+  else { v = '«Это испытательный срок. На следующей неделе норма — на одного клиента больше. Синергия под угрозой».'; S.probation = true; cls = 'bad'; }
+  overlay(`<h2>ПЯТНИЦА · АТТЕСТАЦИЯ</h2><img class="face" src="${faceImg(BOSS_LOOK)}"><p class="dim">Аркадий Палыч, начальник отдела</p><p class="${cls}">${v}</p><div style="clear:both"></div>`, [{ label: 'Выходные', cls: 'primary', primary: true, fn: showWeekend }]);
+}
+function showWeekend() {
+  const bits = ['Суббота. Вы спите до обеда, и никто не просит засинкаться.'];
+  if (S.flags.neighbor) bits.push('Соседка приносит сырники и остаётся до вечера.');
+  if (S.cat) bits.push('Кошка из курилки спит у вас на подушке, как будто так всегда и было.');
+  if ((S.flags.posters || []).includes('bali')) bits.push('Постер с Бали на стене выглядит то обещанием, то насмешкой.');
+  bits.push(S.flags.momTalk ? 'Мама звонит просто так — сказать, что гордится.' : 'Мама присылает фото пирожков. Вы так и не перезвонили.');
+  bits.push('Воскресенье тает. Завтра — вторая неделя.');
+  overlay(`<h2>ВЫХОДНЫЕ</h2><canvas id="scn" class="scene sm" width="480" height="270"></canvas><p>${esc(bits.join(' '))}</p>`, [{ label: 'Понедельник', cls: 'primary', primary: true, fn: () => { S.day++; startDay(); } }]);
+  bindAnim(homeBg);
+}
+function buyTicket() { const E = END.bali; S.bali -= CFG.baliCost; endingScreen('bali', E.t, warm() ? E.w() : E.s, 'Путёвку вы купили сами, никому ничего не объясняя.'); }
+
+/* ---------- Предмет Маши на столе ---------- */
+let itemFx = 0;
+function drawItem(t) {
+  const cv = $('itemCv'); const it = S.flags && S.flags.deskItem; cv.style.display = it && S.phase !== 'title' ? 'block' : 'none'; if (!it) return;
+  const g = cv.getContext('2d'); g.clearRect(0, 0, 16, 20); const P = (c, x, y, w = 1, h = 1) => { g.fillStyle = c; g.fillRect(x, y, w, h); };
+  if (it === 'cactus') { const bald = t < itemFx; P('#b13e53', 4, 14, 8, 6); P('#8a2a3a', 4, 14, 8, 1); P('#38b764', 6, 4, 4, 10); P('#38b764', 3, 7, 2, 4); P('#38b764', 11, 6, 2, 4); P('#257179', 7, 4, 1, 10);
+    if (!bald) [[5, 5], [10, 6], [5, 9], [10, 10], [2, 8], [13, 7], [7, 3]].forEach(([x, y]) => P('#f4f4f4', x, y)); else [[4, 18], [12, 19], [2, 19], [14, 18]].forEach(([x, y]) => P('#f4f4f4', x, y)); }
+  else { const pal = ['#b13e53', '#ffcd75', '#38b764', '#41a6f6', '#f4f4f4', '#ef7d57']; P('#1a1c2c', 2, 6, 13, 13); for (let i = 0; i < 9; i++) P(pal[(i * 7 + itemFx) % 6], 3 + (i % 3) * 4, 7 + Math.floor(i / 3) * 4, 3, 3); }
+}
+function clickItem() { if (!S.flags.deskItem) return; if (S.flags.deskItem === 'cactus') itemFx = performance.now() + 2500; else itemFx = (itemFx + 1 + rnd(5)) % 1000; }
+
+/* ---------- Режимы: полная и тестовая версия ---------- */
+const MODE_DEF = { full: { days: 10, baliCost: 6000, lifeWarm: 6, lifeFree: 10, allEvents: 0 }, test: { days: 3, baliCost: 2000, lifeWarm: 3, lifeFree: 5, allEvents: 1 } };
+const MODE_NAME = { full: 'Полная версия', test: 'Тестовая версия' };
+let BAL_MODES = { full: {}, test: {} }; let balTab = 'test';
+function loadModes(bal) {
+  const base = balanceValues();
+  if (bal && bal.modes) BAL_MODES = { full: Object.assign({}, base, MODE_DEF.full, bal.modes.full), test: Object.assign({}, base, MODE_DEF.test, bal.modes.test) };
+  else { const flat = Object.assign({}, base, bal || {}); BAL_MODES = { full: Object.assign({}, flat, MODE_DEF.full), test: Object.assign({}, flat, MODE_DEF.test) }; }
+}
+function useMode(m) { S.mode = m; applyBalance(BAL_MODES[m]); }
+
+setupLunch070(); setupLunch090(); loadModes(SEED.balance); useMode('test'); $('itemCv').onclick = clickItem;
 fit(); requestAnimationFrame(loop); showTitle();
-window.__S = S; window.__api = { COUNTRIES, LOC, FOOD, EVE, PLACES, SPECIAL, showEvening, playEvening, evAvail, startDay, showSummary, showEnding, takeOffBadge, canFree, drawFlag, flagQuiz, lunchPlaque, showLunch, playLunchEvent, sc, decide, callClient, chooseUnique, CHARS: () => CHARS, buildDay, startHalf, hideOverlay, showView };
+window.__S = S; window.__api = { useMode, BAL_MODES: () => BAL_MODES, showAttestation, showWeekend, buyTicket, fwFill, autoFw, COUNTRIES, LOC, FOOD, EVE, PLACES, SPECIAL, showEvening, playEvening, evAvail, startDay, showSummary, showEnding, takeOffBadge, canFree, drawFlag, flagQuiz, lunchPlaque, showLunch, playLunchEvent, sc, decide, callClient, chooseUnique, CHARS: () => CHARS, buildDay, startHalf, hideOverlay, showView };
 }
 </script>
 </body>
