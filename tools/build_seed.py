@@ -10,6 +10,7 @@
   python3 tools/build_seed.py --extract — один раз: вынуть персонажей из index.html в JSON
 
 Баланс и стоп-лист остаются в seed как есть.
+Формат 2: тексты — {ru, en}; постоянные NPC — в том же списке с kind «Постоянный».
 """
 import json
 import re
@@ -19,7 +20,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 HTML = ROOT / 'index.html'
 DATA = ROOT / 'data' / 'characters.json'
-FORMAT_VERSION = 1
+FORMAT_VERSION = 2
 SEED_RE = re.compile(r'(<script id="seed" type="application/json">)(.*?)(</script>)', re.S)
 
 
@@ -39,7 +40,8 @@ def validate(chars):
         elif cid in seen:
             errors.append(f'#{i}: id «{cid}» повторяется')
         seen.add(cid)
-        if not str(c.get('name', '')).strip():
+        name = c.get('name')
+        if not str(name.get('ru', '') if isinstance(name, dict) else name or '').strip():
             errors.append(f'#{i} ({cid}): пустое имя')
     if errors:
         sys.exit('Ошибки в data/characters.json:\n  ' + '\n  '.join(errors))
