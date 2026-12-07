@@ -68,9 +68,13 @@ canvas{image-rendering:pixelated}
 .bigstamp{position:absolute;left:70px;top:230px;z-index:5;font-size:22px;padding:6px 12px;border:4px solid;transform:rotate(-10deg);pointer-events:none;animation:stampIn .25s ease-out both;background:rgba(244,236,214,.15)}
 .bigstamp.ok{color:#38b764;border-color:#38b764}.bigstamp.no{color:#b13e53;border-color:#b13e53}
 @keyframes stampIn{from{transform:rotate(-10deg) scale(2.2);opacity:0}to{transform:rotate(-10deg) scale(1);opacity:1}}
-#bLoupe.on,#actions button.on{outline:3px solid #ffcd75}
-#desk.loupe .doc,#desk.loupe .doc *{cursor:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 16 16' shape-rendering='crispEdges'><rect x='3' y='0' width='5' height='1' fill='%23000'/><rect x='1' y='1' width='2' height='1' fill='%23000'/><rect x='8' y='1' width='2' height='1' fill='%23000'/><rect x='0' y='3' width='1' height='5' fill='%23000'/><rect x='1' y='2' width='1' height='1' fill='%23000'/><rect x='9' y='2' width='1' height='1' fill='%23000'/><rect x='10' y='3' width='1' height='5' fill='%23000'/><rect x='1' y='8' width='1' height='1' fill='%23000'/><rect x='9' y='8' width='1' height='1' fill='%23000'/><rect x='1' y='9' width='2' height='1' fill='%23000'/><rect x='8' y='9' width='2' height='1' fill='%23000'/><rect x='3' y='10' width='5' height='1' fill='%23000'/><rect x='3' y='1' width='5' height='1' fill='%23c2a14d'/><rect x='2' y='2' width='1' height='1' fill='%23c2a14d'/><rect x='8' y='2' width='1' height='1' fill='%23c2a14d'/><rect x='1' y='3' width='1' height='5' fill='%23c2a14d'/><rect x='9' y='3' width='1' height='5' fill='%23c2a14d'/><rect x='2' y='8' width='1' height='1' fill='%23c2a14d'/><rect x='8' y='8' width='1' height='1' fill='%23c2a14d'/><rect x='3' y='9' width='5' height='1' fill='%23c2a14d'/><rect x='2' y='3' width='7' height='5' fill='%2373eff7' fill-opacity='.35'/><rect x='3' y='2' width='5' height='7' fill='%2373eff7' fill-opacity='.35'/><rect x='3' y='3' width='2' height='1' fill='%23fff'/><rect x='3' y='4' width='1' height='1' fill='%23fff'/><rect x='9' y='9' width='2' height='2' fill='%23000'/><rect x='10' y='10' width='3' height='3' fill='%23000'/><rect x='12' y='12' width='3' height='3' fill='%23000'/><rect x='13' y='13' width='3' height='3' fill='%23000'/><rect x='10' y='10' width='1' height='1' fill='%23c2a14d'/><rect x='11' y='11' width='2' height='2' fill='%235d275d'/><rect x='13' y='13' width='2' height='2' fill='%235d275d'/></svg>") 10 10,zoom-in}#desk.refusing .doc,#desk.refusing .doc *{cursor:crosshair}
-#desk.loupe .doc [data-key]:hover,#desk.refusing .doc [data-key]:hover{outline:1px dashed #b13e53}
+#actions button.on{outline:3px solid #ffcd75}
+#game.refusing #desk .doc,#game.refusing #desk .doc *,#game.refusing #clientCv,#game.refusing #callStatus.blk{cursor:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 16 16' shape-rendering='crispEdges'><rect x='3' y='0' width='5' height='1' fill='%23000'/><rect x='1' y='1' width='2' height='1' fill='%23000'/><rect x='8' y='1' width='2' height='1' fill='%23000'/><rect x='0' y='3' width='1' height='5' fill='%23000'/><rect x='1' y='2' width='1' height='1' fill='%23000'/><rect x='9' y='2' width='1' height='1' fill='%23000'/><rect x='10' y='3' width='1' height='5' fill='%23000'/><rect x='1' y='8' width='1' height='1' fill='%23000'/><rect x='9' y='8' width='1' height='1' fill='%23000'/><rect x='1' y='9' width='2' height='1' fill='%23000'/><rect x='8' y='9' width='2' height='1' fill='%23000'/><rect x='3' y='10' width='5' height='1' fill='%23000'/><rect x='3' y='1' width='5' height='1' fill='%23c2a14d'/><rect x='2' y='2' width='1' height='1' fill='%23c2a14d'/><rect x='8' y='2' width='1' height='1' fill='%23c2a14d'/><rect x='1' y='3' width='1' height='5' fill='%23c2a14d'/><rect x='9' y='3' width='1' height='5' fill='%23c2a14d'/><rect x='2' y='8' width='1' height='1' fill='%23c2a14d'/><rect x='8' y='8' width='1' height='1' fill='%23c2a14d'/><rect x='3' y='9' width='5' height='1' fill='%23c2a14d'/><rect x='2' y='3' width='7' height='5' fill='%2373eff7' fill-opacity='.35'/><rect x='3' y='2' width='5' height='7' fill='%2373eff7' fill-opacity='.35'/><rect x='3' y='3' width='2' height='1' fill='%23fff'/><rect x='3' y='4' width='1' height='1' fill='%23fff'/><rect x='9' y='9' width='2' height='2' fill='%23000'/><rect x='10' y='10' width='3' height='3' fill='%23000'/><rect x='12' y='12' width='3' height='3' fill='%23000'/><rect x='13' y='13' width='3' height='3' fill='%23000'/><rect x='10' y='10' width='1' height='1' fill='%23c2a14d'/><rect x='11' y='11' width='2' height='2' fill='%235d275d'/><rect x='13' y='13' width='2' height='2' fill='%235d275d'/></svg>") 10 10,zoom-in}
+#game.refusing #desk .doc [data-key]:hover,#game.refusing #clientCv:hover,#game.refusing #callStatus.blk:hover{outline:1px dashed #b13e53}
+.doc .rsel,#game.refusing #clientCv.rsel,#callStatus.rsel{outline:2px solid #b13e53!important;box-shadow:0 0 0 2px #ffcd75}
+.rf,#actions.refusing>button:not(.rf){display:none!important}#actions.refusing .rf{display:block!important;grid-column:span 2}
+.lampwait{width:100%;color:#ffcd75}#ops button:disabled{opacity:.4}
+.refwhy{width:100%;font-size:8px;line-height:13px;color:#ffcd75}.refwhy b{color:#ef7d57}
 .doc .mk-ok{background:rgba(56,183,100,.25)}.doc .mk-bad{background:rgba(177,62,83,.3);outline:1px solid #b13e53}.doc .mk-pick{outline:1px dashed #29366f}
 .qslot.nervous canvas{animation:qshake .3s infinite}.qslot.calm canvas{animation:qbreath 2.6s ease-in-out infinite}.qslot.calm::after{content:'z';position:absolute;left:4px;top:0;font-size:7px;color:#94b0c2;animation:qz 2.6s infinite}
 @keyframes qshake{0%,100%{transform:translateX(0)}25%{transform:translateX(-1px)}75%{transform:translateX(1px)}}@keyframes qbreath{0%,100%{transform:scale(1)}50%{transform:scale(.95)}}@keyframes qz{0%,60%{opacity:0}80%{opacity:1}100%{opacity:0}}
@@ -95,7 +99,7 @@ canvas{image-rendering:pixelated}
 .doc .stamp{color:var(--bad);font-size:9px;text-align:center;border:2px solid var(--bad);margin-top:4px;transform:rotate(-4deg)}
 .doc .stamp.ok{color:var(--good);border-color:var(--good)}
 .doc.passport{background:#c6d8f0}.doc.cash{background:#cfe8c0}.doc.poa{background:#f0d6c6}
-.doc.bill{width:52px;background:#b9d6a8;padding:3px 4px;font-size:6px;line-height:9px}.doc.bill h4{margin:0;font-size:6px}.doc.bill .den{font-size:10px;line-height:14px;text-align:center;letter-spacing:1px}.doc.bill .imp{position:absolute;right:3px;bottom:3px;width:14px;height:10px;border-radius:50%;border:1px solid;opacity:.32}.doc.bill .imp.g{border-color:#2fa84f;background:rgba(47,168,79,.35)}.doc.bill .imp.r{border-color:#c8323c;background:rgba(200,50,60,.35)}
+.doc.bill{width:52px;background:#b9d6a8;padding:3px 4px;font-size:6px;line-height:9px}.doc.bill h4{margin:0;font-size:6px}.doc.bill .den{font-size:10px;line-height:14px;text-align:center;letter-spacing:1px}.doc.bill .imp{position:absolute;right:3px;top:2px;width:15px;height:11px;border-radius:50%;border:2px solid #000}.doc.bill .imp.g{background:#38ff6a;box-shadow:0 0 4px 2px rgba(56,255,106,.85)}.doc.bill .imp.r{background:#ff2e45;box-shadow:0 0 4px 2px rgba(255,46,69,.9);animation:impBlink .8s steps(2) infinite}@keyframes impBlink{50%{box-shadow:0 0 1px 0 rgba(255,46,69,.5)}}
 #payTray{display:flex;flex-wrap:wrap;gap:4px;min-height:30px;padding:6px;margin:8px 0;border:2px dashed #566c86}#payTray button{padding:4px 6px!important}
 .bills{display:flex;flex-wrap:wrap;gap:2px;justify-content:flex-end}.bills i{font-style:normal;background:#8fbf7a;border:1px solid #2c5a2c;padding:0 2px;font-size:6px}
 #term{position:absolute;left:660px;top:30px;width:300px;height:510px;background:#566c86;padding:8px}
@@ -210,7 +214,7 @@ legend{font-family:'Press Start 2P',monospace;font-size:9px;color:var(--acc);pad
   <div id="desk"><div id="note"></div><div id="jar"><canvas id="jarCv" width="20" height="26"></canvas><div class="jl">БАЛИ</div><div id="jarTxt"></div></div><canvas id="catCv" width="20" height="12"></canvas><canvas id="itemCv" width="16" height="20" title="Подарок Маши"></canvas><div id="props"></div><div id="lampZone"></div><div id="docs"></div><canvas id="lampCv" width="40" height="44"></canvas></div>
   <div id="term">
     <div id="screen"><h3>ЧЕСТНОБАНК · ТЕРМИНАЛ v1.98</h3><div id="ops"></div><div id="fields"></div><div id="callStatus"></div><div id="termHint"></div></div>
-    <div id="actions"><button id="bDo" class="primary">Выполнить</button><button id="bRefuse" class="danger">Отказать</button><button id="bShadow" class="shadow">Теневой</button><button id="bAsk">Спросить</button><button id="bLoupe">Сверка</button><button id="bCall">Позвонить в отдел</button></div>
+    <div id="actions"><button id="bDo" class="primary">Выполнить</button><button id="bRefuse" class="danger">Отказать</button><button id="bShadow" class="shadow">Теневой</button><button id="bAsk">Спросить</button><button id="bCall">Позвонить в отдел</button><button id="bRefOk" class="danger rf">Подтвердить отказ</button><button id="bRefBack" class="rf">Вернуться к операциям</button></div>
     <div id="offerTag"></div>
   </div>
   <div id="toast"></div>
@@ -244,7 +248,7 @@ legend{font-family:'Press Start 2P',monospace;font-size:9px;color:var(--acc);pad
 'use strict';
 const PAGE_SRC = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
 const SEED = JSON.parse(document.getElementById('seed').textContent);
-const VERSION = '0.19'; // версия прототипа: меняется только здесь
+const VERSION = '0.20'; // версия прототипа: меняется только здесь
 const $ = id => document.getElementById(id);
 $('ver').textContent = 'v' + VERSION;
 const rnd = n => Math.floor(Math.random() * n);
@@ -434,7 +438,7 @@ function genericClient(service, noComp) {
 /* ================= Осложнения ================= */
 function rng32(a) { return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 function drawSig(cv, seed) { const g = cv.getContext('2d'); g.clearRect(0, 0, 40, 12); const r = rng32(seed); g.fillStyle = '#29366f'; let y = 4 + r() * 4; for (let x = 2; x < 38; x++) { y += (r() - 0.5) * 3.2; y = Math.max(1, Math.min(10, y)); g.fillRect(x, Math.round(y), 1, 1); if (r() < 0.18) { const h = 2 + Math.floor(r() * 4); g.fillRect(x, Math.round(y) - h, 1, h); } } }
-function makeBills(sum) { const out = []; let left = sum; while (left > 0) { const d = [100, 50, 20, 10].filter(v => v <= left); const v = d[rnd(Math.min(2, d.length))]; out.push(v); left -= v; } return shuffle(out); }
+function makeBills(sum) { return makeBundle(sum); }
 function mutateLook(lk) { const m = Object.assign({}, lk); m.skin = pick(SKIN.filter(x => x !== lk.skin)); m.style = (lk.style + 1 + rnd(3)) % 4; m.hair = pick(HAIR.filter(x => x !== lk.hair)); return m; }
 function applyComplication(c, featured = false) {
   if (Math.random() > CFG.compChance) return;
@@ -608,7 +612,7 @@ function renderDocs() {
     if (d.x == null && d.type === 'bill') { const k = S.cur.docs.filter(x => x.type === 'bill').indexOf(d); d.x = 8 + (k % 6) * 57; d.y = 362 + Math.floor(k / 6) * 42; d.hx = d.x; d.hy = d.y; }
     if (d.x == null) { d.x = 12 + (i % 2) * 170; d.y = 190 + Math.floor(i / 2) * 120 + (i % 2) * 14; if (i === 2) { d.x = 90; d.y = 330; } }
     el.style.left = d.x + 'px'; el.style.top = d.y + 'px';
-    const mk = k => d.marks && d.marks[k] ? ' mk-' + d.marks[k] : '';
+    const mk = k => (d.marks && d.marks[k] ? ' mk-' + d.marks[k] : '') + (S.refuseMode && S.refSel && S.refSel.d === d && S.refSel.key === k ? ' rsel' : '');
     if (d.type === 'bill') { el.innerHTML = `<h4>${esc(d.currency)}</h4><div class="den">${d.value}</div>${d.revealed ? `<i class="imp ${d.fake ? 'r' : 'g'}${mk('imprint')}" data-key="imprint"></i>` : ''}`; box.appendChild(el); attachDrag(el, d); return; }
     let html = `<h4>${DOCN[d.type]}</h4>`; if (d.type === 'passport') html += '<div class="pwrap"><div class="pf">';
     DOC_FIELDS[d.type].forEach(([k, f]) => {
@@ -627,6 +631,9 @@ function renderDocs() {
   });
 }
 const callText = c => !c.needsCall ? '' : c.calling ? '…звоним в отдел, ждём ответа…' : c.called ? (c.callBlocked ? 'Отдел: счёт под блокировкой! В операции отказать.' : 'Отдел: всё в порядке, проводите.') : '⚠ Операция требует подтверждения отдела';
+function billsLeft(c) { // обмен доступен только когда все купюры прошли лампу (если лампа работает)
+  const bills = (c && c.docs || []).filter(d => d.type === 'bill'); if (!bills.length || !has('lamp') || evOn('light')) return null;
+  const done = bills.filter(d => d.revealed).length; return done < bills.length ? { done, all: bills.length } : null; }
 function renderTerminal() {
   const ops = $('ops'), fields = $('fields'); const c = S.cur;
   if (!c) { $('bAsk').textContent = 'Спросить'; ops.innerHTML = ''; fields.innerHTML = '<div>Нет клиента. Нажмите на клиента в очереди.</div>'; $('termHint').textContent = ''; $('offerTag').textContent = ''; ['bDo', 'bRefuse', 'bShadow', 'bAsk'].forEach(b => $(b).disabled = true); $('bCall').classList.remove('show'); $('callStatus').textContent = ''; return; }
@@ -638,15 +645,24 @@ function renderTerminal() {
   }
   ['bDo', 'bRefuse', 'bShadow'].forEach(b => $(b).disabled = lock); if (c.deal != null) $('bShadow').disabled = true; $('bAsk').disabled = lock || (c.asked || 0) >= 2; $('bAsk').textContent = c.asked ? 'Ещё вопрос' : 'Спросить';
   $('offerTag').textContent = c.deal != null ? (c.fakeOffer ? 'Договорённость: деньги «потом»' : `Договорённость: +${c.deal} после проведения`) : '';
-  if (S.refuseMode || S.shadowMode) {
-    ops.innerHTML = `<div style="width:100%">${S.refuseMode ? 'Причина отказа: кликните по полю документа или выберите:' : 'Сколько предложить «по-тихому»?'}</div>`; fields.innerHTML = '';
-    (S.refuseMode ? REASON_LIST.map(([k, l]) => [l, () => refuseWith(k)]) : LEVELS.map(([l], i) => [`${l} · ${c.fakeOffer ? '?' : levelSum(c, i)}`, () => shadowWith(i)])).forEach(([l, fn]) => { const b = document.createElement('button'); b.textContent = l; b.disabled = lock; b.onclick = fn; ops.appendChild(b); });
-    $('termHint').textContent = S.refuseMode ? 'Повторное нажатие «Отказать» — отмена.' : 'Повторное нажатие «Теневой» — отмена.'; $('bCall').classList.toggle('show', !!c.needsCall); $('bCall').disabled = lock || c.calling || c.called; $('callStatus').textContent = callText(c); return;
+  if (S.refuseMode) {
+    const sel = S.refSel; ops.innerHTML = `<div class="refwhy">Укажите лупой на причину отказа.<br>${sel ? `Причина: <b>${esc(sel.label)}</b>` : '<span class="dim">Причина не выбрана</span>'}</div>`; fields.innerHTML = '';
+    $('bRefOk').disabled = lock || !sel; $('bRefBack').disabled = lock;
+    const cs = $('callStatus'); cs.textContent = callText(c); cs.classList.toggle('blk', !!(c.called && c.callBlocked)); cs.classList.toggle('rsel', !!(sel && sel.key === 'call'));
+    $('termHint').textContent = 'Клик лупой по полю — сверка (клиент теряет терпение) и выбор причины. Нет улик в бумагах — укажите на самого клиента.'; return;
+  }
+  $('callStatus').classList.remove('blk', 'rsel');
+  if (S.shadowMode) {
+    ops.innerHTML = '<div style="width:100%">Сколько предложить «по-тихому»?</div>'; fields.innerHTML = '';
+    LEVELS.map(([l], i) => [`${l} · ${c.fakeOffer ? '?' : levelSum(c, i)}`, () => shadowWith(i)]).forEach(([l, fn]) => { const b = document.createElement('button'); b.textContent = l; b.disabled = lock; b.onclick = fn; ops.appendChild(b); });
+    $('termHint').textContent = 'Повторное нажатие «Теневой» — отмена.'; $('bCall').classList.toggle('show', !!c.needsCall); $('bCall').disabled = lock || c.calling || c.called; $('callStatus').textContent = callText(c); return;
   }
   $('bCall').classList.toggle('show', !!c.needsCall); $('bCall').disabled = lock || c.calling || c.called;
   $('callStatus').textContent = callText(c);
   ops.innerHTML = '<div style="width:100%">Выберите операцию:</div>';
-  unlocked(S.day).forEach(s => { const b = document.createElement('button'); b.textContent = SVC_NAME[s]; if (S.op === s) b.className = 'sel'; b.onclick = () => { S.op = s; if (autoFw()) fwFill(); renderTerminal(); }; ops.appendChild(b); });
+  const lampLeft = billsLeft(c);
+  unlocked(S.day).forEach(s => { const b = document.createElement('button'); b.textContent = SVC_NAME[s]; if (S.op === s) b.className = 'sel'; if (s === 'exchange' && lampLeft) { b.disabled = true; b.title = 'Сначала проверьте купюры под UV-лампой'; } b.onclick = () => { S.op = s; if (autoFw()) fwFill(); renderTerminal(); }; ops.appendChild(b); });
+  if (lampLeft) ops.insertAdjacentHTML('beforeend', `<div class="lampwait">Обмен откроется после UV-лампы: проверено ${lampLeft.done}/${lampLeft.all}</div>`);
   fields.innerHTML = '';
   if (S.op) SERVICE_FIELDS[S.op].forEach(f => {
     const w = document.createElement('div'); w.className = 'fld'; w.innerHTML = `<label>${FIELD_LAB[f]}</label><input data-k="${f}">`;
@@ -686,9 +702,9 @@ function attachDrag(el, d) {
     el.onpointermove = ev => { const dx = (ev.clientX - sx) / S.scale, dy = (ev.clientY - sy) / S.scale; if (!moved && Math.abs(dx) + Math.abs(dy) > 4) { moved = true; el.classList.add('dragging'); }
       if (moved) { d.x = Math.max(0, Math.min(352 - el.offsetWidth, ox + dx)); d.y = Math.max(0, Math.min(510 - el.offsetHeight, oy + dy)); el.style.left = d.x + 'px'; el.style.top = d.y + 'px'; const uv = overLamp(el); $('lampZone').classList.toggle('hot', uv); el.classList.toggle('uvlit', uv); } };
     el.onpointerup = ev => { el.onpointermove = null; el.onpointerup = null; el.classList.remove('dragging');
-      if (!moved) { if (S.loupe || S.refuseMode) { fieldClick(d, keyEl && keyEl.dataset.key); return; } if (val) clickValue(val.dataset.f, val.textContent); return; }
+      if (!moved) { if (S.refuseMode) { fieldClick(d, keyEl && keyEl.dataset.key); return; } if (val) clickValue(val.dataset.f, val.textContent); return; }
       $('lampZone').classList.remove('hot'); el.classList.remove('uvlit');
-      if (overLamp(el)) { d.revealed = true; if (d.type === 'bill' && d.hx != null) { d.x = d.hx; d.y = d.hy; } renderDocs(); return; } // купюра после лампы возвращается на место
+      if (overLamp(el)) { d.revealed = true; if (d.type === 'bill' && d.hx != null) { d.x = d.hx; d.y = d.hy; } renderDocs(); if (d.type === 'bill') renderTerminal(); return; } // купюра после лампы возвращается на место
       el.style.pointerEvents = 'none'; const under = document.elementFromPoint(ev.clientX, ev.clientY); el.style.pointerEvents = '';
       if (under && under.closest('#term') && has('autofill')) { autofill(d); d.x = ox; d.y = oy; renderDocs(); } };
   };
@@ -710,6 +726,7 @@ function decide(kind) {
   if (kind === 'refuse') { setMode(S.refuseMode ? null : 'refuse'); return; }
   setMode(null);
   if (!S.op) { toast('Сначала выберите операцию.', 'bad'); return; }
+  if (S.op === 'exchange' && billsLeft(c)) { toast('Сначала проверьте все купюры под UV-лампой.', 'bad'); return; }
   if (c.deal != null) { // договорились «по-тихому»: операцию всё равно нужно провести без ошибок
     const e = c.honest && c.needsCall && !c.called ? 'call' : checkTerminal(c);
     if (e) return finish(c, { done: false, rep: CFG.rep.error, res: 'error', line: c.lines.err, msg: (e === 'op' ? 'Не та операция.' : e === 'call' ? 'Операцию не подтвердили в отделе.' : `Ошибка в поле «${FIELD_LAB[e]}».`) + ' «Благодарность» сорвалась.', cls: 'bad' });
@@ -791,19 +808,26 @@ function quiz(title, question, options, correct, done, failMsg) {
   miniKeys = k => { const n = Number(k); if (n >= 1 && n <= options.length) choose(n - 1); };
 }
 /* Выдача в лоток (Q164): отсчитать рубли по курсу дня; ошибка стоит терпения, а не провала */
+const PAY_LADDER = [100, 200, 500, 1000, 2000, 5000, 10000, 20000, 50000, 100000]; // 10 000+ — вымышленные
+const greedyN = (x, ns) => { let n = 0; for (const d of ns.slice().sort((a, b) => b - a)) { n += Math.floor(x / d); x %= d; } return x ? Infinity : n; };
+function payNotes(raw, hard) { // соседние номиналы: сумма набирается не больше чем 15 купюрами (20 — если крупные кончились)
+  const cap = hard ? 20 : 15, exact = Math.floor(raw / 100) * 100;
+  for (let w = hard ? 3 : 4; w <= PAY_LADDER.length; w++) for (let i = 0; i + w <= PAY_LADDER.length; i++) { const ns = PAY_LADDER.slice(i, i + w); if (exact > 0 && greedyN(exact, ns) <= cap) return { notes: ns.reverse(), target: exact, cap }; }
+  const ns = PAY_LADDER.slice(-4); return { notes: ns.reverse(), target: Math.max(ns[3], Math.floor(raw / ns[3]) * ns[3]), cap: 99 }; }
 function payout(c, done) {
   const cash = c.docs.find(d => d.type === 'cash') || {}; const amt = Number(c.expected.amount) || Number(cash.amount) || 0;
-  const rate = (S.memo && S.memo.rates[cash.currency]) || Number(cash.rate) || 90; /* банк платит по курсу дня */ const target = Math.floor(amt * rate / 100) * 100;
-  const notes = S.fx.hardMath ? [1000, 500, 100] : [5000, 1000, 500, 100]; let tray = [];
-  miniShow(`<h2>КАССА · ВЫДАЧА</h2><div>${amt} ${esc(cash.currency || '')} × ${rate} — к выдаче <b>${target.toLocaleString('ru-RU')}</b>. Отсчитайте купюры в лоток.${S.fx.hardMath ? ' Пятитысячные кончились.' : ''}</div><div id="payTray"></div><div class="mopts pay"></div><div id="paySum" class="dim"></div>`);
+  const rate = (S.memo && S.memo.rates[cash.currency]) || Number(cash.rate) || 90; /* банк платит по курсу дня */
+  const { notes, target, cap } = payNotes(amt * rate, S.fx.hardMath); let tray = [];
+  miniShow(`<h2>КАССА · ВЫДАЧА</h2><div>${amt} ${esc(cash.currency || '')} × ${rate} — к выдаче <b>${target.toLocaleString('ru-RU')}</b>. Отсчитайте купюры в лоток.${S.fx.hardMath ? ' Крупные купюры кончились.' : ''}</div><div id="payTray"></div><div class="mopts pay"></div><div id="paySum" class="dim"></div>`);
   const box = $('miniBox').querySelector('.mopts.pay');
-  const draw = () => { const t = $('payTray'); t.innerHTML = ''; tray.forEach((n, k) => { const b = document.createElement('button'); b.textContent = n; b.title = 'Убрать'; b.onclick = () => { tray.splice(k, 1); draw(); }; t.appendChild(b); });
-    $('paySum').textContent = 'В лотке: ' + tray.reduce((a, b) => a + b, 0).toLocaleString('ru-RU'); };
-  notes.forEach(n => { const b = document.createElement('button'); b.textContent = '+' + n; b.onclick = () => { tray.push(n); draw(); }; box.appendChild(b); });
+  const draw = () => { const t = $('payTray'); t.innerHTML = ''; tray.forEach((n, k) => { const b = document.createElement('button'); b.textContent = n.toLocaleString('ru-RU'); b.title = 'Убрать'; b.onclick = () => { tray.splice(k, 1); draw(); }; t.appendChild(b); });
+    $('paySum').textContent = `В лотке: ${tray.reduce((a, b) => a + b, 0).toLocaleString('ru-RU')} · купюр ${tray.length}/${cap}`; };
+  const add = n => { if (tray.length >= cap) { toast('Лоток полон — уберите лишнее.', 'bad'); return; } tray.push(n); draw(); };
+  notes.forEach(n => { const b = document.createElement('button'); b.textContent = '+' + n.toLocaleString('ru-RU'); b.onclick = () => add(n); box.appendChild(b); });
   const give = document.createElement('button'); give.className = 'primary'; give.textContent = 'Выдать'; box.appendChild(give);
   give.onclick = () => { const sum = tray.reduce((a, b) => a + b, 0); if (sum === target) { closeMini(); done({}); return; }
     c.patience -= 10; toast(sum > target ? '«Многовато… Пересчитайте, пожалуйста»' : '«Тут не хватает. Пересчитайте, пожалуйста»', 'bad'); };
-  draw(); miniKeys = k => { const n = Number(k); if (n >= 1 && n <= notes.length) { tray.push(notes[n - 1]); draw(); } if (k === 'Enter') give.onclick(); };
+  draw(); miniKeys = k => { const n = Number(k); if (n >= 1 && n <= notes.length) add(notes[n - 1]); if (k === 'Enter') give.onclick(); };
 }
 function runMini(c, done) {
   if (c.service === 'card') {
@@ -919,7 +943,7 @@ function newGame() {
 function startDay() {
   Object.assign(S, { doneToday: 0, results: [], shadowToday: 0, heatToday: 0, tired: false, cur: null, event: null, eventToday: null, served: 0 });
   S.eventAt = S.day >= 2 || S.forceCb ? 1 + rnd(Math.max(1, dayN() - 2)) : -1; $('evBadge').style.display = 'none';
-  S.lunchToday = null; S.bossAnswer = pick(['classic', 'motley', 'white']); S.missOne = false;
+  S.lunchToday = null; if (!S.bossAnswer || (S.day - 1) % 5 === 0) S.bossAnswer = pick(['classic', 'motley', 'white']); // пиджак — один на неделю S.missOne = false;
   S.fx = { calm: false, repX2: false, bribeX: 1, noFraud: false, noMath: !!S.carry.noMath, hardMath: !!S.carry.hardMath }; S.carry = {};
   S.rumorTrue = false; S.rumorToday = null; S.favorGrey = Math.random() < 0.5; S.auditLost = 0; S.salaryMul = 0; S.salaryCut = false; S.extraHalf = [];
   if (S.swapBtns) { setActOrder(ACT_ORDER); S.swapBtns = false; } S.invite = null; S.forceCb = !!(S.cbFrom && S.day >= S.cbFrom && S.day <= S.cbTo);
@@ -954,7 +978,7 @@ const BRIEF = [n => `Доброе утро, ${n}! Давайте засинка�
   n => `${n}, апдейт по продукту: запускаем обмен валюты. Фальшивок в городе всё больше — чекайте купюры. Карты и переводы никто не отменял.`,
   n => `${n}, скоуп расширяется: закрытие счетов. Доверенности — строго по сроку! Остальное — как обычно.`,
   n => S.day >= CFG.days ? `${n}, финальный спринт. Держим темп, коллеги.` : S.day === 6 ? `${n}, новая неделя — новые KPI. Сокращение никто не отменял.` : `${n}, держим темп. Председатель смотрит на наши цифры.`];
-const HINTS = { motley: 'Днём у меня встреча с итальянскими партнёрами — они обожают всё яркое.', classic: 'Вечером переговоры с консервативными банкирами из Цюриха.', white: 'Вечером я ведущий на свадьбе. Жених в чёрном, мне надо выделяться — но благородно.' };
+const HINTS = { motley: 'На этой неделе я веду встречу с итальянскими партнёрами — они обожают всё яркое.', classic: 'На этой неделе я веду переговоры с консервативными банкирами из Цюриха.', white: 'На этой неделе я веду свадьбу. Жених в чёрном, мне надо выделяться — но благородно.' };
 function showBrief() {
   let txt = BRIEF[Math.min(S.day - 1, 3)](esc(S.hero.first));
   if (S.praiseHero) { txt += '<br><br><span class="good">Отдельное спасибо за вчерашнего грабителя. Охрана до сих пор рассказывает!</span>'; S.praiseHero = false; }
@@ -965,7 +989,7 @@ function showBrief() {
   txt += '<br><br>' + esc(memoBrief());
   if (S.reprInRow) txt += `<br><br><span class="bad">У вас ${S.reprInRow} выговор(а) подряд. Третий — и попрощаемся.</span>`;
   txt += '<br><br>' + QUOTES[(S.day - 1) % QUOTES.length];
-  if (S.bossAnswer) txt += '<br><br>' + HINTS[S.bossAnswer];
+  if (S.bossAnswer && (S.day - 1) % 5 === 0) txt += '<br><br>' + HINTS[S.bossAnswer]; // только в начале недели
   overlay(`<h2>УТРЕННИЙ БРИФИНГ · ДЕНЬ ${S.day}</h2><img class="face" src="${faceImg(BOSS_LOOK)}"><p class="dim now">Аркадий Палыч, начальник отдела</p><p>${txt}</p><p style="clear:both"></p>`, [{ label: 'За рабочий стол', cls: 'primary', primary: true, fn: () => startHalf(0) }]);
 }
 const RES = { ok: 'выполнено', caught: 'хулиган остановлен', fooled: 'проведён хулиган', refused: 'отказ хорошему', error: 'ошибка', shadow: 'теневое', left: 'ушёл', wrong: 'отказ не по той причине — хулиган ушёл', offended: 'обиделся на сумму и ушёл', angry: 'возмущён взяткой', sting: 'подставной ЦБ' };
@@ -1025,10 +1049,18 @@ function setAmount(c, f, n) { const old = String(f.amount || ''); n = String(Mat
   for (const k in c.lines) if (typeof c.lines[k] === 'string') c.lines[k] = c.lines[k].replace(re, m => /\s|\u00a0|\u202f/.test(m) ? grp(n) : n); }
 function setColor(c, f, col) { const old = c.cardColor; c.cardColor = col; if (f) f.color = col; if (old) c.lines.hello = c.lines.hello.split(old).join(col); }
 /* ---------- Пачка купюр при обмене (Q164, Q174) ---------- */
-function makeBundle(sum) { const out = []; let left = sum; while (left > 0) { const d = [100, 50, 20, 10].filter(v => v <= left && (out.length >= 2 || v < sum)); const v = pick(d.slice(0, out.length >= 2 ? 2 : 3)); out.push(v); left -= v; } return shuffle(out); }
+const BILL_DEN = [50000, 20000, 10000, 5000, 2000, 1000, 500, 200, 100, 50, 20, 10]; // 1000+ — вымышленные номиналы для крупных сумм
+const minBills = x => { let n = 0; for (const d of BILL_DEN) { n += Math.floor(x / d); x %= d; } return x ? Infinity : n; };
+function makeBundle(sum) { // пачка всегда из 6–8 купюр (меньше — только если сумма < 60)
+  sum = Math.max(10, Math.round(Number(sum) / 10) * 10 || 10);
+  const fill = (left, k) => { if (k === 0) return left === 0 ? [] : null; if (left < k * 10 || minBills(left) > k) return null;
+    const opts = BILL_DEN.filter(d => d <= left); const top = opts.slice(0, 3); const order = shuffle(top.slice()).concat(opts.slice(3));
+    for (const d of order) { const r = fill(left - d, k - 1); if (r) return [d, ...r]; } return null; };
+  for (const k of shuffle([6, 7, 8]).concat([5, 4, 3, 2, 1, 9, 10, 12, 16, 20])) { const r = fill(sum, k); if (r) return shuffle(r); }
+  const out = []; let left = sum; for (const d of BILL_DEN) while (left >= d) { out.push(d); left -= d; } return shuffle(out); }
 function addBills(c) {
   if (c.service !== 'exchange' || c.docs.some(d => d.type === 'bill')) return; const cash = c.docs.find(d => d.type === 'cash'); if (!cash) return;
-  const vals = cash.bills || makeBundle(Number(cash.amount) || Number(c.expected.amount) || 100);
+  const vals = cash.bills && cash.bills.length >= 6 && cash.bills.length <= 8 ? cash.bills : makeBundle(Number(cash.amount) || Number(c.expected.amount) || 100);
   const fakeAt = (cash.fake || c.fraud === 'fake') ? rnd(vals.length) : -1; cash.serial = null;
   vals.forEach((v, i) => c.docs.push({ type: 'bill', value: v, currency: cash.currency, fake: i === fakeAt })); cash.fake = false; // подделку выдаёт только купюра под лампой
 }
@@ -1061,15 +1093,17 @@ const REASON_LIST = [['stoplist', 'Стоп-лист'], ['limit', 'Лимит п
 const REASON_NAME = { photo: 'чужое фото', signature: 'подпись', expired: 'просрочен', poa: 'доверенность просрочена', mismatch: 'данные не совпадают', stoplist: 'стоп-лист', limit: 'лимит', color: 'цвет карты', rate: 'курс', fake: 'фальшивые купюры', blocked: 'блокировка', other: 'подозрение' };
 function keyReason(d, key) { if (key === 'amount') return d.type === 'form' && d.service === 'transfer' ? 'limit' : null; return KEY_REASON[key] || null; }
 const NAME_KEYS = ['name', 'owner', 'to'];
-function setMode(m) { S.loupe = m === 'loupe'; S.refuseMode = m === 'refuse'; S.shadowMode = m === 'shadow'; S.pickField = null;
-  $('desk').classList.toggle('loupe', S.loupe); $('desk').classList.toggle('refusing', S.refuseMode); $('bLoupe').classList.toggle('on', S.loupe); $('bRefuse').classList.toggle('on', S.refuseMode); $('bShadow').classList.toggle('on', S.shadowMode); renderTerminal(); }
+function setMode(m) { S.refuseMode = m === 'refuse'; S.shadowMode = m === 'shadow'; S.pickField = null; S.refSel = null;
+  $('game').classList.toggle('refusing', S.refuseMode); $('actions').classList.toggle('refusing', S.refuseMode); $('clientCv').classList.remove('rsel');
+  $('bShadow').classList.toggle('on', S.shadowMode); renderDocs(); renderTerminal(); }
+function selectReason(reason, d, key) { S.refSel = { reason, d, key, label: key === 'client' ? 'подозрительный клиент' : REASON_NAME[reason] || reason }; $('clientCv').classList.toggle('rsel', key === 'client'); renderDocs(); renderTerminal(); }
 function markField(d, key, v) { d.marks = d.marks || {}; d.marks[key] = v; }
 function loupeCost() { const c = S.cur; if (c) c.patience -= 3 * (TEMPER[c.temper] || 1); }
-function fieldClick(d, key) {
-  const c = S.cur; if (!c || !key) return;
-  if (S.refuseMode) { const r = keyReason(d, key); if (!r) { toast('Это не причина для отказа.', ''); return; } return refuseWith(r); }
-  if (!S.loupe) return;
-  const M = S.memo; let bad = null, single = true;
+function fieldClick(d, key) { // в режиме отказа курсор — лупа: клик сверяет поле и выбирает его причиной
+  const c = S.cur; if (!c || !key || !S.refuseMode) return;
+  if (key === 'imprint') return selectReason('fake', d, key);
+  if (key === 'serial' || d.type === 'bill') { toast('Подлинность купюры видно только под UV-лампой.', ''); return; }
+  const M = S.memo; let bad = null, single = true; const r = keyReason(d, key);
   if (key === 'photo') bad = JSON.stringify(d.look) !== JSON.stringify(c.look);
   else if (key === 'expires') bad = isExpired(d.expires);
   else if (key === 'until') bad = isExpired(d.until);
@@ -1077,16 +1111,18 @@ function fieldClick(d, key) {
   else if (key === 'amount' && d.type === 'form' && d.service === 'transfer') bad = Number(d.amount) > M.limit;
   else if (key === 'color') bad = !!M.color && d.color === M.color;
   else if (key === 'rate') bad = Number(d.rate) !== (M.rates[d.currency] || 0);
-  else if (key === 'serial' || d.type === 'bill') { toast('Подлинность купюры видно только под UV-лампой.', ''); return; }
   else single = false;
-  if (single) { loupeCost(); markField(d, key, bad ? 'bad' : 'ok'); toast(bad ? 'Несоответствие: ' + REASON_NAME[keyReason(d, key)] : 'Норма', bad ? 'bad' : 'good'); renderDocs(); return; }
+  if (single) { if (!(d.marks && d.marks[key])) { loupeCost(); markField(d, key, bad ? 'bad' : 'ok'); toast(bad ? 'Несоответствие: ' + REASON_NAME[r] : 'Норма', bad ? 'bad' : 'good'); } return selectReason(r, d, key); }
   const grp = NAME_KEYS.includes(key) ? 'name' : key === 'number' ? 'number' : key === 'sig' ? 'sig' : null;
-  if (!grp) { toast('Это поле не с чем сверять.', ''); return; }
-  if (!S.pickField || S.pickField.d === d || S.pickField.grp !== grp) { S.pickField = { d, key, grp }; markField(d, key, 'pick'); renderDocs(); toast('Теперь кликните то же поле в другом документе.', ''); return; }
+  if (!grp) { toast('Это не причина для отказа.', ''); return; }
+  if (!S.pickField || S.pickField.d === d || S.pickField.grp !== grp) { S.pickField = { d, key, grp }; markField(d, key, 'pick'); toast('Сверка: кликните то же поле в другом документе.', ''); return selectReason(r, d, key); }
   const a = S.pickField; S.pickField = null; loupeCost();
   const va = grp === 'sig' ? a.d.sig : norm(a.d[a.key]), vb = grp === 'sig' ? d.sig : norm(d[key]); const ok = va === vb;
-  markField(a.d, a.key, ok ? 'ok' : 'bad'); markField(d, key, ok ? 'ok' : 'bad'); toast(ok ? 'Совпадает' : 'Несоответствие: ' + (grp === 'sig' ? 'подпись' : 'данные'), ok ? 'good' : 'bad'); renderDocs();
+  markField(a.d, a.key, ok ? 'ok' : 'bad'); markField(d, key, ok ? 'ok' : 'bad'); toast(ok ? 'Совпадает' : 'Несоответствие: ' + (grp === 'sig' ? 'подпись' : 'данные'), ok ? 'good' : 'bad'); selectReason(r, d, key);
 }
+function refuseTarget(key) { const c = S.cur; if (!c || !S.refuseMode || S.busy || S.mini) return;
+  if (key === 'client') return selectReason('other', null, 'client');
+  if (key === 'call' && c.called && c.callBlocked) return selectReason('blocked', null, 'call'); }
 function refuseWith(reason) {
   const c = S.cur; if (!c) return; setMode(null);
   if (c.honest) return finish(c, { done: false, rep: CFG.rep.refusedHonest, res: 'refused', line: c.lines.no, stamp: 'no' });
@@ -1148,7 +1184,8 @@ function shadowWith(i) {
 }
 function scandal(c) { chRep(-3); S.queue.forEach(q => { q.patience -= 10; }); toast(`${c.name} устраивает скандал на всё отделение!`, 'bad'); }
 
-$('bLoupe').onclick = () => { if (!S.cur || S.busy) { toast('Сначала вызовите клиента.', 'bad'); return; } setMode(S.loupe ? null : 'loupe'); };
+$('bRefOk').onclick = () => { if (S.refSel && !S.busy && !S.mini) refuseWith(S.refSel.reason); }; $('bRefBack').onclick = () => setMode(null);
+$('clientCv').onclick = () => refuseTarget('client'); $('callStatus').onclick = () => refuseTarget('call');
 $('bDo').onclick = () => decide('do'); $('bRefuse').onclick = () => decide('refuse'); $('bShadow').onclick = () => decide('shadow'); $('bAsk').onclick = ask; $('bCall').onclick = callDept;
 $('overlay').addEventListener('click', e => { if (TW.done && !e.target.closest('button, input, textarea')) TW.done(); });
 const SAVE_KEY = 'bc_save';
