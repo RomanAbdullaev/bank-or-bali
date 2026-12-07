@@ -6,6 +6,7 @@
 
 Запуск:  python3 tools/balance_sim.py            (таблица по стилям)
          python3 tools/balance_sim.py --grid     (перебор чисел засветки)
+         python3 tools/balance_sim.py --rep      (репутация честного игрока по уровням)
 
 Все числа — в словаре P ниже; меняйте их там и сверяйте с GDD.md.
 """
@@ -122,7 +123,47 @@ def show(rows):
         print(f"{name:44} {b:5.0f}% {f:6.0f}% {a:10.0f}")
 
 
+# ---------- Репутация честного игрока (GDD 0.32, Q151) ----------
+REP = dict(ok=2, caught=4, error=-4, fooled=-4, left=-3, norm=2, start=50,
+           soft_cap=True,   # прирост × (1 − репутация/100), штрафы полные
+           pressure=0)      # утреннее давление (отменено, Q151)
+HONEST = {  # точность решений у стойки, доля ушедших клиентов
+    'новичок': (0.70, 0.15), 'средний': (0.80, 0.10),
+    'умелый': (0.90, 0.06), 'мастер': (0.95, 0.03)}
+
+
+def honest_rep(acc, leave, rnd, r=REP, p=P):
+    rep = r['start']
+    cap = lambda g: g * (1 - rep / 100) if (g > 0 and r['soft_cap']) else g
+    for n in p['flow']:
+        rep = max(0, rep - r['pressure']); done = 0
+        for _ in range(n):
+            if rnd.random() < leave:
+                g = r['left']
+            else:
+                fraud = rnd.random() < p['fraud']
+                if rnd.random() < acc:
+                    g = r['caught'] if fraud else r['ok']; done += 1
+                else:
+                    g = r['fooled'] if fraud else r['error']
+            rep = max(0, min(100, rep + cap(g)))
+        if done >= round(n * 5 / 8):
+            rep = min(100, rep + cap(r['norm']))
+        rep = max(0, min(100, rep + cap(rnd.choice([-3, 0, 0, 2, 5]))))  # события дня
+    return rep
+
+
+def rep_table(n=4000, seed=1):
+    print(f"{'Честный игрок':10} {'Нач. отдела':>12} {'Сотр. месяца':>13} {'Уволен':>7} {'Ср. реп.':>9}")
+    for name, (acc, leave) in HONEST.items():
+        rnd = random.Random(seed); res = [honest_rep(acc, leave, rnd) for _ in range(n)]
+        b = sum(x >= 70 for x in res) / n * 100; f = sum(x < 40 for x in res) / n * 100
+        print(f"{name:10} {b:11.0f}% {100 - b - f:12.0f}% {f:6.0f}% {sum(res) / n:9.0f}")
+
+
 if __name__ == '__main__':
+    if '--rep' in sys.argv:
+        rep_table(); sys.exit()
     if '--grid' in sys.argv:
         import itertools
         base = dict(P)
