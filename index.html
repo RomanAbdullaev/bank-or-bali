@@ -95,6 +95,8 @@ canvas{image-rendering:pixelated}
 .doc .stamp{color:var(--bad);font-size:9px;text-align:center;border:2px solid var(--bad);margin-top:4px;transform:rotate(-4deg)}
 .doc .stamp.ok{color:var(--good);border-color:var(--good)}
 .doc.passport{background:#c6d8f0}.doc.cash{background:#cfe8c0}.doc.poa{background:#f0d6c6}
+.doc.bill{width:52px;background:#b9d6a8;padding:3px 4px;font-size:6px;line-height:9px}.doc.bill h4{margin:0;font-size:6px}.doc.bill .den{font-size:10px;line-height:14px;text-align:center;letter-spacing:1px}.doc.bill .imp{position:absolute;right:3px;bottom:3px;width:14px;height:10px;border-radius:50%;border:1px solid;opacity:.32}.doc.bill .imp.g{border-color:#2fa84f;background:rgba(47,168,79,.35)}.doc.bill .imp.r{border-color:#c8323c;background:rgba(200,50,60,.35)}
+#payTray{display:flex;flex-wrap:wrap;gap:4px;min-height:30px;padding:6px;margin:8px 0;border:2px dashed #566c86}#payTray button{padding:4px 6px!important}
 .bills{display:flex;flex-wrap:wrap;gap:2px;justify-content:flex-end}.bills i{font-style:normal;background:#8fbf7a;border:1px solid #2c5a2c;padding:0 2px;font-size:6px}
 #term{position:absolute;left:660px;top:30px;width:300px;height:510px;background:#566c86;padding:8px}
 #screen{background:var(--term);color:var(--termInk);border:4px solid #000;height:300px;padding:8px;font-size:7px;line-height:12px;position:relative;overflow:hidden}
@@ -242,7 +244,7 @@ legend{font-family:'Press Start 2P',monospace;font-size:9px;color:var(--acc);pad
 'use strict';
 const PAGE_SRC = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
 const SEED = JSON.parse(document.getElementById('seed').textContent);
-const VERSION = '0.18'; // версия прототипа: меняется только здесь
+const VERSION = '0.19'; // версия прототипа: меняется только здесь
 const $ = id => document.getElementById(id);
 $('ver').textContent = 'v' + VERSION;
 const rnd = n => Math.floor(Math.random() * n);
@@ -259,7 +261,7 @@ const CFG = { days: 3, norm: 5, startRep: 50, baliCost: 1500, transferLimit: 100
   rep: { ok: 2, caught: 4, error: -4, refusedHonest: -4, fooled: -4, left: -3, shadow: -12, norm: 2, audit: -10, bossOk: 5, bossBad: -3, favor: 2, greyFavor: -6, denimOk: 6, denimBad: -8 },
   heat: { add: [8, 12, 20], cool: 40, k: 0.4, cap: 0.6, fire: 3 }, softCap: 1, auditTake: 0.3, complaintAsk: 0.25, compChance: 0.6, compFraud: 0.3, callBlock: 0.25, waitDrainSec: 360, serveDrainSec: 240,
   kind: { ordinary: 0.5, parody: 0.3, unique: 0.2 },
-  upgrades: ['coffee', 'lamp', 'autofill', 'monitor', 'sign', 'ficus'] };
+  upgrades: ['coffee', 'autofill', 'monitor', 'sign', 'ficus'] }; // UV-лампа больше не апгрейд (Q172)
 // Репутация (GDD 0.32, Q151): мягкий потолок — прирост × (1 − репутация/100), штрафы полные; утреннего давления нет.
 function chRep(d) { d = Number(d) || 0; if (d > 0 && CFG.softCap) d *= 1 - S.rep / 100; S.rep = Math.max(0, Math.min(100, S.rep + d)); }
 const BAL_META = [
@@ -421,7 +423,7 @@ function genericClient(service, noComp) {
   const v = {};
   if (service === 'card') { c.cardColor = pick(Object.keys(CARD_COLORS)); v.color = colorLine(c.cardColor); c.docs.push(formDoc('card', { name })); c.expected = { name, passport: p.number }; }
   if (service === 'transfer') { v.amount = String((2 + rnd(60)) * 100); v.cur = pick(CURS); v.country = pick(Object.keys(COUNTRIES)); c.docs.push(formDoc('transfer', { name, amount: v.amount, currency: v.cur, country: v.country })); c.expected = { name, passport: p.number, amount: v.amount, country: v.country }; c.country = v.country; }
-  if (service === 'exchange') { v.amount = String((1 + rnd(20)) * 50); v.cur = pick(CURS); c.docs = [p, cashDoc(v.amount, v.cur)]; c.expected = { amount: v.amount, currency: v.cur }; }
+  if (service === 'exchange') { v.amount = String((2 + rnd(5)) * 50); v.cur = pick(CURS); c.docs = [p, cashDoc(v.amount, v.cur)]; c.expected = { amount: v.amount, currency: v.cur }; }
   if (service === 'close') { const st = statementDoc(name); c.docs.push(st); c.expected = { name, account: st.account }; }
   c.lines = { hello: pick(GEN.hello[service]).replace(/\{(\w+)\}/g, (_, k) => v[k] || ''), ask: pick(GEN.ask), ok: pick(GEN.ok), no: pick(GEN.no), err: pick(GEN.err) };
   if (!noComp) applyComplication(c);
@@ -496,7 +498,7 @@ function makeDenim(service) {
 
 /* ================= День ================= */
 const unlocked = d => ['card', 'transfer', 'exchange', 'close'].slice(0, Math.min(4, d + 1));
-const has = u => S.upgrades.includes(u);
+const has = u => S.upgrades.includes(u) || (u === 'lamp' && unlocked(S.day).includes('exchange')); // UV-лампа выдаётся в день открытия обмена (Q164)
 const tier = () => Math.max(0, Math.min(4, Math.floor(S.rep / 20)));
 const KIND_KEYS = [['Обычный', 'ordinary'], ['Пасхалка', 'parody'], ['Уникальный', 'unique']];
 function buildDay(special = []) {
@@ -594,8 +596,8 @@ function renderNote() {
   $('desk').classList.toggle('dark', !!(S.event && S.event.type === 'light'));
 }
 const LAB = { name: 'ФИО', birth: 'Рожд.', sex: 'Пол', number: '№', expires: 'Срок до', service: 'Операция', amount: 'Сумма', currency: 'Валюта', country: 'Страна получателя', serial: 'Серия', owner: 'Владелец', account: 'Счёт', from: 'От кого', to: 'Кому', until: 'Действует до', sig: 'Подпись', bills: 'Пачка', color: 'Цвет карты', rate: 'Курс клиента' };
-const DOCN = { passport: 'ПАСПОРТ', form: 'ЗАЯВЛЕНИЕ', cash: 'КУПЮРЫ', statement: 'ВЫПИСКА ПО СЧЁТУ', poa: 'ДОВЕРЕННОСТЬ' };
-const DOC_FIELDS = { passport: [['name', 'name'], ['birth', null], ['sex', null], ['number', 'passport'], ['expires', null], ['sig', null]], form: [['service', null], ['name', 'name'], ['amount', 'amount'], ['currency', 'currency'], ['country', 'country'], ['color', null], ['sig', null]], cash: [['amount', 'amount'], ['bills', null], ['currency', 'currency'], ['rate', null], ['serial', null]], statement: [['owner', 'name'], ['account', 'account']], poa: [['from', null], ['to', null], ['until', null]] };
+const DOCN = { bill: 'КУПЮРА', passport: 'ПАСПОРТ', form: 'ЗАЯВЛЕНИЕ', cash: 'КУПЮРЫ', statement: 'ВЫПИСКА ПО СЧЁТУ', poa: 'ДОВЕРЕННОСТЬ' };
+const DOC_FIELDS = { passport: [['name', 'name'], ['birth', null], ['sex', null], ['number', 'passport'], ['expires', null], ['sig', null]], form: [['service', null], ['name', 'name'], ['amount', 'amount'], ['currency', 'currency'], ['country', 'country'], ['color', null], ['sig', null]], cash: [['amount', 'amount'], ['bills', null], ['currency', 'currency'], ['rate', null]], bill: [], statement: [['owner', 'name'], ['account', 'account']], poa: [['from', null], ['to', null], ['until', null]] };
 const SERVICE_FIELDS = { card: ['name', 'passport'], transfer: ['name', 'passport', 'amount', 'country'], exchange: ['amount', 'currency'], close: ['name', 'account'] };
 const FIELD_LAB = { name: 'ФИО', passport: '№ паспорта', amount: 'Сумма', country: 'Страна получателя', currency: 'Валюта', account: '№ счёта' };
 const isExpired = s => { const [dd, mm, yy] = s.split('.').map(Number); return new Date(yy, mm - 1, dd) < today(); };
@@ -603,9 +605,11 @@ function renderDocs() {
   const box = $('docs'); box.innerHTML = ''; if (!S.cur) return;
   S.cur.docs.forEach((d, i) => {
     const el = document.createElement('div'); el.className = 'doc ' + d.type;
+    if (d.x == null && d.type === 'bill') { const k = S.cur.docs.filter(x => x.type === 'bill').indexOf(d); d.x = 8 + (k % 6) * 57; d.y = 362 + Math.floor(k / 6) * 42; d.hx = d.x; d.hy = d.y; }
     if (d.x == null) { d.x = 12 + (i % 2) * 170; d.y = 190 + Math.floor(i / 2) * 120 + (i % 2) * 14; if (i === 2) { d.x = 90; d.y = 330; } }
     el.style.left = d.x + 'px'; el.style.top = d.y + 'px';
     const mk = k => d.marks && d.marks[k] ? ' mk-' + d.marks[k] : '';
+    if (d.type === 'bill') { el.innerHTML = `<h4>${esc(d.currency)}</h4><div class="den">${d.value}</div>${d.revealed ? `<i class="imp ${d.fake ? 'r' : 'g'}${mk('imprint')}" data-key="imprint"></i>` : ''}`; box.appendChild(el); attachDrag(el, d); return; }
     let html = `<h4>${DOCN[d.type]}</h4>`; if (d.type === 'passport') html += '<div class="pwrap"><div class="pf">';
     DOC_FIELDS[d.type].forEach(([k, f]) => {
       if (d[k] == null || d[k] === '') return;
@@ -684,7 +688,7 @@ function attachDrag(el, d) {
     el.onpointerup = ev => { el.onpointermove = null; el.onpointerup = null; el.classList.remove('dragging');
       if (!moved) { if (S.loupe || S.refuseMode) { fieldClick(d, keyEl && keyEl.dataset.key); return; } if (val) clickValue(val.dataset.f, val.textContent); return; }
       $('lampZone').classList.remove('hot'); el.classList.remove('uvlit');
-      if (overLamp(el)) { d.revealed = true; renderDocs(); return; }
+      if (overLamp(el)) { d.revealed = true; if (d.type === 'bill' && d.hx != null) { d.x = d.hx; d.y = d.hy; } renderDocs(); return; } // купюра после лампы возвращается на место
       el.style.pointerEvents = 'none'; const under = document.elementFromPoint(ev.clientX, ev.clientY); el.style.pointerEvents = '';
       if (under && under.closest('#term') && has('autofill')) { autofill(d); d.x = ox; d.y = oy; renderDocs(); } };
   };
@@ -786,6 +790,21 @@ function quiz(title, question, options, correct, done, failMsg) {
   options.forEach((o, i) => { const b = document.createElement('button'); b.textContent = o; b.onclick = () => choose(i); box.appendChild(b); });
   miniKeys = k => { const n = Number(k); if (n >= 1 && n <= options.length) choose(n - 1); };
 }
+/* Выдача в лоток (Q164): отсчитать рубли по курсу дня; ошибка стоит терпения, а не провала */
+function payout(c, done) {
+  const cash = c.docs.find(d => d.type === 'cash') || {}; const amt = Number(c.expected.amount) || Number(cash.amount) || 0;
+  const rate = (S.memo && S.memo.rates[cash.currency]) || Number(cash.rate) || 90; /* банк платит по курсу дня */ const target = Math.floor(amt * rate / 100) * 100;
+  const notes = S.fx.hardMath ? [1000, 500, 100] : [5000, 1000, 500, 100]; let tray = [];
+  miniShow(`<h2>КАССА · ВЫДАЧА</h2><div>${amt} ${esc(cash.currency || '')} × ${rate} — к выдаче <b>${target.toLocaleString('ru-RU')}</b>. Отсчитайте купюры в лоток.${S.fx.hardMath ? ' Пятитысячные кончились.' : ''}</div><div id="payTray"></div><div class="mopts pay"></div><div id="paySum" class="dim"></div>`);
+  const box = $('miniBox').querySelector('.mopts.pay');
+  const draw = () => { const t = $('payTray'); t.innerHTML = ''; tray.forEach((n, k) => { const b = document.createElement('button'); b.textContent = n; b.title = 'Убрать'; b.onclick = () => { tray.splice(k, 1); draw(); }; t.appendChild(b); });
+    $('paySum').textContent = 'В лотке: ' + tray.reduce((a, b) => a + b, 0).toLocaleString('ru-RU'); };
+  notes.forEach(n => { const b = document.createElement('button'); b.textContent = '+' + n; b.onclick = () => { tray.push(n); draw(); }; box.appendChild(b); });
+  const give = document.createElement('button'); give.className = 'primary'; give.textContent = 'Выдать'; box.appendChild(give);
+  give.onclick = () => { const sum = tray.reduce((a, b) => a + b, 0); if (sum === target) { closeMini(); done({}); return; }
+    c.patience -= 10; toast(sum > target ? '«Многовато… Пересчитайте, пожалуйста»' : '«Тут не хватает. Пересчитайте, пожалуйста»', 'bad'); };
+  draw(); miniKeys = k => { const n = Number(k); if (n >= 1 && n <= notes.length) { tray.push(notes[n - 1]); draw(); } if (k === 'Enter') give.onclick(); };
+}
 function runMini(c, done) {
   if (c.service === 'card') {
     const names = Object.keys(CARD_COLORS);
@@ -801,11 +820,7 @@ function runMini(c, done) {
     quiz('ПЕРЕВОД', 'В какой город перевести?', shuffle([right, ...wrong]), right, done, 'Перевод ушёл не в тот город!');
   } else if (c.service === 'exchange') {
     if (S.fx.noMath) { done({}); return; }
-    const cnt = S.fx.hardMath ? 5 : 4; const nums = Array.from({ length: cnt }, () => 1 + rnd(9)); const ops = Array.from({ length: cnt - 1 }, () => pick(['+', '-']));
-    let v = nums[0]; ops.forEach((o, i) => { v = o === '+' ? v + nums[i + 1] : v - nums[i + 1]; });
-    const expr = nums[0] + ops.map((o, i) => (o === '+' ? ' + ' : ' - ') + nums[i + 1]).join('');
-    const opts = new Set([v]); while (opts.size < 4) opts.add(v + pick([-5, -3, -2, -1, 1, 2, 3, 4, 10]));
-    quiz('КАССА', `Сверка кассы: ${expr} = ?`, shuffle([...opts]), v, done, 'Касса не сошлась!');
+    payout(c, done);
   } else if (c.service === 'close') {
     const pics = shuffle(Object.keys(ICONS)).slice(0, 4); const cards = shuffle([...pics, ...pics]);
     miniShow(`<h2>АРХИВ ДОКУМЕНТОВ</h2><div>Разложите папки по парам, чтобы закрыть счёт.</div><div class="mem"></div>`);
@@ -1009,6 +1024,14 @@ function setAmount(c, f, n) { const old = String(f.amount || ''); n = String(Mat
   if (!old) return; const grp = v => v.replace(/\B(?=(\d{3})+(?!\d))/g, ' '); const re = new RegExp('(?<!\\d)' + old.split('').join('[\\s\\u00a0\\u202f]?') + '(?!\\d)', 'g');
   for (const k in c.lines) if (typeof c.lines[k] === 'string') c.lines[k] = c.lines[k].replace(re, m => /\s|\u00a0|\u202f/.test(m) ? grp(n) : n); }
 function setColor(c, f, col) { const old = c.cardColor; c.cardColor = col; if (f) f.color = col; if (old) c.lines.hello = c.lines.hello.split(old).join(col); }
+/* ---------- Пачка купюр при обмене (Q164, Q174) ---------- */
+function makeBundle(sum) { const out = []; let left = sum; while (left > 0) { const d = [100, 50, 20, 10].filter(v => v <= left && (out.length >= 2 || v < sum)); const v = pick(d.slice(0, out.length >= 2 ? 2 : 3)); out.push(v); left -= v; } return shuffle(out); }
+function addBills(c) {
+  if (c.service !== 'exchange' || c.docs.some(d => d.type === 'bill')) return; const cash = c.docs.find(d => d.type === 'cash'); if (!cash) return;
+  const vals = cash.bills || makeBundle(Number(cash.amount) || Number(c.expected.amount) || 100);
+  const fakeAt = (cash.fake || c.fraud === 'fake') ? rnd(vals.length) : -1; cash.serial = null;
+  vals.forEach((v, i) => c.docs.push({ type: 'bill', value: v, currency: cash.currency, fake: i === fakeAt })); cash.fake = false; // подделку выдаёт только купюра под лампой
+}
 function normalizeClient(c) {
   if (c.norm || c.choices) return; c.norm = true; const M = S.memo; if (!M) return;
   const form = c.docs.find(d => d.type === 'form'); const gen = String(c.id).startsWith('gen') && c.honest;
@@ -1024,14 +1047,16 @@ function normalizeClient(c) {
   }
   if (c.service === 'exchange') { const cash = c.docs.find(d => d.type === 'cash'); if (cash) { const rt = M.rates[cash.currency] || 90;
     if (gen && Math.random() < 0.12) { cash.rate = String(rt + pick([-3, -2, 2, 3])); c.honest = false; c.fraud = 'rate'; } else cash.rate = String(rt); } }
+  if (c.service === 'exchange' && gen && c.honest && Math.random() < 0.12) { c.honest = false; c.fraud = 'fake'; }
   if (!c.honest && !c.fraud) c.fraud = 'other';
+  addBills(c);
   if (c.honest && c.corrupt == null) c.corrupt = Math.random() < 0.3;
 }
 const TEMPER = { calm: 0.6, normal: 1, nervous: 1.6 };
 function setTemper(c) { if (c.temper) return; const r = Math.random(); c.temper = c.shortPatience ? 'nervous' : r < 0.3 ? 'calm' : r < 0.8 ? 'normal' : 'nervous'; }
 
 /* ---------- «Сверка» и отказ с причиной ---------- */
-const KEY_REASON = { photo: 'photo', sig: 'signature', expires: 'expired', until: 'poa', name: 'mismatch', number: 'mismatch', owner: 'mismatch', to: 'mismatch', from: 'mismatch', country: 'stoplist', color: 'color', serial: 'fake', rate: 'rate' };
+const KEY_REASON = { photo: 'photo', sig: 'signature', expires: 'expired', until: 'poa', name: 'mismatch', number: 'mismatch', owner: 'mismatch', to: 'mismatch', from: 'mismatch', country: 'stoplist', color: 'color', serial: 'fake', imprint: 'fake', rate: 'rate' };
 const REASON_LIST = [['stoplist', 'Стоп-лист'], ['limit', 'Лимит перевода'], ['color', 'Цвет карты'], ['rate', 'Курс обмена'], ['blocked', 'Блокировка счёта'], ['other', 'Подозрение (ориентировка)']];
 const REASON_NAME = { photo: 'чужое фото', signature: 'подпись', expired: 'просрочен', poa: 'доверенность просрочена', mismatch: 'данные не совпадают', stoplist: 'стоп-лист', limit: 'лимит', color: 'цвет карты', rate: 'курс', fake: 'фальшивые купюры', blocked: 'блокировка', other: 'подозрение' };
 function keyReason(d, key) { if (key === 'amount') return d.type === 'form' && d.service === 'transfer' ? 'limit' : null; return KEY_REASON[key] || null; }
@@ -1052,7 +1077,7 @@ function fieldClick(d, key) {
   else if (key === 'amount' && d.type === 'form' && d.service === 'transfer') bad = Number(d.amount) > M.limit;
   else if (key === 'color') bad = !!M.color && d.color === M.color;
   else if (key === 'rate') bad = Number(d.rate) !== (M.rates[d.currency] || 0);
-  else if (key === 'serial') { toast('Подлинность купюр видно только под UV-лампой.', ''); return; }
+  else if (key === 'serial' || d.type === 'bill') { toast('Подлинность купюры видно только под UV-лампой.', ''); return; }
   else single = false;
   if (single) { loupeCost(); markField(d, key, bad ? 'bad' : 'ok'); toast(bad ? 'Несоответствие: ' + REASON_NAME[keyReason(d, key)] : 'Норма', bad ? 'bad' : 'good'); renderDocs(); return; }
   const grp = NAME_KEYS.includes(key) ? 'name' : key === 'number' ? 'number' : key === 'sig' ? 'sig' : null;
