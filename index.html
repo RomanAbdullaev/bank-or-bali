@@ -239,7 +239,7 @@ legend{font-family:'Press Start 2P',monospace;font-size:9px;color:var(--acc);pad
 'use strict';
 const PAGE_SRC = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
 const SEED = JSON.parse(document.getElementById('seed').textContent);
-const VERSION = '0.16'; // версия прототипа: меняется только здесь
+const VERSION = '0.17'; // версия прототипа: меняется только здесь
 const $ = id => document.getElementById(id);
 $('ver').textContent = 'v' + VERSION;
 const rnd = n => Math.floor(Math.random() * n);
@@ -254,9 +254,11 @@ const store = { get(k) { try { return JSON.parse(localStorage.getItem(k)); } cat
 /* ================= Баланс ================= */
 const CFG = { days: 3, norm: 5, startRep: 50, baliCost: 1500, transferLimit: 10000, startMoney: 200, salary: 100, salaryLow: 50, lifeWarm: 3, lifeFree: 5, allEvents: 1, flow: [6, 6, 8, 8, 8, 8, 8, 8, 10, 10],
   rep: { ok: 2, caught: 4, error: -4, refusedHonest: -4, fooled: -4, left: -3, shadow: -12, norm: 2, audit: -10, bossOk: 5, bossBad: -3, favor: 2, greyFavor: -6, denimOk: 6, denimBad: -8 },
-  heat: { add: [8, 12, 20], cool: 40, k: 0.4, cap: 0.6, fire: 3 }, auditTake: 0.3, complaintAsk: 0.25, compChance: 0.6, compFraud: 0.3, callBlock: 0.25, waitDrainSec: 360, serveDrainSec: 240,
+  heat: { add: [8, 12, 20], cool: 40, k: 0.4, cap: 0.6, fire: 3 }, softCap: 1, auditTake: 0.3, complaintAsk: 0.25, compChance: 0.6, compFraud: 0.3, callBlock: 0.25, waitDrainSec: 360, serveDrainSec: 240,
   kind: { ordinary: 0.5, parody: 0.3, unique: 0.2 },
   upgrades: ['coffee', 'lamp', 'autofill', 'monitor', 'sign', 'ficus'] };
+// Репутация (GDD 0.32, Q151): мягкий потолок — прирост × (1 − репутация/100), штрафы полные; утреннего давления нет.
+function chRep(d) { d = Number(d) || 0; if (d > 0 && CFG.softCap) d *= 1 - S.rep / 100; S.rep = Math.max(0, Math.min(100, S.rep + d)); }
 const BAL_META = [
   ['days', 'Дней в кампании', 'Полная — 10, тестовая — 3'], ['norm', 'Норма при 8 клиентах', 'При 6 и 10 клиентах пересчитывается пропорционально'], ['startMoney', 'Деньги на старте', ''], ['salary', 'Зарплата за день', ''], ['salaryLow', 'Зарплата в день ниже нормы', ''], ['lifeWarm', '«Жизнь»: порог тёплой концовки', 'В полной игре ≈ 6'], ['lifeFree', '«Жизнь»: порог «Своей жизни»', 'В полной игре ≈ 10'], ['allEvents', 'Все события сразу', '1 — обеды без ограничения «с какого дня», 0 — по календарю'], ['startRep', 'Стартовая репутация', 'Скрытая, 0–100'],
   ['baliCost', 'Цена путёвки на Бали', 'Полная — 5000, тестовая — 1500'], ['transferLimit', 'Лимит перевода', 'Без декларации'],
@@ -483,7 +485,7 @@ function startHalf(h) {
   part.forEach(c => { c.patience = 80 + rnd(21); });
   if (h === 1 && S.rumorToday && SPECIAL[S.rumorToday]) { const c = SPECIAL[S.rumorToday](); c.patience = 80 + rnd(21); injectClient(part, c); S.rumorToday = null; }
   if (h === 1) { S.extraHalf.forEach(k => { const c = SPECIAL[k](); c.patience = c.shortPatience ? 35 : 80 + rnd(21); part.push(c); }); S.extraHalf = []; }
-  if (h === 0 && S.missFirst && part.length) { const gone = part.pop(); S.results.push({ name: gone.name, service: gone.choices ? 'unique' : gone.service, res: 'left', fraud: gone.fraud }); S.rep = Math.max(0, S.rep + CFG.rep.left); S.missFirst = false; }
+  if (h === 0 && S.missFirst && part.length) { const gone = part.pop(); S.results.push({ name: gone.name, service: gone.choices ? 'unique' : gone.service, res: 'left', fraud: gone.fraud }); chRep(CFG.rep.left); S.missFirst = false; }
   if (h === 1 && S.missOne && part.length) { const gone = part.pop(); S.results.push({ name: gone.name, service: gone.choices ? 'unique' : gone.service, res: 'left', fraud: gone.fraud }); S.missOne = false; }
   part.forEach(setTemper); S.queue = part; S.phase = 'shift'; renderAll();
 }
@@ -689,20 +691,20 @@ function chooseUnique(i) {
 function finish(c, r) {
   closeMini();
   let rep = r.rep; if (evOn('journalist') && !r.noDouble) rep *= 2; if (S.fx.repX2 && rep > 0) rep *= 2;
-  S.rep = Math.max(0, Math.min(100, S.rep + rep));
+  chRep(rep);
   if (r.bali) S.bali = Math.max(0, S.bali + r.bali);
   if (r.done) S.doneToday++;
   S.results.push({ name: c.name, service: c.choices ? 'unique' : c.service, res: r.res, fraud: c.fraud });
   S.lastOp = r.res === 'shadow' ? 'shadow' : 'honest';
-  if (c.tag === 'beard') S.rep = Math.max(0, Math.min(100, S.rep + (r.res === 'caught' ? 6 : -8)));
-  if (c.tag === 'bcap') S.rep = Math.max(0, Math.min(100, S.rep + (r.res === 'ok' ? 6 : r.res === 'refused' ? -4 : 0)));
-  if (c.tag === 'denim' && S.rumorTrue) S.rep = Math.max(0, Math.min(100, S.rep + ((r.done && r.res !== 'shadow') ? CFG.rep.denimOk : CFG.rep.denimBad)));
+  if (c.tag === 'beard') chRep((r.res === 'caught' ? 6 : -8));
+  if (c.tag === 'bcap') chRep((r.res === 'ok' ? 6 : r.res === 'refused' ? -4 : 0));
+  if (c.tag === 'denim' && S.rumorTrue) chRep(((r.done && r.res !== 'shadow') ? CFG.rep.denimOk : CFG.rep.denimBad));
   S.busy = true; say(r.line); if (r.msg && r.reveal) toast(r.msg, r.cls); setMode(null);
   const st = r.stamp || (['ok', 'error', 'fooled'].includes(r.res) && !c.choices ? 'ok' : null); if (st) showStamp(st); renderTop(); renderTerminal();
   setTimeout(() => { S.busy = false; S.cur = null; S.op = null; S.inputs = {}; renderAll(); say(''); afterClient(); }, 1700);
 }
 function clientLeft(c, wasCur, quiet) {
-  closeMini(); S.rep = Math.max(0, S.rep + CFG.rep.left + (c.tag === 'denim' && S.rumorTrue ? CFG.rep.denimBad : 0));
+  closeMini(); chRep(CFG.rep.left + (c.tag === 'denim' && S.rumorTrue ? CFG.rep.denimBad : 0));
   S.results.push({ name: c.name, service: c.choices ? 'unique' : c.service, res: 'left', fraud: c.fraud }); if (!quiet) toast('Клиент ушёл, не дождавшись.', 'bad');
   if (wasCur) { S.cur = null; S.op = null; S.inputs = {}; say(''); setMode(null); }
   renderAll(); afterClient();
@@ -791,16 +793,16 @@ function cbAsk() {
   const last = S.lastOp; if (!last) { if (!S.queue.length && !S.cur) endHalf(); return; }
   const after = msg => { renderTop(); overlay(`<h2>Проверка из ЦБ</h2><p>${msg}</p>`, [{ label: 'Продолжить', cls: 'primary', primary: true, fn: () => { if (!S.queue.length && !S.cur) endHalf(); } }]); };
   overlay(`<h2>Проверка из ЦБ</h2><p>Ревизор: «Покажите-ка вашу последнюю операцию».</p>`, [
-    { label: 'Показать честно', cls: 'primary', fn: () => { if (last === 'honest') { S.rep = Math.min(100, S.rep + 4); after('Ревизор кивает: «Образцово». Он что-то записывает — кажется, хорошее.'); } else { S.rep = Math.max(0, S.rep + CFG.rep.audit); const lost = Math.floor(S.bali * 0.2); S.bali -= lost; after(`Ревизор нахмурился: «Это что за "благодарность"?» Конфисковано ${lost} из копилки.`); } } },
+    { label: 'Показать честно', cls: 'primary', fn: () => { if (last === 'honest') { chRep(4); after('Ревизор кивает: «Образцово». Он что-то записывает — кажется, хорошее.'); } else { chRep(CFG.rep.audit); const lost = Math.floor(S.bali * 0.2); S.bali -= lost; after(`Ревизор нахмурился: «Это что за "благодарность"?» Конфисковано ${lost} из копилки.`); } } },
     { label: 'Замять', cls: 'shadow', fn: () => {
-      if (last === 'honest') { if (Math.random() < 0.5) after('Ревизор пожал плечами и пошёл дальше.'); else { S.rep = Math.max(0, S.rep - 6); after('Ревизор прищурился: «Вы что, предлагаете мне договориться?» Неловко вышло.'); } }
-      else { if (Math.random() < 0.25) after('Ревизор зевнул и ничего не заметил. Прокатило.'); else { S.rep = Math.max(0, S.rep + CFG.rep.audit * 2); const lost = Math.floor(S.bali * 0.5); S.bali -= lost; after(`Ревизор всё понял. Двойной позор и −${lost} из копилки.`); } } } }]);
+      if (last === 'honest') { if (Math.random() < 0.5) after('Ревизор пожал плечами и пошёл дальше.'); else { chRep(-6); after('Ревизор прищурился: «Вы что, предлагаете мне договориться?» Неловко вышло.'); } }
+      else { if (Math.random() < 0.25) after('Ревизор зевнул и ничего не заметил. Прокатило.'); else { chRep(CFG.rep.audit * 2); const lost = Math.floor(S.bali * 0.5); S.bali -= lost; after(`Ревизор всё понял. Двойной позор и −${lost} из копилки.`); } } } }]);
 }
 function robbery() {
   const done = msg => { renderTop(); overlay(`<h2>Ограбление</h2><p>${msg}</p>`, [{ label: 'Продолжить', cls: 'primary', primary: true, fn: () => { if (!S.queue.length && !S.cur) endHalf(); } }]); };
   overlay(`<h2>${EV.robbery.title}</h2><p>${EV.robbery.text}</p>`, [
-    { label: 'Отдать кассу', fn: () => { S.rep = Math.max(0, S.rep - 8); done('Вы молча отдали кассу. Грабитель скрылся. Начальник схватился за сердце.'); } },
-    { label: 'Тревожная кнопка', cls: 'danger', fn: () => { if (Math.random() < 0.6) { S.rep = Math.min(100, S.rep + 10); S.praiseHero = true; done('Сирена! Охрана скрутила грабителя за 10 секунд. Вы — герой отделения.'); } else { S.rep = Math.max(0, S.rep - 14); done('Сирена! Грабитель в панике схватил кассу… и фикус. И убежал.'); } } }]);
+    { label: 'Отдать кассу', fn: () => { chRep(-8); done('Вы молча отдали кассу. Грабитель скрылся. Начальник схватился за сердце.'); } },
+    { label: 'Тревожная кнопка', cls: 'danger', fn: () => { if (Math.random() < 0.6) { chRep(10); S.praiseHero = true; done('Сирена! Охрана скрутила грабителя за 10 секунд. Вы — герой отделения.'); } else { chRep(-14); done('Сирена! Грабитель в панике схватил кассу… и фикус. И убежал.'); } } }]);
 }
 
 /* ================= Оверлеи ================= */
@@ -867,7 +869,7 @@ function morningAudit(boost) {
   const forced = S.auditForce; S.auditForce = false; S.auditClean = false;
   if (!forced && !(Math.random() < p)) { S.auditStreak = 0; return false; }
   if (!S.shadowTotal) { S.auditClean = true; S.auditStreak = 0; return false; } // проверять нечего — чисто
-  S.auditLost = Math.floor(S.bali * CFG.auditTake); S.bali -= S.auditLost; S.rep = Math.max(0, S.rep + CFG.rep.audit);
+  S.auditLost = Math.floor(S.bali * CFG.auditTake); S.bali -= S.auditLost; chRep(CFG.rep.audit);
   S.heat = (S.heat || 0) / 2; S.auditStreak = (S.auditStreak || 0) + 1;
   if (S.auditStreak >= CFG.heat.fire) {
     S.phase = 'brief'; renderAll();
@@ -903,7 +905,7 @@ function showBrief() {
 const RES = { ok: 'выполнено', caught: 'хулиган остановлен', fooled: 'проведён хулиган', refused: 'отказ хорошему', error: 'ошибка', shadow: 'теневое', left: 'ушёл', wrong: 'отказ не по той причине — хулиган ушёл', offended: 'обиделся на сумму и ушёл', angry: 'возмущён взяткой', sting: 'подставной ЦБ' };
 function showSummary() {
   const N = dayN(), NORM = normFor(N); const ok = S.doneToday >= NORM; let up = null; let mercy = false;
-  if (ok) { S.reprInRow = 0; S.rep = Math.min(100, S.rep + CFG.rep.norm); up = CFG.upgrades.find(u => !S.upgrades.includes(u)); if (up) S.upgrades.push(up); }
+  if (ok) { S.reprInRow = 0; chRep(CFG.rep.norm); up = CFG.upgrades.find(u => !S.upgrades.includes(u)); if (up) S.upgrades.push(up); }
   else if (S.eventToday && S.doneToday === NORM - 1) mercy = true;
   else S.reprInRow++;
   S.shadowYesterday = S.shadowToday; endHeatDay(); const wage = payday(ok); renderTop();
@@ -911,7 +913,7 @@ function showSummary() {
   const rows = S.results.map(r => { const good = ['ok', 'caught'].includes(r.res); return `<tr><td>${esc(r.name)}</td><td class="dim">${r.service === 'unique' ? 'особый случай' : SVC_NAME[r.service]}</td><td class="${good ? 'good' : r.res === 'shadow' ? '' : 'bad'}">${RES[r.res]}${r.fraud && ['fooled', 'wrong'].includes(r.res) ? ' — ' + (FRAUD[r.fraud] || FRAUD.other) : ''}</td></tr>`; }).join('');
   const fired = S.reprInRow >= 3; const last = S.day >= CFG.days;
   const verdict = ok ? '<p class="good">Норма выполнена. Начальник хвалит вас при всех.</p>' : mercy ? '<p>Норма не выполнена, но начальник машет рукой: «Так и быть — день сегодня был тот ещё». Без выговора.</p>' : '<p class="bad">Норма не выполнена. Выговор.</p>';
-  overlay(`<h2>ИТОГ ДНЯ ${S.day}</h2><p>Выполнено заданий: ${S.doneToday} из ${S.results.length}</p>${verdict}${up && !last ? `<p>Завтра в кабинете: ${UPN[up][0]} — ${UPN[up][1]}.</p>` : ''}<table>${rows}</table><p>Зарплата: +${wage}${ok ? '' : ' (урезана за невыполненную норму)'}. В банке «БАЛИ»: ${S.bali}</p>`,
+  overlay(`<h2>ИТОГ ДНЯ ${S.day}</h2><p>Выполнено заданий: ${S.doneToday} из ${S.results.length}</p>${verdict}${up && !last ? `<p>Завтра в кабинете: ${UPN[up][0]} — ${UPN[up][1]}.</p>` : ''}<table>${rows}</table><p>Зарплата: +${wage}${ok ? '' : ' (урезана за невыполненную норму)'}. В банке «БАЛИ»: ${S.bali}</p>${S.mode === 'test' ? `<p class="dim">Отладка плейтеста: репутация ${Math.round(S.rep)} · засветка ${Math.round(S.heat || 0)}</p>` : ''}`,
     [{ label: fired || last ? 'Итог' : S.day === 5 ? 'Аттестация' : 'Вечер', cls: 'primary', primary: true, fn: () => { if (fired || last) showEnding(fired); else if (S.day === 5) showAttestation(); else showEvening(); } }].concat(last && !fired && canFree() ? [{ label: 'Снять бейдж', cls: 'shadow', fn: takeOffBadge }] : []).concat(last && !fired && S.flags.baliClue && S.bali >= CFG.baliCost ? [{ label: 'Купить путёвку', cls: 'shadow', fn: buyTicket }] : []));
 }
 let toastTimer = null;
@@ -1038,7 +1040,7 @@ function ask() {
     c.patience -= 5 * mul; }
   else { let t = !c.honest ? 'yes' : c.corrupt ? 'soft' : 'strict'; if (lie) t = t === 'strict' ? 'soft' : 'strict';
     line = t === 'yes' && c.lines.shadow ? c.lines.shadow : pick(Q2[t]); c.patience -= 10 * mul; line = 'Раздражённо: ' + line;
-    if (t === 'strict' && c.honest && !c.corrupt) { S.rep = Math.max(0, S.rep - 3); if (Math.random() < CFG.complaintAsk) { S.auditForce = true; line += ' «Я этого так не оставлю!»'; } } }
+    if (t === 'strict' && c.honest && !c.corrupt) { chRep(-3); if (Math.random() < CFG.complaintAsk) { S.auditForce = true; line += ' «Я этого так не оставлю!»'; } } }
   c.asked++; c.lastLine = line; say(line); renderTerminal();
 }
 
@@ -1068,7 +1070,7 @@ function shadowWith(i) {
   const complaint = Math.random() < 0.2; if (complaint) S.auditForce = true;
   finish(c, { done: false, rep: -8, res: 'angry', line: complaint ? '«Да я на вас жалобу напишу в вышестоящие органы!»' : '«Как вы смеете! Я честный человек!»' });
 }
-function scandal(c) { S.rep = Math.max(0, S.rep - 3); S.queue.forEach(q => { q.patience -= 10; }); toast(`${c.name} устраивает скандал на всё отделение!`, 'bad'); }
+function scandal(c) { chRep(-3); S.queue.forEach(q => { q.patience -= 10; }); toast(`${c.name} устраивает скандал на всё отделение!`, 'bad'); }
 
 $('bLoupe').onclick = () => { if (!S.cur || S.busy) { toast('Сначала вызовите клиента.', 'bad'); return; } setMode(S.loupe ? null : 'loupe'); };
 $('bDo').onclick = () => decide('do'); $('bRefuse').onclick = () => decide('refuse'); $('bShadow').onclick = () => decide('shadow'); $('bAsk').onclick = ask; $('bCall').onclick = callDept;
@@ -1295,7 +1297,7 @@ const CRYPTO = { skin: '#f2c9a0', hair: '#a0522d', style: 0, shirt: '#566c86', h
 const QUOTES = ['Как говорит наш председатель: «Честно — значит вместе!»', 'Председатель учит: «Клиент — не очередь, клиент — комьюнити». Гениально.',
   'Вчера председатель сказал мне лично: «Аркадий, ребрендинг — это навсегда». Мне лично!', 'Председатель напоминает: «Улыбка — наш главный актив».'];
 const heroLook = () => Object.assign({}, S.hero.look);
-const addRep = d => { S.rep = Math.max(0, Math.min(100, S.rep + (d > 0 && S.fx.repX2 ? d * 2 : d))); };
+const addRep = d => { chRep((d > 0 && S.fx.repX2 ? d * 2 : d)); };
 const _fc = new Map();
 function faceCv(lk) { const k = JSON.stringify(lk); if (!_fc.has(k)) { const c = document.createElement('canvas'); c.width = 24; c.height = 24; drawFace(c, lk); _fc.set(k, c); } return _fc.get(k); }
 function sc(cv) {
@@ -1947,7 +1949,7 @@ function cookGame(k) {
 /* ---------- Утро: применение отложенных эффектов ---------- */
 function applyMorning() {
   const N = S.next; S.next = { clients: [], brief: [] };
-  S.fx.patMul = N.pat || 1; S.missFirst = !!N.missFirst; S.briefExtra = N.brief.slice(); if (N.rep) S.rep = Math.max(0, Math.min(100, S.rep + N.rep));
+  S.fx.patMul = N.pat || 1; S.missFirst = !!N.missFirst; S.briefExtra = N.brief.slice(); if (N.rep) chRep(N.rep);
   if (S.missFirst) S.briefExtra.push('<span class="bad">Вы опоздали. Один клиент не дождался и ушёл.</span>');
   const todays = S.sched.filter(x => x.day === S.day); S.sched = S.sched.filter(x => x.day !== S.day);
   const clients = N.clients.slice();
