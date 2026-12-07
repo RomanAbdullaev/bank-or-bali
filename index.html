@@ -68,8 +68,8 @@ canvas{image-rendering:pixelated}
 .bigstamp{position:absolute;left:70px;top:230px;z-index:5;font-size:22px;padding:6px 12px;border:4px solid;transform:rotate(-10deg);pointer-events:none;animation:stampIn .25s ease-out both;background:rgba(244,236,214,.15)}
 .bigstamp.ok{color:#38b764;border-color:#38b764}.bigstamp.no{color:#b13e53;border-color:#b13e53}
 @keyframes stampIn{from{transform:rotate(-10deg) scale(2.2);opacity:0}to{transform:rotate(-10deg) scale(1);opacity:1}}
-#bLoupe{position:absolute;left:150px;bottom:12px;z-index:3;font-size:7px;padding:6px 8px}#bLoupe.on,#actions button.on{outline:3px solid #ffcd75}
-#desk.loupe .doc,#desk.loupe .doc *{cursor:zoom-in}#desk.refusing .doc,#desk.refusing .doc *{cursor:crosshair}
+#bLoupe.on,#actions button.on{outline:3px solid #ffcd75}
+#desk.loupe .doc,#desk.loupe .doc *{cursor:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 16 16' shape-rendering='crispEdges'><rect x='3' y='0' width='5' height='1' fill='%23000'/><rect x='1' y='1' width='2' height='1' fill='%23000'/><rect x='8' y='1' width='2' height='1' fill='%23000'/><rect x='0' y='3' width='1' height='5' fill='%23000'/><rect x='1' y='2' width='1' height='1' fill='%23000'/><rect x='9' y='2' width='1' height='1' fill='%23000'/><rect x='10' y='3' width='1' height='5' fill='%23000'/><rect x='1' y='8' width='1' height='1' fill='%23000'/><rect x='9' y='8' width='1' height='1' fill='%23000'/><rect x='1' y='9' width='2' height='1' fill='%23000'/><rect x='8' y='9' width='2' height='1' fill='%23000'/><rect x='3' y='10' width='5' height='1' fill='%23000'/><rect x='3' y='1' width='5' height='1' fill='%23c2a14d'/><rect x='2' y='2' width='1' height='1' fill='%23c2a14d'/><rect x='8' y='2' width='1' height='1' fill='%23c2a14d'/><rect x='1' y='3' width='1' height='5' fill='%23c2a14d'/><rect x='9' y='3' width='1' height='5' fill='%23c2a14d'/><rect x='2' y='8' width='1' height='1' fill='%23c2a14d'/><rect x='8' y='8' width='1' height='1' fill='%23c2a14d'/><rect x='3' y='9' width='5' height='1' fill='%23c2a14d'/><rect x='2' y='3' width='7' height='5' fill='%2373eff7' fill-opacity='.35'/><rect x='3' y='2' width='5' height='7' fill='%2373eff7' fill-opacity='.35'/><rect x='3' y='3' width='2' height='1' fill='%23fff'/><rect x='3' y='4' width='1' height='1' fill='%23fff'/><rect x='9' y='9' width='2' height='2' fill='%23000'/><rect x='10' y='10' width='3' height='3' fill='%23000'/><rect x='12' y='12' width='3' height='3' fill='%23000'/><rect x='13' y='13' width='3' height='3' fill='%23000'/><rect x='10' y='10' width='1' height='1' fill='%23c2a14d'/><rect x='11' y='11' width='2' height='2' fill='%235d275d'/><rect x='13' y='13' width='2' height='2' fill='%235d275d'/></svg>") 10 10,zoom-in}#desk.refusing .doc,#desk.refusing .doc *{cursor:crosshair}
 #desk.loupe .doc [data-key]:hover,#desk.refusing .doc [data-key]:hover{outline:1px dashed #b13e53}
 .doc .mk-ok{background:rgba(56,183,100,.25)}.doc .mk-bad{background:rgba(177,62,83,.3);outline:1px solid #b13e53}.doc .mk-pick{outline:1px dashed #29366f}
 .qslot.nervous canvas{animation:qshake .3s infinite}.qslot.calm canvas{animation:qbreath 2.6s ease-in-out infinite}.qslot.calm::after{content:'z';position:absolute;left:4px;top:0;font-size:7px;color:#94b0c2;animation:qz 2.6s infinite}
@@ -108,7 +108,7 @@ canvas{image-rendering:pixelated}
 #callStatus{font-size:7px;line-height:11px;margin-top:6px;color:#ffcd75}
 #termHint{position:absolute;left:8px;right:8px;bottom:6px;font-size:6px;line-height:9px;color:#5d8a6a}
 #actions{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px}#actions button{font-size:8px;padding:9px 4px}
-#bCall{grid-column:1 / span 2;background:#5d275d!important;display:none}#bCall.on{display:block}
+#bCall{background:#5d275d!important;display:none}#bCall.show{display:block}
 #offerTag{font-size:6px;color:#ef7d57;margin-top:6px;min-height:10px;line-height:10px}
 #help{font-size:6px;line-height:10px;color:#1a1c2c;margin-top:6px}
 #overlay{position:absolute;inset:0;background:rgba(10,10,20,.82);display:flex;align-items:center;justify-content:center;z-index:100}
@@ -200,10 +200,10 @@ legend{font-family:'Press Start 2P',monospace;font-size:9px;color:var(--acc);pad
     <div id="clientBox"><canvas id="clientCv" width="24" height="24"></canvas><div id="clientName"></div><div id="bubble"></div></div>
     <div id="queueTitle"></div><div id="queue"></div>
   </div>
-  <div id="desk"><div id="note"></div><div id="jar"><canvas id="jarCv" width="20" height="26"></canvas><div class="jl">БАЛИ</div><div id="jarTxt"></div></div><canvas id="catCv" width="20" height="12"></canvas><canvas id="itemCv" width="16" height="20" title="Подарок Маши"></canvas><button id="bLoupe" title="Сверка документов">Сверка</button><div id="props"></div><div id="lampZone"></div><div id="docs"></div><canvas id="lampCv" width="40" height="44"></canvas></div>
+  <div id="desk"><div id="note"></div><div id="jar"><canvas id="jarCv" width="20" height="26"></canvas><div class="jl">БАЛИ</div><div id="jarTxt"></div></div><canvas id="catCv" width="20" height="12"></canvas><canvas id="itemCv" width="16" height="20" title="Подарок Маши"></canvas><div id="props"></div><div id="lampZone"></div><div id="docs"></div><canvas id="lampCv" width="40" height="44"></canvas></div>
   <div id="term">
     <div id="screen"><h3>ЧЕСТНОБАНК · ТЕРМИНАЛ v1.98</h3><div id="ops"></div><div id="fields"></div><div id="callStatus"></div><div id="termHint"></div></div>
-    <div id="actions"><button id="bDo" class="primary">Выполнить</button><button id="bRefuse" class="danger">Отказать</button><button id="bShadow" class="shadow">Теневой</button><button id="bAsk">Спросить</button><button id="bCall">Позвонить в отдел</button></div>
+    <div id="actions"><button id="bDo" class="primary">Выполнить</button><button id="bRefuse" class="danger">Отказать</button><button id="bShadow" class="shadow">Теневой</button><button id="bAsk">Спросить</button><button id="bLoupe">Сверка</button><button id="bCall">Позвонить в отдел</button></div>
     <div id="offerTag"></div>
   </div>
   <div id="toast"></div>
@@ -236,7 +236,7 @@ legend{font-family:'Press Start 2P',monospace;font-size:9px;color:var(--acc);pad
 'use strict';
 const PAGE_SRC = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
 const SEED = JSON.parse(document.getElementById('seed').textContent);
-const VERSION = '0.13'; // версия прототипа: меняется только здесь
+const VERSION = '0.14'; // версия прототипа: меняется только здесь
 const $ = id => document.getElementById(id);
 $('ver').textContent = 'v' + VERSION;
 const rnd = n => Math.floor(Math.random() * n);
@@ -558,24 +558,25 @@ function renderDocs() {
     box.appendChild(el); attachDrag(el, d);
   });
 }
+const callText = c => !c.needsCall ? '' : c.calling ? '…звоним в отдел, ждём ответа…' : c.called ? (c.callBlocked ? 'Отдел: счёт под блокировкой! В операции отказать.' : 'Отдел: всё в порядке, проводите.') : '⚠ Операция требует подтверждения отдела';
 function renderTerminal() {
   const ops = $('ops'), fields = $('fields'); const c = S.cur;
-  if (!c) { $('bAsk').textContent = 'Спросить'; ops.innerHTML = ''; fields.innerHTML = '<div>Нет клиента. Нажмите на клиента в очереди.</div>'; $('termHint').textContent = ''; $('offerTag').textContent = ''; ['bDo', 'bRefuse', 'bShadow', 'bAsk'].forEach(b => $(b).disabled = true); $('bCall').classList.remove('on'); $('callStatus').textContent = ''; return; }
+  if (!c) { $('bAsk').textContent = 'Спросить'; ops.innerHTML = ''; fields.innerHTML = '<div>Нет клиента. Нажмите на клиента в очереди.</div>'; $('termHint').textContent = ''; $('offerTag').textContent = ''; ['bDo', 'bRefuse', 'bShadow', 'bAsk'].forEach(b => $(b).disabled = true); $('bCall').classList.remove('show'); $('callStatus').textContent = ''; return; }
   const lock = S.busy || S.mini;
   if (c.choices) {
     ops.innerHTML = '<div style="width:100%">Ваше решение:</div>'; fields.innerHTML = '';
     c.choices.forEach((ch, i) => { const b = document.createElement('button'); b.className = 'choice'; b.textContent = ch.label; b.disabled = lock; b.onclick = () => chooseUnique(i); ops.appendChild(b); });
-    ['bDo', 'bRefuse', 'bShadow'].forEach(b => $(b).disabled = true); $('bAsk').disabled = lock || (c.asked || 0) >= 2; $('bAsk').textContent = 'Спросить'; $('bCall').classList.remove('on'); $('callStatus').textContent = ''; $('offerTag').textContent = ''; $('termHint').textContent = 'Необычный клиент: выберите, как поступить.'; return;
+    ['bDo', 'bRefuse', 'bShadow'].forEach(b => $(b).disabled = true); $('bAsk').disabled = lock || (c.asked || 0) >= 2; $('bAsk').textContent = 'Спросить'; $('bCall').classList.remove('show'); $('callStatus').textContent = ''; $('offerTag').textContent = ''; $('termHint').textContent = 'Необычный клиент: выберите, как поступить.'; return;
   }
-  ['bDo', 'bRefuse', 'bShadow'].forEach(b => $(b).disabled = lock); $('bAsk').disabled = lock || (c.asked || 0) >= 2; $('bAsk').textContent = c.asked ? 'Ещё вопрос' : 'Спросить';
-  $('offerTag').textContent = '';
+  ['bDo', 'bRefuse', 'bShadow'].forEach(b => $(b).disabled = lock); if (c.deal != null) $('bShadow').disabled = true; $('bAsk').disabled = lock || (c.asked || 0) >= 2; $('bAsk').textContent = c.asked ? 'Ещё вопрос' : 'Спросить';
+  $('offerTag').textContent = c.deal != null ? (c.fakeOffer ? 'Договорённость: деньги «потом»' : `Договорённость: +${c.deal} после проведения`) : '';
   if (S.refuseMode || S.shadowMode) {
     ops.innerHTML = `<div style="width:100%">${S.refuseMode ? 'Причина отказа: кликните по полю документа или выберите:' : 'Сколько предложить «по-тихому»?'}</div>`; fields.innerHTML = '';
     (S.refuseMode ? REASON_LIST.map(([k, l]) => [l, () => refuseWith(k)]) : LEVELS.map(([l], i) => [`${l} · ${c.fakeOffer ? '?' : levelSum(c, i)}`, () => shadowWith(i)])).forEach(([l, fn]) => { const b = document.createElement('button'); b.textContent = l; b.disabled = lock; b.onclick = fn; ops.appendChild(b); });
-    $('termHint').textContent = S.refuseMode ? 'Повторное нажатие «Отказать» — отмена.' : 'Повторное нажатие «Теневой» — отмена.'; $('bCall').classList.toggle('on', !!c.needsCall); return;
+    $('termHint').textContent = S.refuseMode ? 'Повторное нажатие «Отказать» — отмена.' : 'Повторное нажатие «Теневой» — отмена.'; $('bCall').classList.toggle('show', !!c.needsCall); $('bCall').disabled = lock || c.calling || c.called; $('callStatus').textContent = callText(c); return;
   }
-  $('bCall').classList.toggle('on', !!c.needsCall); $('bCall').disabled = lock || c.calling || c.called;
-  $('callStatus').textContent = !c.needsCall ? '' : c.calling ? '…звоним в отдел, ждём ответа…' : c.called ? (c.callBlocked ? 'Отдел: счёт под блокировкой! В операции отказать.' : 'Отдел: всё в порядке, проводите.') : '⚠ Операция требует подтверждения отдела';
+  $('bCall').classList.toggle('show', !!c.needsCall); $('bCall').disabled = lock || c.calling || c.called;
+  $('callStatus').textContent = callText(c);
   ops.innerHTML = '<div style="width:100%">Выберите операцию:</div>';
   unlocked(S.day).forEach(s => { const b = document.createElement('button'); b.textContent = SVC_NAME[s]; if (S.op === s) b.className = 'sel'; b.onclick = () => { S.op = s; if (autoFw()) fwFill(); renderTerminal(); }; ops.appendChild(b); });
   fields.innerHTML = '';
@@ -637,10 +638,15 @@ const evOn = t => S.event && S.event.type === t;
 function decide(kind) {
   const c = S.cur; if (!c) { toast('Сначала вызовите клиента.', 'bad'); return; }
   if (S.busy || S.mini || c.choices) return;
-  if (kind === 'shadow') { setMode(S.shadowMode ? null : 'shadow'); return; }
+  if (kind === 'shadow') { if (c.deal != null) return; setMode(S.shadowMode ? null : 'shadow'); return; }
   if (kind === 'refuse') { setMode(S.refuseMode ? null : 'refuse'); return; }
   setMode(null);
   if (!S.op) { toast('Сначала выберите операцию.', 'bad'); return; }
+  if (c.deal != null) { // договорились «по-тихому»: операцию всё равно нужно провести без ошибок
+    const e = c.honest && c.needsCall && !c.called ? 'call' : checkTerminal(c);
+    if (e) return finish(c, { done: false, rep: CFG.rep.error, res: 'error', line: c.lines.err, msg: (e === 'op' ? 'Не та операция.' : e === 'call' ? 'Операцию не подтвердили в отделе.' : `Ошибка в поле «${FIELD_LAB[e]}».`) + ' «Благодарность» сорвалась.', cls: 'bad' });
+    return runMini(c, res => { if (S.cur !== c) return; if (res.fail) return finish(c, { done: false, rep: CFG.rep.error, res: 'error', line: c.lines.err, msg: res.fail + ' «Благодарность» сорвалась.', cls: 'bad' }); doShadow(c, c.deal); });
+  }
   if (c.honest) {
     const e = c.needsCall && !c.called ? 'call' : checkTerminal(c);
     if (e) return finish(c, { done: false, rep: CFG.rep.error, res: 'error', line: c.lines.err, msg: e === 'op' ? 'Не та операция.' : e === 'call' ? 'Операцию не подтвердили в отделе.' : `Ошибка в поле «${FIELD_LAB[e]}».`, cls: 'bad' });
@@ -900,7 +906,9 @@ function renderMemo() {
 
 /* ---------- Клиент под памятку ---------- */
 function setCountry(c, f, x) { const old = f.country; f.country = x; c.country = x; if (c.expected.country != null) c.expected.country = x; if (old) c.lines.hello = c.lines.hello.split(old).join(x); }
-function setAmount(c, f, n) { const old = f.amount; n = String(Math.round(n / 100) * 100); f.amount = n; if (c.expected.amount != null) c.expected.amount = n; if (old) c.lines.hello = c.lines.hello.split(old).join(n); }
+function setAmount(c, f, n) { const old = String(f.amount || ''); n = String(Math.round(n / 100) * 100); f.amount = n; if (c.expected.amount != null) c.expected.amount = n;
+  if (!old) return; const grp = v => v.replace(/\B(?=(\d{3})+(?!\d))/g, ' '); const re = new RegExp('(?<!\\d)' + old.split('').join('[\\s\\u00a0\\u202f]?') + '(?!\\d)', 'g');
+  for (const k in c.lines) if (typeof c.lines[k] === 'string') c.lines[k] = c.lines[k].replace(re, m => /\s|\u00a0|\u202f/.test(m) ? grp(n) : n); }
 function setColor(c, f, col) { const old = c.cardColor; c.cardColor = col; if (f) f.color = col; if (old) c.lines.hello = c.lines.hello.split(old).join(col); }
 function normalizeClient(c) {
   if (c.norm || c.choices) return; c.norm = true; const M = S.memo; if (!M) return;
@@ -1001,12 +1009,14 @@ function doShadow(c, offer) {
   }
   finish(c, { done: true, rep: CFG.rep.shadow, bali: offer, res: 'shadow', line: c.lines.ok, msg: c.fakeOffer ? 'Деньги — «потом». Потом не наступит.' : `«Благодарность» +${offer}.`, cls: c.fakeOffer ? 'bad' : '', reveal: true, stamp: 'ok' });
 }
+const DEAL_SOFT = ['«Ну, за благодарность — так за благодарность»', '«Если это правда будет быстрее — договорились»', '«Ладно. Только между нами»'];
+const DEAL_FRAUD = ['«Вот это разговор. Проводите — и деньги ваши»', '«Договорились. Сначала операция, потом благодарность»', '«Я знал, что мы поймём друг друга»'];
 function shadowWith(i) {
   const c = S.cur; if (!c) return; setMode(null); const sum = c.fakeOffer ? 0 : levelSum(c, i);
   if (!c.honest && i === 2 && Math.random() < 0.15) { const lost = Math.round(S.bali * 0.3); S.bali -= lost;
     return finish(c, { done: false, rep: -10, res: 'sting', line: '«Центральный банк. Откройте, пожалуйста, ящик стола»', msg: `Подставной ЦБ! −${lost}.`, cls: 'bad', reveal: true }); }
   const accept = !c.honest ? [1, 0.85, 0.6][i] : c.corrupt ? [0.9, 0.6, 0.3][i] : 0;
-  if (Math.random() < accept) return doShadow(c, sum);
+  if (Math.random() < accept) { c.deal = sum; c.lastLine = pick(c.honest ? DEAL_SOFT : DEAL_FRAUD); say(c.lastLine); toast(c.fakeOffer ? 'Договорились. Проведите операцию.' : `Договорились: ${sum} отложено. Проведите операцию.`, ''); setMode(null); return; }
   if (!c.honest) return finish(c, { done: false, rep: CFG.rep.left, res: 'offended', line: '«Сколько?! Да за такие деньги я лучше в другой банк»' });
   const complaint = Math.random() < 0.2; if (complaint) { S.cbFrom = S.day + 1; S.cbTo = S.day + 1; }
   finish(c, { done: false, rep: -8, res: 'angry', line: complaint ? '«Да я на вас жалобу напишу в вышестоящие органы!»' : '«Как вы смеете! Я честный человек!»' });
