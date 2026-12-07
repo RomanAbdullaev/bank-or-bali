@@ -47,6 +47,13 @@ canvas{image-rendering:pixelated}
 #clientName{position:absolute;left:0;top:128px;width:120px;font-size:7px;line-height:11px;color:var(--acc)}
 #bubble{position:absolute;left:128px;top:0;width:152px;min-height:60px;max-height:196px;overflow:auto;background:var(--paper);color:var(--paperInk);border:3px solid #000;padding:7px;font-size:7px;line-height:12px;white-space:pre-line}
 #bubble:empty{display:none}
+#tutNext{position:absolute;left:0;top:160px;display:none;font-size:8px;padding:6px 10px;background:var(--acc);color:#000;border:3px solid #000;cursor:pointer;z-index:5}
+#tutHint{position:absolute;left:664px;top:446px;width:288px;display:none;background:#ffcd75;color:#1a1c2c;border:3px solid #000;padding:6px 8px;font-size:7px;line-height:12px;z-index:60}
+.tut-hl{outline:3px solid #ffcd75!important;outline-offset:1px;animation:tutPulse 1s ease-in-out infinite}
+@keyframes tutPulse{50%{outline-color:#ef7d57}}
+#game.tut #actions button:not(.tut-hl),#game.tut #ops button:not(.tut-hl){opacity:.35}
+#bubble.nudge{animation:nudge .35s}
+@keyframes nudge{25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
 #queueTitle{position:absolute;left:10px;top:330px;font-size:8px;color:var(--dim)}
 #queue{position:absolute;left:10px;top:346px;width:280px;height:156px;display:grid;grid-template-columns:1fr 1fr;gap:6px}
 .qslot{background:#1a1c2c;border:3px solid #000;display:flex;gap:6px;align-items:center;padding:4px;cursor:pointer;position:relative}
@@ -208,7 +215,7 @@ legend{font-family:'Press Start 2P',monospace;font-size:9px;color:var(--acc);pad
     <div id="winFrame"><canvas id="weather" width="96" height="48"></canvas></div>
     <div id="evBadge"></div>
     <div id="wall"></div>
-    <div id="clientBox"><canvas id="clientCv" width="24" height="24"></canvas><div id="clientName"></div><div id="bubble"></div></div>
+    <div id="clientBox"><canvas id="clientCv" width="24" height="24"></canvas><div id="clientName"></div><div id="bubble"></div><button id="tutNext">Дальше ▸</button></div>
     <div id="queueTitle"></div><div id="queue"></div>
   </div>
   <div id="desk"><div id="note"></div><div id="jar"><canvas id="jarCv" width="20" height="26"></canvas><div class="jl">БАЛИ</div><div id="jarTxt"></div></div><canvas id="catCv" width="20" height="12"></canvas><canvas id="itemCv" width="16" height="20" title="Подарок Маши"></canvas><div id="props"></div><div id="lampZone"></div><div id="docs"></div><canvas id="lampCv" width="40" height="44"></canvas></div>
@@ -217,6 +224,7 @@ legend{font-family:'Press Start 2P',monospace;font-size:9px;color:var(--acc);pad
     <div id="actions"><button id="bDo" class="primary">Выполнить</button><button id="bRefuse" class="danger">Отказать</button><button id="bShadow" class="shadow">Теневой</button><button id="bAsk">Спросить</button><button id="bCall">Позвонить в отдел</button><button id="bRefOk" class="danger rf">Подтвердить отказ</button><button id="bRefBack" class="rf">Вернуться к операциям</button></div>
     <div id="offerTag"></div>
   </div>
+  <div id="tutHint"></div>
   <div id="toast"></div>
   <div id="mini" class="hidden"><div id="miniBox"></div></div>
   <div id="menu" class="hidden"><div id="menuBox"></div></div>
@@ -248,7 +256,7 @@ legend{font-family:'Press Start 2P',monospace;font-size:9px;color:var(--acc);pad
 'use strict';
 const PAGE_SRC = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
 const SEED = JSON.parse(document.getElementById('seed').textContent);
-const VERSION = '0.20'; // версия прототипа: меняется только здесь
+const VERSION = '0.21'; // версия прототипа: меняется только здесь
 const $ = id => document.getElementById(id);
 $('ver').textContent = 'v' + VERSION;
 const rnd = n => Math.floor(Math.random() * n);
@@ -267,7 +275,7 @@ const CFG = { days: 3, norm: 5, startRep: 50, baliCost: 1500, transferLimit: 100
   kind: { ordinary: 0.5, parody: 0.3, unique: 0.2 },
   upgrades: ['coffee', 'autofill', 'monitor', 'sign', 'ficus'] }; // UV-лампа больше не апгрейд (Q172)
 // Репутация (GDD 0.32, Q151): мягкий потолок — прирост × (1 − репутация/100), штрафы полные; утреннего давления нет.
-function chRep(d) { d = Number(d) || 0; if (d > 0 && CFG.softCap) d *= 1 - S.rep / 100; S.rep = Math.max(0, Math.min(100, S.rep + d)); }
+function chRep(d) { if (W1()) return; d = Number(d) || 0; if (d > 0 && CFG.softCap) d *= 1 - S.rep / 100; S.rep = Math.max(0, Math.min(100, S.rep + d)); }
 const BAL_META = [
   ['days', 'Дней в кампании', 'Полная — 10, тестовая — 3'], ['norm', 'Норма при 8 клиентах', 'При 6 и 10 клиентах пересчитывается пропорционально'], ['startMoney', 'Деньги на старте', ''], ['salary', 'Зарплата за день', ''], ['salaryLow', 'Зарплата в день ниже нормы', ''], ['lifeWarm', '«Жизнь»: порог тёплой концовки', 'В полной игре ≈ 6'], ['lifeFree', '«Жизнь»: порог «Своей жизни»', 'В полной игре ≈ 10'], ['allEvents', 'Все события сразу', '1 — обеды без ограничения «с какого дня», 0 — по календарю'], ['startRep', 'Стартовая репутация', 'Скрытая, 0–100'],
   ['baliCost', 'Цена путёвки на Бали', 'Полная — 5000, тестовая — 1500'], ['transferLimit', 'Лимит перевода', 'Без декларации'],
@@ -444,7 +452,8 @@ function applyComplication(c, featured = false) {
   if (Math.random() > CFG.compChance) return;
   const p = c.docs.find(d => d.type === 'passport'), form = c.docs.find(d => d.type === 'form'), cash = c.docs.find(d => d.type === 'cash');
   if (!p) return;
-  const opts = featured ? ['call'] : ['photo', 'call']; if (form) opts.push('signature'); 
+  const opts = featured ? [] : ['photo']; if (form) opts.push('signature'); if (!opts.length) return; // «Позвонить в отдел» — на парковке (Q186)
+  
   const k = pick(opts); const fraud = !featured && Math.random() < CFG.compFraud; c.comp = k;
   if (k === 'signature') { const sg = 1 + rnd(1e9); p.sig = sg; form.sig = fraud ? sg + 7 + rnd(1e6) : sg; if (fraud) { c.honest = false; c.fraud = 'signature'; } }
   if (k === 'photo') { if (fraud) { p.look = mutateLook(c.look); c.honest = false; c.fraud = 'photo'; } else c.comp = null; }
@@ -501,11 +510,12 @@ function makeDenim(service) {
 }
 
 /* ================= День ================= */
-const unlocked = d => ['card', 'transfer', 'exchange', 'close'].slice(0, Math.min(4, d + 1));
+const unlocked = d => d <= W1_DAYS ? W1_SVC[d] : ['card', 'transfer', 'exchange', 'close']; // Q184: карта → обмен → перевод → закрытие
 const has = u => S.upgrades.includes(u) || (u === 'lamp' && unlocked(S.day).includes('exchange')); // UV-лампа выдаётся в день открытия обмена (Q164)
 const tier = () => Math.max(0, Math.min(4, Math.floor(S.rep / 20)));
 const KIND_KEYS = [['Обычный', 'ordinary'], ['Пасхалка', 'parody'], ['Уникальный', 'unique']];
 function buildDay(special = []) {
+  if (W1()) return w1Day(); S.split = null;
   const services = unlocked(S.day);
   const avail = kind => CHARS.filter(ch => ch.enabled && ch.kind === kind && !S.used.has(ch.id) && (Number(ch.firstDay) || 1) <= S.day && condOk(ch) &&
     ((kind === 'Уникальный' && ch.unique && ch.unique.mode === 'choice') || !ch.service || services.includes(SVC[ch.service])));
@@ -527,13 +537,13 @@ function buildDay(special = []) {
 }
 function startHalf(h) {
   S.half = h; S.cur = null; S.op = null; S.inputs = {};
-  const part = S.later.splice(0, h === 0 ? Math.ceil(S.later.length / 2) : S.later.length);
+  const part = S.later.splice(0, h === 0 ? (S.split != null ? S.split : Math.ceil(S.later.length / 2)) : S.later.length);
   part.forEach(c => { c.patience = c.patience0 || 80 + rnd(21); });
   if (h === 1 && S.rumorToday && SPECIAL[S.rumorToday]) { const c = SPECIAL[S.rumorToday](); c.patience = 80 + rnd(21); injectClient(part, c); S.rumorToday = null; }
   if (h === 1) { S.extraHalf.forEach(k => { const c = SPECIAL[k](); c.patience = c.shortPatience ? 35 : 80 + rnd(21); part.push(c); }); S.extraHalf = []; }
   if (h === 0 && S.missFirst && part.length) { const gone = part.pop(); S.results.push({ name: gone.name, service: gone.choices ? 'unique' : gone.service, res: 'left', fraud: gone.fraud }); chRep(CFG.rep.left); S.missFirst = false; }
   if (h === 1 && S.missOne && part.length) { const gone = part.pop(); S.results.push({ name: gone.name, service: gone.choices ? 'unique' : gone.service, res: 'left', fraud: gone.fraud }); S.missOne = false; }
-  part.forEach(setTemper); S.queue = part; S.phase = 'shift'; renderAll();
+  part.forEach(setTemper); S.queue = part; S.phase = 'shift'; renderAll(); w1AutoLesson();
 }
 
 /* ================= Рендер игры ================= */
@@ -542,8 +552,9 @@ function renderTop() {
   $('tDay').textContent = `День ${S.day} · ${fmtDate(today())}`;
   $('tHalf').textContent = S.phase === 'shift' ? (S.half === 0 ? 'до обеда' : 'после обеда') : '';
   $('tNorm').textContent = `Выполнено: ${S.doneToday}/${normFor(dayN())}`; $('tNorm').className = S.doneToday >= normFor(dayN()) ? 'good' : '';
-  drawJar();
+  drawJar(); $('jar').style.display = W1() ? 'none' : '';
   $('tRep').textContent = `Выговоры: ${S.reprInRow}`; $('tRep').className = S.reprInRow ? 'bad' : 'dim';
+  if (W1()) { $('tNorm').textContent = `Выполнено: ${S.doneToday}`; $('tNorm').className = ''; $('tRep').textContent = `Кошелёк: ${S.bali}`; $('tRep').className = ''; }
   $('bSpeed').textContent = `Скорость ×${S.speed}`;
 }
 function renderWall() {
@@ -601,7 +612,7 @@ function renderNote() {
 }
 const LAB = { name: 'ФИО', birth: 'Рожд.', sex: 'Пол', number: '№', expires: 'Срок до', service: 'Операция', amount: 'Сумма', currency: 'Валюта', country: 'Страна получателя', serial: 'Серия', owner: 'Владелец', account: 'Счёт', from: 'От кого', to: 'Кому', until: 'Действует до', sig: 'Подпись', bills: 'Пачка', color: 'Цвет карты', rate: 'Курс клиента' };
 const DOCN = { bill: 'КУПЮРА', passport: 'ПАСПОРТ', form: 'ЗАЯВЛЕНИЕ', cash: 'КУПЮРЫ', statement: 'ВЫПИСКА ПО СЧЁТУ', poa: 'ДОВЕРЕННОСТЬ' };
-const DOC_FIELDS = { passport: [['name', 'name'], ['birth', null], ['sex', null], ['number', 'passport'], ['expires', null], ['sig', null]], form: [['service', null], ['name', 'name'], ['amount', 'amount'], ['currency', 'currency'], ['country', 'country'], ['color', null], ['sig', null]], cash: [['amount', 'amount'], ['bills', null], ['currency', 'currency'], ['rate', null]], bill: [], statement: [['owner', 'name'], ['account', 'account']], poa: [['from', null], ['to', null], ['until', null]] };
+const DOC_FIELDS = { passport: [['name', 'name'], ['birth', null], ['sex', null], ['number', 'passport'], ['expires', null], ['sig', null]], form: [['service', null], ['name', 'name'], ['amount', 'amount'], ['currency', 'currency'], ['country', 'country'], ['color', null], ['sig', null]], cash: [['amount', 'amount'], ['bills', null], ['currency', 'currency']], bill: [], statement: [['owner', 'name'], ['account', 'account']], poa: [['from', null], ['to', null], ['until', null]] };
 const SERVICE_FIELDS = { card: ['name', 'passport'], transfer: ['name', 'passport', 'amount', 'country'], exchange: ['amount', 'currency'], close: ['name', 'account'] };
 const FIELD_LAB = { name: 'ФИО', passport: '№ паспорта', amount: 'Сумма', country: 'Страна получателя', currency: 'Валюта', account: '№ счёта' };
 const isExpired = s => { const [dd, mm, yy] = s.split('.').map(Number); return new Date(yy, mm - 1, dd) < today(); };
@@ -629,13 +640,16 @@ function renderDocs() {
     el.querySelectorAll('canvas.sig').forEach(cv => drawSig(cv, Number(cv.dataset.seed)));
     box.appendChild(el); attachDrag(el, d);
   });
+  tutPaint();
 }
 const callText = c => !c.needsCall ? '' : c.calling ? '…звоним в отдел, ждём ответа…' : c.called ? (c.callBlocked ? 'Отдел: счёт под блокировкой! В операции отказать.' : 'Отдел: всё в порядке, проводите.') : '⚠ Операция требует подтверждения отдела';
 function billsLeft(c) { // обмен доступен только когда все купюры прошли лампу (если лампа работает)
   const bills = (c && c.docs || []).filter(d => d.type === 'bill'); if (!bills.length || !has('lamp') || evOn('light')) return null;
   const done = bills.filter(d => d.revealed).length; return done < bills.length ? { done, all: bills.length } : null; }
-function renderTerminal() {
+function renderTerminal() { renderTerminal0(); tutPaint(); }
+function renderTerminal0() {
   const ops = $('ops'), fields = $('fields'); const c = S.cur;
+  const early = W1() && S.day < 3; $('bAsk').style.display = early ? 'none' : ''; $('bShadow').style.display = early ? 'none' : ''; // Q189: «Спросить» и «Теневой» — с дня 3
   if (!c) { $('bAsk').textContent = 'Спросить'; ops.innerHTML = ''; fields.innerHTML = '<div>Нет клиента. Нажмите на клиента в очереди.</div>'; $('termHint').textContent = ''; $('offerTag').textContent = ''; ['bDo', 'bRefuse', 'bShadow', 'bAsk'].forEach(b => $(b).disabled = true); $('bCall').classList.remove('show'); $('callStatus').textContent = ''; return; }
   const lock = S.busy || S.mini;
   if (c.choices) {
@@ -643,7 +657,7 @@ function renderTerminal() {
     c.choices.forEach((ch, i) => { const b = document.createElement('button'); b.className = 'choice'; b.textContent = ch.label; b.disabled = lock; b.onclick = () => chooseUnique(i); ops.appendChild(b); });
     ['bDo', 'bRefuse', 'bShadow'].forEach(b => $(b).disabled = true); $('bAsk').disabled = lock || (c.asked || 0) >= 2; $('bAsk').textContent = 'Спросить'; $('bCall').classList.remove('show'); $('callStatus').textContent = ''; $('offerTag').textContent = ''; $('termHint').textContent = 'Необычный клиент: выберите, как поступить.'; return;
   }
-  ['bDo', 'bRefuse', 'bShadow'].forEach(b => $(b).disabled = lock); if (c.deal != null) $('bShadow').disabled = true; $('bAsk').disabled = lock || (c.asked || 0) >= 2; $('bAsk').textContent = c.asked ? 'Ещё вопрос' : 'Спросить';
+  ['bDo', 'bRefuse', 'bShadow'].forEach(b => $(b).disabled = lock); if (c.deal != null) $('bShadow').disabled = true; $('bAsk').disabled = lock || (c.asked || 0) >= 2; $('bAsk').textContent = c.asked ? 'Ещё спросить' : 'Спросить';
   $('offerTag').textContent = c.deal != null ? (c.fakeOffer ? 'Договорённость: деньги «потом»' : `Договорённость: +${c.deal} после проведения`) : '';
   if (S.refuseMode) {
     const sel = S.refSel; ops.innerHTML = `<div class="refwhy">Укажите лупой на причину отказа.<br>${sel ? `Причина: <b>${esc(sel.label)}</b>` : '<span class="dim">Причина не выбрана</span>'}</div>`; fields.innerHTML = '';
@@ -661,7 +675,7 @@ function renderTerminal() {
   $('callStatus').textContent = callText(c);
   ops.innerHTML = '<div style="width:100%">Выберите операцию:</div>';
   const lampLeft = billsLeft(c);
-  unlocked(S.day).forEach(s => { const b = document.createElement('button'); b.textContent = SVC_NAME[s]; if (S.op === s) b.className = 'sel'; if (s === 'exchange' && lampLeft) { b.disabled = true; b.title = 'Сначала проверьте купюры под UV-лампой'; } b.onclick = () => { S.op = s; if (autoFw()) fwFill(); renderTerminal(); }; ops.appendChild(b); });
+  unlocked(S.day).forEach(s => { const b = document.createElement('button'); b.textContent = SVC_NAME[s]; b.dataset.s = s; if (S.op === s) b.className = 'sel'; if (s === 'exchange' && lampLeft) { b.disabled = true; b.title = 'Сначала проверьте купюры под UV-лампой'; } b.onclick = () => { S.op = s; if (autoFw()) fwFill(); renderTerminal(); }; ops.appendChild(b); });
   if (lampLeft) ops.insertAdjacentHTML('beforeend', `<div class="lampwait">Обмен откроется после UV-лампы: проверено ${lampLeft.done}/${lampLeft.all}</div>`);
   fields.innerHTML = '';
   if (S.op) SERVICE_FIELDS[S.op].forEach(f => {
@@ -713,7 +727,7 @@ function clickValue(f, v) { if (!S.cur || !S.op) { toast('Сначала выб�
 function autofill(d) { if (!S.op) { toast('Сначала выберите операцию.', 'bad'); return; } DOC_FIELDS[d.type].forEach(([k, f]) => { if (f && SERVICE_FIELDS[S.op].includes(f) && d[k] != null) S.inputs[f] = String(d[k]); }); renderTerminal(); }
 
 /* ================= Логика обслуживания ================= */
-function callClient(i) { if (S.phase !== 'shift' || S.cur || S.busy) return; const c = S.queue.splice(i, 1)[0]; if (!c) return; normalizeClient(c); S.cur = c; S.op = null; S.inputs = {}; c.lastLine = c.lines.hello; setMode(null); renderAll(); }
+function callClient(i) { if (S.phase !== 'shift' || S.cur || S.busy) return; const c = S.queue.splice(i, 1)[0]; if (!c) return; normalizeClient(c); S.cur = c; S.op = null; S.inputs = {}; c.lastLine = c.lines.hello; c.t0 = performance.now(); setMode(null); renderAll(); tutStart(c); }
 function callDept() { const c = S.cur; if (!c || !c.needsCall || c.calling || c.called || S.busy || S.mini) return; c.calling = true; renderTerminal(); setTimeout(() => { c.calling = false; c.called = true; if (S.cur === c) renderTerminal(); }, 3000 / S.speed); }
 const matches = (input, expected) => expected != null && norm(input) !== '' && norm(input) === norm(expected);
 function checkTerminal(c) { if (S.op !== c.service) return 'op'; for (const f of SERVICE_FIELDS[c.service]) if (!matches(S.inputs[f], c.expected[f])) return f; return null; }
@@ -761,22 +775,24 @@ function finish(c, r) {
   closeMini();
   const ok = c.out && c.out[OUT_KEY[r.res]]; // исходы персонажа из Редакции заменяют стандартные
   if (ok) { if (numSet(ok.rep)) r.rep = r.rep - OUT_BASE()[r.res] + Number(ok.rep); if (numSet(ok.bali)) r.bali = (r.bali || 0) + Number(ok.bali); }
-  scheduleReturn(c, !!r.done && r.res !== 'error');
+  if (!W1()) scheduleReturn(c, !!r.done && r.res !== 'error');
+  w1Log(c, r.res, r.res === 'shadow' ? { bribe: r.bali || 0 } : {});
   let rep = r.rep; if (evOn('journalist') && !r.noDouble) rep *= 2; if (S.fx.repX2 && rep > 0) rep *= 2;
   chRep(rep);
   if (r.bali) S.bali = Math.max(0, S.bali + r.bali);
-  if (r.done) S.doneToday++;
-  S.results.push({ name: c.name, service: c.choices ? 'unique' : c.service, res: r.res, fraud: c.fraud });
+  if (r.done && !c.lesson) S.doneToday++;
+  if (!c.lesson) S.results.push({ name: c.name, service: c.choices ? 'unique' : c.service, res: r.res, fraud: c.fraud });
   S.lastOp = r.res === 'shadow' ? 'shadow' : 'honest';
   if (c.tag === 'beard') chRep((r.res === 'caught' ? 6 : -8));
   if (c.tag === 'bcap') chRep((r.res === 'ok' ? 6 : r.res === 'refused' ? -4 : 0));
   if (c.tag === 'denim' && S.rumorTrue) chRep(((r.done && r.res !== 'shadow') ? CFG.rep.denimOk : CFG.rep.denimBad));
   S.busy = true; say(r.line); if (r.msg && r.reveal) toast(r.msg, r.cls); setMode(null);
   const st = r.stamp || (['ok', 'error', 'fooled'].includes(r.res) && !c.choices ? 'ok' : null); if (st) showStamp(st); renderTop(); renderTerminal();
-  setTimeout(() => { S.busy = false; S.cur = null; S.op = null; S.inputs = {}; renderAll(); say(''); afterClient(); }, 1700);
+  const cont = () => { S.busy = false; S.cur = null; S.op = null; S.inputs = {}; renderAll(); say(''); afterClient(); };
+  if (c.lesson && TUT) { TUT.endFn = cont; tutPaint(); } else { if (TUT) tutStop(); setTimeout(cont, 1700); }
 }
 function clientLeft(c, wasCur, quiet) {
-  closeMini(); chRep(CFG.rep.left + (c.tag === 'denim' && S.rumorTrue ? CFG.rep.denimBad : 0));
+  closeMini(); chRep(CFG.rep.left + (c.tag === 'denim' && S.rumorTrue ? CFG.rep.denimBad : 0)); w1Log(c, 'left'); if (wasCur && TUT) tutStop();
   S.results.push({ name: c.name, service: c.choices ? 'unique' : c.service, res: 'left', fraud: c.fraud }); if (!quiet) toast('Клиент ушёл, не дождавшись.', 'bad'); scheduleReturn(c, false);
   if (wasCur) { S.cur = null; S.op = null; S.inputs = {}; say(''); setMode(null); }
   renderAll(); afterClient();
@@ -785,16 +801,18 @@ function afterClient() {
   S.served++;
   if (S.event) { S.event.left--; if (S.event.left <= 0) endEvent(); }
   if (!S.event && !S.eventToday && (S.day >= 2 || S.forceCb) && S.served === S.eventAt && (S.queue.length || S.later.length)) { startEvent(); return; }
-  if (!S.queue.length && !S.cur && $('overlay').classList.contains('hidden')) endHalf();
+  if (!S.queue.length && !S.cur && $('overlay').classList.contains('hidden')) endHalf(); else w1AutoLesson();
 }
+function w1AutoLesson() { if (S.phase === 'shift' && !S.cur && S.queue[0] && S.queue[0].lesson) callClient(0); }
 function tick(dt) {
+  tutCheck(); if (TUT || (W1() && S.day < 3)) return; // терпение — с дня 3 (Q185), уроки без терпения
   const k = (S.fx.patMul || 1) * (has('coffee') ? 0.75 : 1) * (S.tired && S.half === 1 ? 1.25 : 1) * (evOn('boss') ? 1.5 : 1) * (S.fx.calm ? 1 / 1.2 : 1);
   const wait = 100 / CFG.waitDrainSec * k, serve = 100 / CFG.serveDrainSec * k;
   for (let i = S.queue.length - 1; i >= 0; i--) { const c = S.queue[i]; c.patience -= wait * dt * (TEMPER[c.temper] || 1); if (c.patience <= 0) { S.queue.splice(i, 1); const sc = c.temper === 'nervous'; if (sc) scandal(c); clientLeft(c, false, sc); return; } }
   if (S.cur && !S.busy) { S.cur.patience -= serve * dt * (TEMPER[S.cur.temper] || 1); if (S.cur.patience <= 0) { const c = S.cur; const sc = c.temper === 'nervous'; if (sc) scandal(c); clientLeft(c, true, sc); return; } }
   updateBars();
 }
-function endHalf() { if (S.phase !== 'shift') return; if (S.half === 0) { S.phase = 'lunch'; showLunch(); } else { S.phase = 'summary'; showSummary(); } }
+function endHalf() { if (S.phase !== 'shift') return; if (S.half === 0) { S.phase = 'lunch'; if (W1()) w1Lunch(); else showLunch(); } else { S.phase = 'summary'; showSummary(); } }
 
 /* ================= Мини-активности ================= */
 let miniKeys = null;
@@ -834,7 +852,7 @@ function runMini(c, done) {
     const names = Object.keys(CARD_COLORS);
     miniShow(`<h2>ВЫПУСК КАРТЫ</h2><div>Какую карту выпустить?</div><div class="mopts cards"></div>`);
     const box = $('miniBox').querySelector('.mopts');
-    const choose = i => { closeMini(); done(names[i] === c.cardColor ? {} : { colorWrong: true }); };
+    const choose = i => { closeMini(); done(names[i] === c.cardColor || c.anyColor ? {} : { colorWrong: true }); };
     shuffle(names.map((n, i) => [n, i])).forEach(([n, i]) => { const b = document.createElement('button'); b.className = 'cardc'; b.setAttribute('aria-label', n); b.dataset.c = n; b.innerHTML = `<span class="bcard" style="background:${CARD_COLORS[n]}"><i class="chip"></i><i class="num"></i><b class="bk"><svg class="hs" viewBox="0 0 16 10" shape-rendering="crispEdges" aria-hidden="true"><g fill="currentColor"><rect x="0" y="3" width="3" height="5" opacity=".6"/><rect x="13" y="2" width="3" height="5" opacity=".6"/><rect x="3" y="4" width="7" height="3"/><rect x="4" y="7" width="5" height="1"/><rect x="6" y="2" width="7" height="3"/><rect x="7" y="1" width="3" height="1"/></g><g fill="#000" opacity=".25"><rect x="5" y="5" width="1" height="2"/><rect x="7" y="5" width="1" height="2"/><rect x="9" y="3" width="1" height="2"/></g></svg>ЧЕСТНОБАНК</b></span>`; if (n === 'чёрный') b.firstChild.classList.add('dark'); b.onclick = () => choose(i); box.appendChild(b); });
     miniKeys = k => { const n = Number(k); if (n >= 1 && n <= 4) choose(n - 1); };
   } else if (c.service === 'transfer') {
@@ -912,7 +930,7 @@ const heroFull = () => S.hero ? `${S.hero.first} ${S.hero.last}` : '';
 function showTitle() {
   S.phase = 'title'; S.cur = null; renderAll();
   const B = BAL_MODES; const sv = store.get(SAVE_KEY);
-  overlay(`<h1>BANK OR BALI?</h1><p class="dim">прототип ${VERSION} · 10 рабочих дней до сокращения</p><p>Серогорск. «ЧестноБанк» — старый народный банк на ребрендинге. Вы — клерк. Объявлено сокращение. Зарплата — ${CFG.salary} в день, на старте у вас ${CFG.startMoney}. После смены — вечер: квартира, кино, кафе или друзья. Работайте честно ради карьеры — или копите на «Сказочный Бали».</p><p class="dim">Полная версия — ${B.full.days} дней, события по календарю, путёвка ${B.full.baliCost}. Тестовая — ${B.test.days} дня, все события сразу, путёвка ${B.test.baliCost}.</p>`,
+  overlay(`<h1>BANK OR BALI?</h1><p class="dim">прототип ${VERSION} · 10 рабочих дней до сокращения</p><p>Серогорск. «ЧестноБанк» — старый народный банк на ребрендинге. Вы — клерк. Объявлено сокращение. Зарплата — ${CFG.salary} в день, на старте у вас ${CFG.startMoney}. После смены — вечер: квартира, кино, кафе или друзья. Работайте честно ради карьеры — или копите на «Сказочный Бали».</p><p class="dim">Полная версия — ${B.full.days} дней, события по календарю, путёвка ${B.full.baliCost}. Тестовая — ${B.test.days} дней: только испытательная неделя.</p>`,
     (sv ? [{ label: `Продолжить · день ${sv.day}, ${MODE_NAME[sv.mode || 'test'].toLowerCase()}`, cls: 'primary', primary: true, fn: loadGame }] : []).concat([{ label: 'Полная версия', cls: sv ? '' : 'primary', primary: !sv, fn: () => { useMode('full'); showCreate(); } }, { label: 'Тестовая версия', fn: () => { useMode('test'); showCreate(); } }]));
 }
 const CC_OPTS = { skin: SKIN, hair: HAIR, style: [0, 1, 2, 3], shirt: SHIRT };
@@ -937,19 +955,19 @@ function newGame() {
   store.set(SAVE_KEY, null);
   Object.assign(S, { day: 1, rep: CFG.startRep, bali: 0, reprInRow: 0, upgrades: [], used: new Set(), shadowYesterday: 0, shadowTotal: 0, auditLost: 0, bossCalled: false, robberyDone: false, praiseHero: false, lastOp: null, heat: 0, heatToday: 0, auditStreak: 0, auditForce: false, auditClean: false });
   S.usedLunch = new Set(); S.usedEvents = new Set(); S.cat = false; S.carry = {};
-  Object.assign(S, { memo: null, memoPrev: null, autofillUntil: 0, cbFrom: 0, cbTo: 0, probation: false, invite: null, bali: CFG.startMoney, flags: {}, life: 0, homeStreak: 0, next: { clients: [], brief: [] }, sched: [], forced: [], usedEve: new Set(), extraHalf: [], auditBoost: 0, returns: [] });
+  Object.assign(S, { memo: null, memoPrev: null, autofillUntil: 0, cbFrom: 0, cbTo: 0, probation: false, invite: null, bali: CFG.startMoney, flags: {}, life: 0, homeStreak: 0, next: { clients: [], brief: [] }, sched: [], forced: [], usedEve: new Set(), extraHalf: [], auditBoost: 0, returns: [], log: [], split: null });
   showComic(0);
 }
 function startDay() {
   Object.assign(S, { doneToday: 0, results: [], shadowToday: 0, heatToday: 0, tired: false, cur: null, event: null, eventToday: null, served: 0 });
-  S.eventAt = S.day >= 2 || S.forceCb ? 1 + rnd(Math.max(1, dayN() - 2)) : -1; $('evBadge').style.display = 'none';
+  S.eventAt = !W1() && (S.day >= 2 || S.forceCb) ? 1 + rnd(Math.max(1, dayN() - 2)) : -1; $('evBadge').style.display = 'none';
   S.lunchToday = null; if (!S.bossAnswer || (S.day - 1) % 5 === 0) S.bossAnswer = pick(['classic', 'motley', 'white']); // пиджак — один на неделю S.missOne = false;
   S.fx = { calm: false, repX2: false, bribeX: 1, noFraud: false, noMath: !!S.carry.noMath, hardMath: !!S.carry.hardMath }; S.carry = {};
   S.rumorTrue = false; S.rumorToday = null; S.favorGrey = Math.random() < 0.5; S.auditLost = 0; S.salaryMul = 0; S.salaryCut = false; S.extraHalf = [];
   if (S.swapBtns) { setActOrder(ACT_ORDER); S.swapBtns = false; } S.invite = null; S.forceCb = !!(S.cbFrom && S.day >= S.cbFrom && S.day <= S.cbTo);
   S.memoPrev = S.memo || null; S.memo = makeMemo(!S.memo);
   const special = applyMorning(); const boost = S.auditBoost > 0 ? 0.25 : 0; if (S.auditBoost > 0) S.auditBoost--;
-  if (morningAudit(boost)) return;
+  if (!W1() && morningAudit(boost)) return;
   buildDay(special); S.phase = 'brief'; renderAll(); saveGame(); showBrief();
 }
 /* ---------- Засветка (GDD 0.26–0.29, Q114–Q123) ---------- */
@@ -980,6 +998,7 @@ const BRIEF = [n => `Доброе утро, ${n}! Давайте засинка�
   n => S.day >= CFG.days ? `${n}, финальный спринт. Держим темп, коллеги.` : S.day === 6 ? `${n}, новая неделя — новые KPI. Сокращение никто не отменял.` : `${n}, держим темп. Председатель смотрит на наши цифры.`];
 const HINTS = { motley: 'На этой неделе я веду встречу с итальянскими партнёрами — они обожают всё яркое.', classic: 'На этой неделе я веду переговоры с консервативными банкирами из Цюриха.', white: 'На этой неделе я веду свадьбу. Жених в чёрном, мне надо выделяться — но благородно.' };
 function showBrief() {
+  if (W1()) return w1Brief();
   let txt = BRIEF[Math.min(S.day - 1, 3)](esc(S.hero.first));
   if (S.praiseHero) { txt += '<br><br><span class="good">Отдельное спасибо за вчерашнего грабителя. Охрана до сих пор рассказывает!</span>'; S.praiseHero = false; }
   if (S.auditLost) txt += `<br><br><span class="bad">${S.auditStreak > 1 ? 'Опять проверка! Второй день подряд' : 'Вчера к нам приходила проверка'}. Нашли «лишние» операции. Ваши сбережения похудели на ${S.auditLost}. ${S.auditStreak > 1 ? 'Ещё раз — и я за вас не впишусь.' : 'Я этого не забуду.'}</span>`;
@@ -994,6 +1013,7 @@ function showBrief() {
 }
 const RES = { ok: 'выполнено', caught: 'хулиган остановлен', fooled: 'проведён хулиган', refused: 'отказ хорошему', error: 'ошибка', shadow: 'теневое', left: 'ушёл', wrong: 'отказ не по той причине — хулиган ушёл', offended: 'обиделся на сумму и ушёл', angry: 'возмущён взяткой', sting: 'подставной ЦБ' };
 function showSummary() {
+  if (W1()) return w1Summary();
   const N = dayN(), NORM = normFor(N); const ok = S.doneToday >= NORM; let up = null; let mercy = false;
   if (ok) { S.reprInRow = 0; chRep(CFG.rep.norm); up = CFG.upgrades.find(u => !S.upgrades.includes(u)); if (up) S.upgrades.push(up); }
   else if (S.eventToday && S.doneToday === NORM - 1) mercy = true;
@@ -1020,7 +1040,7 @@ const RATE0 = { USD: 90, EUR: 98, GBP: 114 };
 function makeMemo(first) {
   const stop = shuffle(stopPool()).slice(0, first ? 2 : 1 + rnd(3));
   const limit = first ? CFG.transferLimit : pick([5000, 8000, 10000, 15000]);
-  const color = !first && Math.random() < 0.4 ? pick(Object.keys(CARD_COLORS)) : null;
+  const color = !first && S.day > W1_DAYS && Math.random() < 0.4 ? pick(Object.keys(CARD_COLORS)) : null;
   const rates = {}; for (const k in RATE0) rates[k] = RATE0[k] + rnd(9) - 4;
   return { stop, limit, color, rates };
 }
@@ -1066,7 +1086,7 @@ function addBills(c) {
 }
 function normalizeClient(c) {
   if (c.norm || c.choices) return; c.norm = true; const M = S.memo; if (!M) return;
-  const form = c.docs.find(d => d.type === 'form'); const gen = String(c.id).startsWith('gen') && c.honest;
+  const form = c.docs.find(d => d.type === 'form'); const gen = String(c.id).startsWith('gen') && c.honest && !W1(); // в неделю 1 подвохи задаёт w1GenList
   if (c.service === 'transfer' && form) {
     if (gen) { const r = Math.random(); if (r < 0.10) { c.honest = false; c.fraud = 'stoplist'; } else if (r < 0.20) { c.honest = false; c.fraud = 'limit'; } else if (r < 0.35) { const ok = stopPool().filter(x => !M.stop.includes(x)); if (ok.length) setCountry(c, form, pick(ok)); } }
     if (c.fraud === 'stoplist') setCountry(c, form, pick(M.stop)); else if (M.stop.includes(form.country)) setCountry(c, form, pick(Object.keys(COUNTRIES)));
@@ -1078,18 +1098,18 @@ function normalizeClient(c) {
     else if (c.honest && M.color && c.cardColor === M.color) setColor(c, form, pick(Object.keys(CARD_COLORS).filter(x => x !== M.color)));
   }
   if (c.service === 'exchange') { const cash = c.docs.find(d => d.type === 'cash'); if (cash) { const rt = M.rates[cash.currency] || 90;
-    if (gen && Math.random() < 0.12) { cash.rate = String(rt + pick([-3, -2, 2, 3])); c.honest = false; c.fraud = 'rate'; } else cash.rate = String(rt); } }
+    cash.rate = String(rt); } } // курс — только для выдачи (Q197)
   if (c.service === 'exchange' && gen && c.honest && Math.random() < 0.12) { c.honest = false; c.fraud = 'fake'; }
   if (!c.honest && !c.fraud) c.fraud = 'other';
   addBills(c);
   if (c.honest && c.corrupt == null) c.corrupt = Math.random() < 0.3;
 }
 const TEMPER = { calm: 0.6, normal: 1, nervous: 1.6 };
-function setTemper(c) { if (c.temper) return; const r = Math.random(); c.temper = c.shortPatience ? 'nervous' : r < 0.3 ? 'calm' : r < 0.8 ? 'normal' : 'nervous'; }
+function setTemper(c) { if (c.temper) return; if (W1()) { c.temper = 'normal'; return; } const r = Math.random(); c.temper = c.shortPatience ? 'nervous' : r < 0.3 ? 'calm' : r < 0.8 ? 'normal' : 'nervous'; }
 
 /* ---------- «Сверка» и отказ с причиной ---------- */
-const KEY_REASON = { photo: 'photo', sig: 'signature', expires: 'expired', until: 'poa', name: 'mismatch', number: 'mismatch', owner: 'mismatch', to: 'mismatch', from: 'mismatch', country: 'stoplist', color: 'color', serial: 'fake', imprint: 'fake', rate: 'rate' };
-const REASON_LIST = [['stoplist', 'Стоп-лист'], ['limit', 'Лимит перевода'], ['color', 'Цвет карты'], ['rate', 'Курс обмена'], ['blocked', 'Блокировка счёта'], ['other', 'Подозрение (ориентировка)']];
+const KEY_REASON = { photo: 'photo', sig: 'signature', expires: 'expired', until: 'poa', name: 'mismatch', number: 'mismatch', owner: 'mismatch', to: 'mismatch', from: 'mismatch', country: 'stoplist', color: 'color', serial: 'fake', imprint: 'fake' }; // курс не причина отказа (Q197)
+const REASON_LIST = [['stoplist', 'Стоп-лист'], ['limit', 'Лимит перевода'], ['color', 'Цвет карты'], ['blocked', 'Блокировка счёта'], ['other', 'Подозрение (ориентировка)']];
 const REASON_NAME = { photo: 'чужое фото', signature: 'подпись', expired: 'просрочен', poa: 'доверенность просрочена', mismatch: 'данные не совпадают', stoplist: 'стоп-лист', limit: 'лимит', color: 'цвет карты', rate: 'курс', fake: 'фальшивые купюры', blocked: 'блокировка', other: 'подозрение' };
 function keyReason(d, key) { if (key === 'amount') return d.type === 'form' && d.service === 'transfer' ? 'limit' : null; return KEY_REASON[key] || null; }
 const NAME_KEYS = ['name', 'owner', 'to'];
@@ -1137,7 +1157,7 @@ const SEAM = { mismatch: ['«Фамилия? Как в паспорте… да.
   expired: ['«Паспорт новый как раз делаю, этот ещё походит»', '«Срок? Да кто на него смотрит»'], signature: ['«Расписаться? Рука сегодня не та, потянул»', '«Подпись у меня каждый раз разная, я творческий»'],
   stoplist: ['«Перевод родственникам. На острова. Ну, туда»', '«Страна нормальная, просто маленькая. Очень»'], limit: ['«А сумму можно не записывать? Ну, на всякий случай»', '«Декларация? Давайте без бюрократии»'],
   blocked: ['«Счёт рабочий, честное слово. Вчера ещё работал»'], other: ['«Я честный человек. Вы не смотрите так»', '«Всё в порядке, правда. Очень в порядке»'],
-  color: ['«Карту хочу именно такого цвета. Это принципиально»', '«Цвет важен. Не спрашивайте почему»'], rate: ['«Курс как вчера, ну вы же помните»', '«По старому курсу, по-дружески?»'],
+  color: ['«Карту хочу именно такого цвета. Это принципиально»', '«Цвет важен. Не спрашивайте почему»'],
   fake: ['«Купюры свежие, прямо из… банка. Другого»'], poa: ['«Доверенность ещё действует. Морально»'] };
 const SMOOTH = ['«Всё в документах, проверяйте»', '«Обычная операция, ничего особенного»', '«Я спешу, но всё по правилам»', '«Документы свежие, всё на месте»'];
 const NERV_HONEST = ['«Простите, я в банках всегда нервничаю»', '«Я… да, всё моё. Извините, волнуюсь»'];
@@ -1151,17 +1171,17 @@ function ask() {
     line = seam ? (c.honest ? pick(NERV_HONEST) : authored(c) ? c.lines.ask : pick(SEAM[c.fraud] || SEAM.other)) : (c.honest ? (authored(c) ? c.lines.ask : pick(SMOOTH)) : pick(SMOOTH));
     c.patience -= 5 * mul; }
   else { let t = !c.honest ? 'yes' : c.corrupt ? 'soft' : 'strict'; if (lie) t = t === 'strict' ? 'soft' : 'strict';
-    line = t === 'yes' && c.lines.shadow ? c.lines.shadow : pick(Q2[t]); c.patience -= 10 * mul; line = 'Раздражённо: ' + line;
-    if (t === 'strict' && c.honest && !c.corrupt) { chRep(-3); if (Math.random() < CFG.complaintAsk) { S.auditForce = true; line += ' «Я этого так не оставлю!»'; } } }
+    line = c.lines.q2 && !lie ? c.lines.q2 : t === 'yes' && c.lines.shadow ? c.lines.shadow : pick(Q2[t]); c.patience -= 10 * mul; if (!c.lesson) line = 'Раздражённо: ' + line;
+    if (t === 'strict' && c.honest && !c.corrupt && !W1()) { chRep(-3); if (Math.random() < CFG.complaintAsk) { S.auditForce = true; line += ' «Я этого так не оставлю!»'; } } }
   c.asked++; c.lastLine = line; say(line); renderTerminal();
 }
 
 /* ---------- «Теневой» для всех, три уровня ---------- */
 const LEVELS = [['Скромно', 0.6], ['Как у всех', 1], ['По-крупному', 1.6]];
 function shadowBase(c) { if (c.base == null) c.base = !c.honest ? (c.offer || (S.day <= 5 ? 300 + rnd(301) : 500 + rnd(501))) : 100 + rnd(201); return c.base; }
-const levelSum = (c, i) => Math.round(shadowBase(c) * LEVELS[i][1] * S.fx.bribeX / 10) * 10;
+const levelSum = (c, i) => W1() ? W1_BRIBE[c.honest ? 'honest' : 'fraud'][i] : Math.round(shadowBase(c) * LEVELS[i][1] * S.fx.bribeX / 10) * 10;
 function doShadow(c, offer) {
-  S.shadowToday++; S.shadowTotal++; S.heatToday += CFG.heat.add[c.dealLevel != null ? c.dealLevel : 1];
+  S.shadowToday++; S.shadowTotal++; if (!W1()) S.heatToday += CFG.heat.add[c.dealLevel != null ? c.dealLevel : 1];
   if (evOn('cb')) return finish(c, { done: true, rep: CFG.rep.shadow + CFG.rep.audit, bali: 0, res: 'shadow', line: c.lines.ok, msg: 'Ревизор ЦБ всё видел. «Благодарность» конфискована.', cls: 'bad', noDouble: true, reveal: true, stamp: 'ok' });
   if (evOn('journalist')) {
     if (Math.random() < 0.5) { infoModal('Журналист отвлёкся', 'Журналист увлечённо снимал красотку в очереди и ничего не заметил. Повезло. Но кто знает — не заметят ли вашу взятку в следующий раз?'); return finish(c, { done: true, rep: CFG.rep.shadow, bali: offer, res: 'shadow', line: c.lines.ok, msg: `«Благодарность» +${offer}.`, noDouble: true, reveal: true, stamp: 'ok' }); }
@@ -1174,12 +1194,12 @@ const DEAL_SOFT = ['«Ну, за благодарность — так за бл
 const DEAL_FRAUD = ['«Вот это разговор. Проводите — и деньги ваши»', '«Договорились. Сначала операция, потом благодарность»', '«Я знал, что мы поймём друг друга»'];
 function shadowWith(i) {
   const c = S.cur; if (!c) return; setMode(null); const sum = c.fakeOffer ? 0 : levelSum(c, i);
-  if (!c.honest && i === 2 && Math.random() < 0.15) { const lost = Math.round(S.bali * 0.3); S.bali -= lost;
+  if (!c.honest && i === 2 && !W1() && Math.random() < 0.15) { const lost = Math.round(S.bali * 0.3); S.bali -= lost;
     return finish(c, { done: false, rep: -10, res: 'sting', line: '«Центральный банк. Откройте, пожалуйста, ящик стола»', msg: `Подставной ЦБ! −${lost}.`, cls: 'bad', reveal: true }); }
-  const accept = !c.honest ? [1, 0.85, 0.6][i] : c.corrupt ? [0.9, 0.6, 0.3][i] : 0;
+  const accept = c.alwaysAccept ? 1 : !c.honest ? [1, 0.85, 0.6][i] : c.corrupt ? [0.9, 0.6, 0.3][i] : 0;
   if (Math.random() < accept) { c.deal = sum; c.dealLevel = i; c.lastLine = pick(c.honest ? DEAL_SOFT : DEAL_FRAUD); say(c.lastLine); toast(c.fakeOffer ? 'Договорились. Проведите операцию.' : `Договорились: ${sum} отложено. Проведите операцию.`, ''); setMode(null); return; }
   if (!c.honest) return finish(c, { done: false, rep: CFG.rep.left, res: 'offended', line: '«Сколько?! Да за такие деньги я лучше в другой банк»' });
-  const complaint = Math.random() < 0.2; if (complaint) S.auditForce = true;
+  const complaint = !W1() && Math.random() < 0.2; if (complaint) S.auditForce = true;
   finish(c, { done: false, rep: -8, res: 'angry', line: complaint ? '«Да я на вас жалобу напишу в вышестоящие органы!»' : '«Как вы смеете! Я честный человек!»' });
 }
 function scandal(c) { chRep(-3); S.queue.forEach(q => { q.patience -= 10; }); toast(`${c.name} устраивает скандал на всё отделение!`, 'bad'); }
@@ -1197,7 +1217,7 @@ function loadGame() {
   const o = store.get(SAVE_KEY); if (!o) return showTitle();
   useMode(o.mode || 'test');
   for (const [k, v] of Object.entries(o)) { if (k === '__v') continue; S[k] = v && v.__set ? new Set(v.__set) : v; }
-  Object.assign(S, { cur: null, busy: false, mini: false, event: null, op: null, inputs: {}, speed: 1 }); setActOrder(ACT_ORDER); S.swapBtns = false;
+  Object.assign(S, { cur: null, busy: false, mini: false, event: null, op: null, inputs: {}, speed: 1 }); if (TUT) tutStop(); setActOrder(ACT_ORDER); S.swapBtns = false;
   S.phase = 'brief'; renderAll(); showBrief();
 }
 function menuShow(html) { $('menuBox').innerHTML = html; $('menu').classList.remove('hidden'); }
@@ -1207,7 +1227,7 @@ function openMenu() {
   $('mCont').onclick = closeMenu;
   $('mRestart').onclick = () => {
     menuShow(`<h2>НАЧАТЬ ЗАНОВО?</h2><p>Текущее прохождение будет потеряно.</p><button id="mYes" class="danger">Да, начать заново</button><button id="mNo">Отмена</button>`);
-    $('mYes').onclick = () => { store.set(SAVE_KEY, null); closeMenu(); closeMini(); hideOverlay(); S.cur = null; S.queue = []; showTitle(); };
+    $('mYes').onclick = () => { store.set(SAVE_KEY, null); if (TUT) tutStop(); closeMenu(); closeMini(); hideOverlay(); S.cur = null; S.queue = []; showTitle(); };
     $('mNo').onclick = openMenu;
   };
 }
@@ -2269,8 +2289,224 @@ function drawItem(t) {
 }
 function clickItem() { if (!S.flags.deskItem) return; if (S.flags.deskItem === 'cactus') itemFx = performance.now() + 2500; else itemFx = (itemFx + 1 + rnd(5)) % 1000; }
 
+/* ================= Учебная неделя (GDD 0.39, Q181–Q198) ================= */
+// Неделя 1 — испытательная: уроки Палыча и Илюхи, одна новинка в день, без репутации, зарплаты, засветки и событий.
+const W1_DAYS = 5;
+const W1 = () => S.day <= W1_DAYS;
+const W1_SVC = { 1: ['card'], 2: ['card', 'exchange'], 3: ['card', 'exchange'], 4: ['card', 'transfer', 'exchange'], 5: ['card', 'transfer', 'exchange', 'close'] };
+const W1_BRIBE = { honest: [10, 20, 30], fraud: [20, 35, 50] }; // Q194: потолок 50
+const W1_TRICKS = { 3: { card: ['signature', 'photo'], exchange: ['fake'] },
+  4: { card: ['signature', 'photo', 'expired'], exchange: ['fake'], transfer: ['signature', 'photo', 'expired', 'stoplist', 'limit'] },
+  5: { card: ['signature', 'photo', 'expired'], exchange: ['fake'], transfer: ['signature', 'photo', 'expired', 'stoplist', 'limit'], close: ['photo', 'expired'] } };
+let ILYA_LOOK = { skin: '#f2c9a0', hair: '#c2a14d', style: 0, shirt: '#38b764', badge: true, bg: '#333c57' };
+const HG = t => genderize(t, S.hero && S.hero.gender === 'f' ? 'f' : 'm');
+
+/* ---------- Клиенты недели ---------- */
+function w1Trick(c, t) {
+  const p = c.docs.find(d => d.type === 'passport'), f = c.docs.find(d => d.type === 'form');
+  c.honest = false; c.fraud = t; c.offer = 0;
+  if (t === 'signature' && f) { const sg = 1 + rnd(1e9); p.sig = sg; f.sig = sg + 7 + rnd(1e6); }
+  if (t === 'photo') p.look = mutateLook(c.look);
+  if (t === 'expired') p.expires = fmtDate(addDays(today(), -(30 + rnd(300))));
+  return c; // fake, stoplist, limit — доводит normalizeClient по c.fraud
+}
+function w1Sig(c) { const p = c.docs.find(d => d.type === 'passport'), f = c.docs.find(d => d.type === 'form'); if (p && f && !p.sig) { const sg = 1 + rnd(1e9); p.sig = sg; f.sig = sg; } }
+function w1c(o) { // заданный клиент недели
+  const c = genericClient(o.svc, true); c.id = 'w1_' + rnd(1e9); const pname = o.pass || o.name;
+  c.name = o.name; c.gender = o.g || guessGender(pname); if (o.look) c.look = o.look;
+  const p = c.docs.find(d => d.type === 'passport'); p.name = pname; p.look = c.look; p.sex = c.gender === 'f' ? 'Ж' : 'М';
+  const f = c.docs.find(d => d.type === 'form'); if (f) f.name = pname; if (c.expected.name) c.expected.name = pname;
+  const st = c.docs.find(d => d.type === 'statement'); if (st) { st.owner = pname; c.expected.name = pname; }
+  if (o.svc === 'exchange') { const cash = c.docs.find(d => d.type === 'cash'); if (o.cur) cash.currency = o.cur; if (o.amount) cash.amount = String(o.amount); c.expected = { amount: cash.amount, currency: cash.currency }; }
+  if (o.svc === 'card' && o.color) c.cardColor = o.color;
+  w1Sig(c);
+  c.lines.hello = o.hello + (o.svc === 'card' && !o.lesson ? ' ' + colorLine(c.cardColor) : '');
+  c.lines.ask = o.ask || pick(SMOOTH); if (o.q2) c.lines.q2 = o.q2;
+  if (o.trick) w1Trick(c, o.trick);
+  if (o.corrupt != null) c.corrupt = o.corrupt;
+  if (o.lesson) { c.lesson = o.lesson; c.anyColor = true; }
+  if (o.hints) c.hints = o.hints;
+  Object.keys(c.lines).forEach(k => c.lines[k] = genderize(c.lines[k], c.gender));
+  return c;
+}
+function w1Gen(svc, trick) { let c = genericClient(svc, true); for (let k = 0; k < 20 && (S.namesToday || []).includes(c.name); k++) c = genericClient(svc, true); (S.namesToday = S.namesToday || []).push(c.name); w1Sig(c); if (trick) w1Trick(c, trick); return c; }
+function w1GenList(n, nTricks, svcs) { // генератор: только пройденные подвохи (Q195)
+  const pool = W1_TRICKS[S.day] || {}; const list = [];
+  const order = shuffle(Array.from({ length: n }, (_, i) => i < nTricks));
+  for (let i = 0; i < n; i++) { const svc = svcs[i % svcs.length]; const tr = order[i] && pool[svc] ? pick(pool[svc]) : null; list.push(w1Gen(svc, tr)); }
+  return shuffle(list);
+}
+const W1_PALYCH = o => w1c(Object.assign({ svc: 'card', name: 'Аркадий Палыч', g: 'm', look: BOSS_LOOK, color: 'чёрный' }, o));
+function w1Day() {
+  const d = S.day; let am = [], pm = []; S.namesToday = [];
+  if (d === 1) {
+    am = [W1_PALYCH({ lesson: 'card', hello: 'Итак, как открывать карты. Я — клиент. Вот мои бумаги.' }),
+      W1_PALYCH({ lesson: 'refuse', hello: 'А теперь ещё раз. Открой мне карту.', trick: 'signature' }),
+      w1c({ svc: 'card', name: 'Тимофей Сонин', hello: '«Мне карту. Стипендию на неё будут переводить. В теории»' }),
+      w1c({ svc: 'card', name: 'Валентина Петровна', pass: 'Валентина Петровна Жукова', g: 'f', look: GRANNY, hello: '«Внучок сказал, без карты теперь никуда. Даже в поликлинику»' }),
+      w1c({ svc: 'card', name: 'Аслан', pass: 'Аслан Курбанов', g: 'm', look: COURIER, hello: '«Карту, пожалуйста. У меня там заказ остывает»' })];
+    pm = [w1c({ svc: 'card', name: 'Олег Росписев', g: 'm', trick: 'signature', hello: '«Карту открыть. Расписался уже, всё как надо»' }),
+      w1c({ svc: 'card', name: 'Лера', pass: 'Валерия Фрилансова', g: 'f', hello: '«Заказчик платит только на карту. Говорит, так солиднее»' }),
+      w1c({ svc: 'card', name: 'Борис Ильич', pass: 'Борис Ильич Тёмкин', g: 'm', hello: '«Пенсию на карту. Сын настоял. Я против, но открывайте»' })];
+  } else if (d === 2) {
+    am = [w1c({ svc: 'exchange', lesson: 'uv', name: 'Аркадий Палыч', g: 'm', look: BOSS_LOOK, cur: 'USD', amount: 200, hello: 'Хочу поменять доллары. Вот пачка.' }),
+      w1c({ svc: 'exchange', name: 'Миша', pass: 'Михаил Туристов', g: 'm', cur: 'USD', amount: 300, hello: '«Доллары на местные. Еду домой, а доллары остались»' }),
+      w1c({ svc: 'exchange', name: 'Дама с собачкой', pass: 'Анна Пуськова', g: 'f', cur: 'EUR', amount: 150, hello: `«Евро, пожалуйста. Пуся, не лай ${G('на молодого человека', 'на девушку')}»` }),
+      w1c({ svc: 'exchange', name: 'Виктор Купюрин', g: 'm', cur: 'USD', amount: 400, trick: 'fake', hello: '«Свеженькие, хрустящие. Прямо из… банка. Другого»' })];
+    pm = [w1c({ svc: 'exchange', name: 'Гарик Сдачин', g: 'm', cur: 'GBP', amount: 250, trick: 'fake', hello: '«Фунты. Английские. Ну, почти»' }),
+      w1c({ svc: 'card', name: 'Нина', pass: 'Нина Учителева', g: 'f', hello: '«Зарплату теперь только на карту. Прогресс»' }),
+      w1c({ svc: 'exchange', name: 'Семья Дачниковых', pass: 'Пётр Дачников', g: 'm', cur: 'USD', amount: 350, hello: '«Копили на отпуск. Меняем, пока не передумали»' })];
+  } else if (d === 3) {
+    am = [w1c({ svc: 'card', lesson: 'ilya', name: 'Илюха', pass: 'Илья Соседов', g: 'm', look: ILYA_LOOK, trick: 'photo', hello: 'Пс, сосед. Я Илюха из соседнего окна. Так ты из того самого отдела? Ну-ну. Палыч тебя карты учил открывать, а я научу жить.',
+        ask: 'Карточку. Фото в паспорте? Это я причёску поменял и загорел немного.', q2: 'Я понимаю намёки. Сколько?' }),
+      w1c({ svc: 'card', name: 'Эдуард Пыжиков', g: 'm', trick: 'photo', hello: '«Здравствуйте. Мне карточку, побыстрее»', ask: '«На фото я… в молодости. В чужой»', q2: '«Я понимаю намёки. Сколько?»' }),
+      w1c({ svc: 'exchange', name: 'Марина Торопова', g: 'f', cur: 'EUR', amount: 300, corrupt: true, hello: '«Поменяйте евро, пожалуйста. Только быстро!»', q2: '«Я на самолёт опаздываю… если можно быстрее — договоримся»' }),
+      w1c({ svc: 'card', name: 'Ангелина Строгова', g: 'f', corrupt: false, hello: '«Добрый день. Карту, пожалуйста. По всем правилам»', q2: '«Это вы мне что, намекаете?!»' })];
+    pm = w1GenList(3, 1, ['card', 'exchange', 'card']);
+  } else if (d === 4) {
+    am = [w1c({ svc: 'transfer', name: 'Ольга Путешественникова', g: 'f', hello: '«Перевод дочке, она учится за границей»', hints: ['Сверьте страну получателя со стоп-листом в памятке.', 'Сумма не больше лимита — иначе отказ.', 'Отметьте флаг страны получателя.'] }),
+      ...w1GenList(2, 1, ['transfer', 'card'])];
+    pm = w1GenList(3, 1, ['transfer', 'exchange', 'card']);
+  } else {
+    am = [w1c({ svc: 'close', name: 'Геннадий Уходящий', g: 'm', hello: '«Хочу закрыть счёт. Переезжаю, не обижайтесь»', hints: ['Сверьте имя владельца счёта с паспортом.', 'Найдите пары документов в архиве — так счёт закрывается.'] }),
+      ...w1GenList(2, 1, ['close', 'transfer'])];
+    pm = w1GenList(3, 1, ['close', 'exchange', 'card']);
+  }
+  S.later = am.concat(pm); S.split = am.length; S.queue = [];
+  if (d === 4) { const f = am[0].docs.find(x => x.type === 'form'); const ok = Object.keys(COUNTRIES); setCountry(am[0], f, pick(ok)); }
+}
+
+/* ---------- Уроки: пошаговое обучение ---------- */
+let TUT = null;
+const tutStep = () => TUT && TUT.steps[TUT.i];
+const lessonPass = c => c.docs.find(d => d.type === 'passport'); const lessonForm = c => c.docs.find(d => d.type === 'form');
+const LESSONS = {
+  card: c => [
+    { next: 1, hl: ['.doc'] },
+    { line: 'Это паспорт. Имя, номер, срок, фото, подпись. Всё, что про человека знает государство.', next: 1, hl: ['.doc.passport'] },
+    { line: 'Это заявление. Тут клиент пишет, чего хочет. Я хочу карту. Золотую. Но пойдёт и чёрная.', next: 1, hl: ['.doc.form'] },
+    { line: 'Теперь терминал. Жми «Открыть карту».', allow: ['#ops button'], hl: ['#ops button[data-s="card"]'], until: () => S.op === 'card' },
+    { line: 'Нажми имя и номер в паспорте. Они сразу перенесутся в компьютер.', allow: ['.doc.passport .val.f'], hl: ['.doc.passport .val.f'], until: () => S.inputs.name && S.inputs.passport },
+    { line: 'Всё сходится? Жми «Выполнить».', allow: ['#bDo', '#mini'], hl: ['#bDo'] }],
+  refuse: c => [
+    { next: 1 },
+    { line: 'Не спеши. Сравни подпись в паспорте и в заявлении.', next: 1, hl: ['.doc [data-key="sig"]'] },
+    { line: 'Не похожи? Значит, это не я расписывался. Жми «Отказать».', allow: ['#bRefuse'], hl: ['#bRefuse'], until: () => S.refuseMode },
+    { line: 'Это лупа. Кликни подпись в паспорте… …теперь в заявлении.', allow: ['.doc [data-key="sig"]'], hl: ['.doc [data-key="sig"]'],
+      until: () => { const p = lessonPass(c), f = lessonForm(c); return p.marks && f.marks && p.marks.sig === 'bad' && f.marks.sig === 'bad'; } },
+    { line: 'Красная — значит, вот она, причина. Подтверждай.', allow: ['#bRefOk'], hl: ['#bRefOk'] }],
+  uv: c => [
+    { next: 1, hl: ['.doc.bill'] },
+    { line: 'Каждую купюру — под лампу. Перетаскивай.', allow: ['.doc.bill'], hl: ['#lampZone', '.doc.bill'], until: () => c.docs.some(d => d.type === 'bill' && d.revealed) },
+    { line: 'Зелёный оттиск — чистая. Следующую.', allow: ['.doc.bill'], hl: ['#lampZone'], until: () => !billsLeft(c) },
+    { line: 'Если оттиск красный — купюра меченая. Тогда «Отказать» и лупой — по оттиску. У меня, понятно, всё чистое.', next: 1 },
+    { line: 'Теперь операция. Сумму и валюту — с бланка «Купюры».', allow: ['#ops button', '.doc.cash .val.f'], hl: ['#ops button[data-s="exchange"]', '.doc.cash .val.f'], until: () => S.op === 'exchange' && S.inputs.amount && S.inputs.currency },
+    { line: 'Отсчитай из кассы в лоток по курсу. Жми «Выполнить» — откроется касса.', allow: ['#bDo', '#mini'], hl: ['#bDo'] }],
+  ilya: c => [
+    { next: 1 },
+    { line: 'Не все клиенты такие чистые, какими кажутся. За их услугу можно просить «на лапу». Давай, я клиент. Жми «Спросить».', allow: ['#bAsk'], hl: ['#bAsk'], until: () => c.asked >= 1 },
+    { next: 1, keep: 1 },
+    { line: HG('Слышал(а)? Клиент сам проговорится, если что-то нечисто. Глянь на фото — это я? Вот и я думаю.'), next: 1, hl: ['.doc.passport canvas.ph'] },
+    { line: 'Дальше. «Ещё спросить».', allow: ['#bAsk'], hl: ['#bAsk'], until: () => c.asked >= 2 },
+    { next: 1, keep: 1 },
+    { line: 'Хулиган намёк понимает. Жми «Теневой» и называй сумму. С такими опасно — можно навлечь на себя проверку. Зато денег много.', allow: ['#bShadow'], hl: ['#bShadow'], until: () => S.shadowMode },
+    { keep: 1, allow: ['#ops button'], hl: ['#ops button'], until: () => c.deal != null },
+    { line: 'Договорились. Теперь проводи как обычно: «Открыть карту», «Выполнить». Деньги — после штампа.', allow: ['#ops button', '.doc.passport .val.f', '#bDo', '#mini'], hl: ['#ops button[data-s="card"]', '.doc.passport .val.f', '#bDo'] }] };
+const LESSON_END = { card: 'Штамп — и человек счастлив. И банк карту продал — красота!',
+  refuse: () => `Вот так. Фото с лицом и срок паспорта проверяются так же — лупой. Если вдруг ${G('ошибся', 'ошиблась')} — узнаешь вечером в итоге. Всё, работай.`,
+  uv: 'Медленно. Но ничего, обучишься.',
+  ilya: 'А с честными тоже можно. Спроси «ускорим?» — кто торопится, сам предложит. Но некоторые обижаются — угадывать твоя работа. Ну, бывай.' };
+function tutStart(c) {
+  if (c.lesson) { const end = LESSON_END[c.lesson]; c.lines.ok = c.lines.no = typeof end === 'function' ? end() : end; c.alwaysAccept = true; TUT = { c, steps: LESSONS[c.lesson](c), i: -1 }; }
+  else if (c.hints) TUT = { c, free: true, steps: c.hints.map(h => ({ hint: h, next: 1 })), i: -1 };
+  else return;
+  $('game').classList.toggle('tut', !TUT.free); tutGo(0);
+}
+function tutGo(i) {
+  if (!TUT) return; TUT.i = i; const st = tutStep();
+  if (!st) { if (TUT.free) tutStop(); return tutPaint(); }
+  if (st.line) { TUT.c.lastLine = st.line; say(st.line); }
+  tutPaint();
+}
+function tutStop() { TUT = null; $('game').classList.remove('tut'); tutPaint(); }
+function tutPaint() {
+  const st = tutStep(); const want = new Set(); if (st && st.hl) st.hl.forEach(s => document.querySelectorAll(s).forEach(e => want.add(e)));
+  document.querySelectorAll('.tut-hl').forEach(e => { if (!want.has(e)) e.classList.remove('tut-hl'); }); want.forEach(e => e.classList.add('tut-hl'));
+  const nb = $('tutNext'); nb.style.display = (st && st.next) || (TUT && TUT.endFn) ? 'block' : 'none';
+  const hb = $('tutHint'); if (st && st.hint) { hb.style.display = 'block'; hb.innerHTML = `<b>Подсказка ${TUT.i + 1}/${TUT.steps.length}</b> ${esc(st.hint)}`; } else hb.style.display = 'none';
+}
+function tutCheck() { const st = tutStep(); if (st && st.until && !S.busy && st.until()) tutGo(TUT.i + 1); }
+$('tutNext').onclick = () => { if (!TUT) return; if (TUT.endFn) { const fn = TUT.endFn; tutStop(); fn(); return; } const st = tutStep(); if (st && st.next) tutGo(TUT.i + 1); };
+['pointerdown', 'click'].forEach(type => $('game').addEventListener(type, e => {
+  if (!TUT || TUT.free) return; const st = tutStep();
+  if (e.target.closest('#bMenu, #bSpeed, #menu, #overlay, #tutNext, #bubble, #toast')) return;
+  if (!TUT.endFn && st && st.allow && st.allow.some(s => e.target.closest(s))) return;
+  e.stopPropagation(); e.preventDefault();
+  if (type === 'pointerdown') { const b = $('bubble'); b.classList.remove('nudge'); void b.offsetWidth; b.classList.add('nudge'); }
+}, true));
+
+/* ---------- Брифинги, обед, вечер, пятница ---------- */
+const W1_BRIEF = {
+  1: ['А, это тебя к нам перевели. Удивительно, обычно из твоего отдела либо в тюрьму, либо... Ну ладно, приступим.', 'Правила простые — неделю работаешь без зарплаты: бухгалтерия перевод ещё не оформила. Не нравится — дверь там же, где вход.', 'Сегодня у тебя две задачи — научиться открывать карты и продержаться до конца дня.'],
+  2: ['Сегодня научу тебя менять валюту — старая добрая профессия.', 'В этом деле без ультрафиолетовой лампы никуда.', 'Там, откуда тебя перевели, лампы, небось, не выдают.'],
+  3: ['Новинок сегодня нет. Зато очередь у нас живая: видишь шкалу над головой — это терпение. Кончится — человек уйдёт, и это на тебе.'],
+  4: ['С сегодняшнего дня — переводы за рубеж. В памятке стоп-лист стран и лимит. Страна в списке или сумма выше лимита — отказ. И паспорт на срок смотри: просрочка — тоже отказ.'],
+  5: ['Пятница. Сегодня на повестке закрытие счёта. Так бывает, что люди уходят из банка — а ты работай так, чтобы не уходили остальные.'] };
+function w1Brief() {
+  let txt = W1_BRIEF[S.day].map(l => '— ' + esc(l)).join('<br><br>');
+  if (S.day === 4) txt += `<br><br><span class="dim">Памятка: стоп-лист — ${S.memo.stop.map(esc).join(', ')}; лимит перевода — ${money(S.memo.limit)}.</span>`;
+  overlay(`<h2>УТРЕННИЙ БРИФИНГ · ДЕНЬ ${S.day}</h2><img class="face" src="${faceImg(BOSS_LOOK)}"><p class="dim now">Аркадий Палыч, начальник отдела</p><p>${txt}</p><p style="clear:both"></p>`, [{ label: 'За рабочий стол', cls: 'primary', primary: true, fn: () => startHalf(0) }]);
+}
+const W1_LUNCH = { 1: ['valya', 'Ешь, ешь. Там, откуда тебя перевели, небось и котлет не дают.'], 2: ['tolik', 'Слушай, а правда, что в твоём бывшем отделе окон нет? Совсем?'],
+  3: ['lesha', 'Ого, так ты из того самого отдела?! …Ладно, я ничего не спрашивал.'], 4: ['rimma', 'Ого, в этом отделе тебе хотя бы платить буду. Деньгами.'],
+  5: ['ilya', 'Коллега, ты давай ешь быстрее — клиенты сами себя не обслужат. Если ты понимаешь, о чём я.'] };
+function w1Lunch() {
+  S.phase = 'lunch'; const [who, line] = W1_LUNCH[S.day]; const lk = who === 'ilya' ? ILYA_LOOK : NPC[who].look; const name = who === 'ilya' ? 'Илюха из соседнего окна' : NPC[who].name;
+  const food = FOOD[S.day % 2 ? 1 : 3]; const draw = (s, t) => { food.draw(s, t); s.F(lk, 4, 34, 2); };
+  overlay(`<h2>ОБЕД · ЗА РАБОЧИМ СТОЛОМ</h2><canvas id="scn" class="scene sm" width="480" height="270"></canvas><p class="dim now">${esc(name)}</p><p>«${esc(line)}»</p>`,
+    [{ label: 'За рабочий стол', cls: 'primary', primary: true, fn: () => startHalf(1) }]);
+  bindAnim(draw);
+}
+const W1_WINDOW = { 1: ['Первый день. Карта, карта, карта... Будто я не в банке, а в казино.'], 2: ['Весь день считал(а) деньги. Уже не терпится начать считать свои.'],
+  3: [() => `Илюха говорит — все в банке берут на лапу. Даже Палыч. Но я не хочу быть ${G('таким', 'такой')}.`, 'То, чему научил сегодня Илюха, может стать путёвкой в новую жизнь.'],
+  4: ['Переводы за рубеж… Люди куда-то уезжают. А я кроме своей однушки ничего и не видел(а).', 'Брать взятки не так уж сложно — главное не наглеть.'] };
+function w1Evening() {
+  S.phase = 'evening'; renderAll(); const v = W1_WINDOW[S.day]; let l = S.shadowToday && v[1] ? v[1] : v[0]; if (typeof l === 'function') l = l();
+  overlay(`<h2>ВЕЧЕР · КВАРТИРА</h2><canvas id="scn" class="scene sm" width="480" height="270"></canvas><p class="dim now">У окна</p><p>«${esc(HG(l))}»</p>`,
+    [{ label: 'Спать', cls: 'primary', primary: true, fn: () => { S.day++; startDay(); } }]);
+  bindAnim(homeBg);
+}
+function w1Bali() {
+  S.phase = 'evening'; renderAll(); const cost = (BAL_MODES.full && BAL_MODES.full.baliCost) || 5000; const lack = Math.max(0, cost - S.bali);
+  overlay(`<h2>ПЯТНИЦА · КВАРТИРА</h2><canvas id="scn" class="scene sm" width="480" height="270"></canvas><p>Вечер. Вы листаете телефон. Всплывает реклама: пальмы, океан, гамак.</p><p class="good">«Сказочный Бали. Переезжайте — и забудьте о работе, начальниках и очередях. Всего ${money(cost)}»</p>`,
+    [{ label: 'Открыть кошелёк', cls: 'primary', primary: true, fn: () => {
+      overlay(`<h2>ПЯТНИЦА · КВАРТИРА</h2><canvas id="scn" class="scene sm" width="480" height="270"></canvas><p>Есть ${money(S.bali)}. ${lack ? `Не хватает ${money(lack)}.` : 'Хватает. Странное чувство.'}</p><p>«Работать на благо банка… Или улететь на Бали? Решу со следующей недели…»</p>`,
+        [{ label: S.day >= CFG.days ? 'Конец недели' : 'Выходные', cls: 'primary', primary: true, fn: () => S.day >= CFG.days ? w1End() : showWeekend() }]);
+      bindAnim(homeBg); } }]);
+  bindAnim(c3);
+}
+function w1End() {
+  const L = S.log || []; const cnt = r => L.filter(x => r.includes(x.res)).length; const bribes = L.filter(x => x.res === 'shadow');
+  const errs = cnt(['error', 'fooled', 'refused', 'wrong', 'left', 'angry', 'offended']);
+  overlay(`<h2>КОНЕЦ ИСПЫТАТЕЛЬНОЙ НЕДЕЛИ</h2><p>Клиентов: ${L.length} · без ошибок: ${cnt(['ok', 'caught'])} · с ошибками: ${errs}</p><p>Взяток: ${bribes.length} на ${bribes.reduce((a, x) => a + (x.bribe || 0), 0)} · в кошельке: ${money(S.bali)}</p>
+    <p class="dim">Спасибо за плейтест! Скачайте лог и ответьте на пять вопросов: 1) Перескажите правила стойки. 2) Брали ли вы взятки — и почему? 3) Что было самым непонятным? 4) Играли бы вы следующую неделю? 5) Сколько заплатили бы за игру?</p>`,
+    [{ label: 'Скачать лог', keep: true, fn: w1DownloadLog }, { label: 'В главное меню', cls: 'primary', fn: () => { store.set(SAVE_KEY, null); showTitle(); } }]);
+}
+function w1Log(c, res, extra = {}) { if (c.lesson) return; S.log = S.log || []; S.log.push(Object.assign({ day: S.day, half: S.half, client: c.name, service: c.service, res, fraud: c.fraud || null, honest: !!c.honest, sec: c.t0 ? Math.round((performance.now() - c.t0) / 1000) : null }, extra)); }
+function w1DownloadLog() {
+  const data = { version: VERSION, mode: S.mode, hero: S.hero && S.hero.gender, money: S.bali, log: S.log || [] };
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(data, null, 1)], { type: 'application/json' })); a.download = `bank-or-bali-log-${VERSION}.json`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}
+
+function w1Summary() {
+  const rows = S.results.map(r => { const good = ['ok', 'caught'].includes(r.res); return `<tr><td>${esc(r.name)}</td><td class="dim">${SVC_NAME[r.service] || ''}</td><td class="${good ? 'good' : r.res === 'shadow' ? '' : 'bad'}">${RES[r.res]}${r.fraud && !good ? ' — ' + (FRAUD[r.fraud] || FRAUD.other) : ''}</td></tr>`; }).join('');
+  renderTop();
+  overlay(`<h2>ИТОГ ДНЯ ${S.day}</h2><p>Выполнено заданий: ${S.doneToday} из ${S.results.length}</p><table>${rows}</table><p class="dim">Испытательная неделя: зарплаты нет. В кошельке: ${S.bali}</p>`,
+    [{ label: 'Вечер', cls: 'primary', primary: true, fn: () => S.day >= W1_DAYS ? w1Bali() : w1Evening() }]);
+}
+
 /* ---------- Режимы: полная и тестовая версия ---------- */
-const MODE_DEF = { full: { days: 10, baliCost: 5000, lifeWarm: 6, lifeFree: 10, allEvents: 0 }, test: { days: 3, baliCost: 1500, lifeWarm: 3, lifeFree: 5, allEvents: 1 } };
+const MODE_DEF = { full: { days: 10, baliCost: 5000, lifeWarm: 6, lifeFree: 10, allEvents: 0 }, test: { days: 5, baliCost: 1500, lifeWarm: 3, lifeFree: 5, allEvents: 1 } };
 const MODE_NAME = { full: 'Полная версия', test: 'Тестовая версия' };
 let BAL_MODES = { full: {}, test: {} }; let balTab = 'test';
 function loadModes(bal) {
