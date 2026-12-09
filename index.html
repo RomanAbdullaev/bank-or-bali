@@ -100,13 +100,12 @@ canvas{image-rendering:pixelated}
 .doc.dragging{cursor:grabbing;z-index:50}
 .doc h4{margin:0 0 4px;font-size:7px;font-weight:normal;background:var(--paperInk);color:var(--paper);padding:2px 4px}
 .doc .row{display:flex;justify-content:space-between;gap:4px}.doc .lab{color:#5a6988}.doc .val{color:#000;text-align:right}
-.doc .val.f{cursor:pointer;text-decoration:underline dotted}.doc .val.f:hover{background:#ffcd75}
+.doc .val.f{cursor:pointer;text-decoration:underline dotted;position:relative;flex:1;border-radius:2px}.doc .val.f::after{content:'';position:absolute;inset:-2px -5px -2px -8px}.doc .val.f:hover,.doc .row:hover>.val.f{background:#ffcd75}.doc .row:has(.val.f){cursor:pointer}
 .doc canvas.ph{width:36px;height:36px;border:2px solid #000;flex:none}.doc .pwrap{display:flex;gap:5px;align-items:flex-start}.doc .pf{flex:1}
 .doc canvas.sig{width:60px;height:18px;float:none;border:none;margin:0;background:transparent}
 .doc .stamp{color:var(--bad);font-size:9px;text-align:center;border:2px solid var(--bad);margin-top:4px;transform:rotate(-4deg)}
 .doc .stamp.ok{color:var(--good);border-color:var(--good)}
 .doc.passport{background:#c6d8f0}.doc.cash{background:#cfe8c0}.doc.poa{background:#f0d6c6}
-#docs .doc:not(.bill){width:328px;font-size:8px;line-height:13px;padding:6px 8px}#docs .doc:not(.bill) h4{font-size:9px;padding:3px 6px}#docs .doc:not(.bill) .row{align-items:center;min-height:18px}#docs .doc:not(.bill) .val.f{flex:1;padding:2px 4px;margin-left:8px}#docs .doc:not(.bill) canvas.ph{width:56px;height:56px}#docs .doc:not(.bill) canvas.sig{width:84px;height:24px}
 .doc.bill{width:52px;background:#b9d6a8;padding:3px 4px;font-size:6px;line-height:9px}.doc.bill h4{margin:0;font-size:6px}.doc.bill .den{font-size:10px;line-height:14px;text-align:center;letter-spacing:1px}.doc.bill .imp{position:absolute;right:3px;top:2px;width:15px;height:11px;border-radius:50%;border:2px solid #000}.doc.bill .imp.g{background:#38ff6a;box-shadow:0 0 4px 2px rgba(56,255,106,.85)}.doc.bill .imp.r{background:#ff2e45;box-shadow:0 0 4px 2px rgba(255,46,69,.9);animation:impBlink .8s steps(2) infinite}@keyframes impBlink{50%{box-shadow:0 0 1px 0 rgba(255,46,69,.5)}}
 #payTray{display:flex;flex-wrap:wrap;gap:4px;min-height:30px;padding:6px;margin:8px 0;border:2px dashed #566c86}#payTray button{padding:4px 6px!important}
 .bills{display:flex;flex-wrap:wrap;gap:2px;justify-content:flex-end}.bills i{font-style:normal;background:#8fbf7a;border:1px solid #2c5a2c;padding:0 2px;font-size:6px}
@@ -257,7 +256,7 @@ document.addEventListener('DOMContentLoaded', () => {
 'use strict';
 const PAGE_SRC = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
 const SEED = JSON.parse(document.getElementById('seed').textContent);
-const VERSION = '0.27'; // версия прототипа: меняется только здесь
+const VERSION = '0.28'; // версия прототипа: меняется только здесь
 const $ = id => document.getElementById(id);
 $('ver').textContent = 'v' + VERSION;
 const rnd = n => Math.floor(Math.random() * n);
@@ -635,11 +634,10 @@ const FIELD_LAB = { name: 'ФИО', passport: '№ паспорта', amount: '�
 const isExpired = s => { const [dd, mm, yy] = s.split('.').map(Number); return new Date(yy, mm - 1, dd) < today(); };
 function renderDocs() {
   const box = $('docs'); box.innerHTML = ''; if (!S.cur) return;
-  let stackY = 186; // паспорт и заявление — столбиком под памяткой
   S.cur.docs.forEach((d, i) => {
     const el = document.createElement('div'); el.className = 'doc ' + d.type;
-    if (d.x == null && d.type === 'bill') { const k = S.cur.docs.filter(x => x.type === 'bill').indexOf(d); d.x = 8 + (k % 4) * 57; d.y = Math.max(362, stackY) + Math.floor(k / 4) * 44; /* 4 в ряд — лампа справа свободна */ d.hx = d.x; d.hy = d.y; }
-    if (d.x == null) { d.x = 12; d.y = -1; }
+    if (d.x == null && d.type === 'bill') { const k = S.cur.docs.filter(x => x.type === 'bill').indexOf(d); d.x = 8 + (k % 6) * 57; d.y = 362 + Math.floor(k / 6) * 42; d.hx = d.x; d.hy = d.y; }
+    if (d.x == null) { d.x = 12 + (i % 2) * 170; d.y = 190 + Math.floor(i / 2) * 120 + (i % 2) * 14; if (i === 2) { d.x = 90; d.y = 330; } }
     el.style.left = d.x + 'px'; el.style.top = d.y + 'px';
     const mk = k => (d.marks && d.marks[k] ? ' mk-' + d.marks[k] : '') + (S.refuseMode && S.refSel && S.refSel.d === d && S.refSel.key === k ? ' rsel' : '');
     if (d.type === 'bill') { el.innerHTML = `<h4>${esc(d.currency)}</h4><div class="den">${d.value}</div>${d.revealed ? `<i class="imp ${d.fake ? 'r' : 'g'}${mk('imprint')}" data-key="imprint"></i>` : ''}`; box.appendChild(el); attachDrag(el, d); return; }
@@ -657,7 +655,6 @@ function renderDocs() {
     if (d.type === 'passport') drawFace(el.querySelector('canvas.ph'), d.look);
     el.querySelectorAll('canvas.sig').forEach(cv => drawSig(cv, Number(cv.dataset.seed)));
     box.appendChild(el); attachDrag(el, d);
-    if (d.y === -1) { d.y = stackY; el.style.top = d.y + 'px'; } stackY = Math.max(stackY, d.y + el.offsetHeight + 8);
   });
   tutPaint();
 }
@@ -731,7 +728,7 @@ function drawWeather(time) {
 function overLamp(el) { if (!has('lamp') || (S.event && S.event.type === 'light')) return false; const a = el.getBoundingClientRect(), b = $('lampZone').getBoundingClientRect(); return !(a.right < b.left || a.left > b.right || a.bottom < b.top || a.top > b.bottom); }
 function attachDrag(el, d) {
   el.onpointerdown = e => {
-    if (e.button !== 0) return; const sx = e.clientX, sy = e.clientY, ox = d.x, oy = d.y; let moved = false; const val = e.target.closest('.val.f'); const keyEl = e.target.closest('[data-key]');
+    if (e.button !== 0) return; const sx = e.clientX, sy = e.clientY, ox = d.x, oy = d.y; let moved = false; const rowEl = e.target.closest('.row'); const val = e.target.closest('.val.f') || (rowEl && rowEl.querySelector('.val.f')); /* клик по всей строке */ const keyEl = e.target.closest('[data-key]');
     el.setPointerCapture(e.pointerId);
     el.onpointermove = ev => { const dx = (ev.clientX - sx) / S.scale, dy = (ev.clientY - sy) / S.scale; if (!moved && Math.abs(dx) + Math.abs(dy) > 4) { moved = true; el.classList.add('dragging'); }
       if (moved) { d.x = Math.max(0, Math.min(352 - el.offsetWidth, ox + dx)); d.y = Math.max(0, Math.min(510 - el.offsetHeight, oy + dy)); el.style.left = d.x + 'px'; el.style.top = d.y + 'px'; const uv = overLamp(el); $('lampZone').classList.toggle('hot', uv); el.classList.toggle('uvlit', uv); } };
@@ -2478,7 +2475,7 @@ function w1End() {
   const errs = cnt(['error', 'fooled', 'refused', 'wrong', 'left', 'angry', 'offended']);
   overlay(`<h2>КОНЕЦ ИСПЫТАТЕЛЬНОЙ НЕДЕЛИ</h2><p>Клиентов: ${L.length} · без ошибок: ${cnt(['ok', 'caught'])} · с ошибками: ${errs}</p>${B.length ? `<p>«Благодарности»: ${B.length} на сумму ${money(B.reduce((a, x) => a + x.sum, 0))}</p><table>${B.map(x => `<tr><td class="dim">${DAY_SHORT[x.day] || 'День ' + x.day}</td><td>${esc(x.name)}</td><td class="dim">${SVC_NAME[x.service] || ''}</td><td>${x.fraud ? 'хулиган' : 'честный'}</td><td class="good">+${x.sum}</td></tr>`).join('')}</table>` : '<p>«Благодарностей» не было.</p>'}${S.w1AuditLost ? `<p class="bad">Изъято проверкой ЦБ: ${money(S.w1AuditLost)}</p>` : ''}<p>В кошельке: ${money(S.bali)}</p>
     <p class="dim">Испытательная неделя пройдена.</p>
-    <img class="face" src="${faceImg(BOSS_LOOK)}"><p class="dim now">Аркадий Палыч</p><p>«В понедельник бухгалтерия наконец оформит твой перевод. Сто в день — не забудь поблагодарить».</p><p style="clear:both" class="good">Со следующей недели: зарплата, обед и вечер на выбор… и копилка «БАЛИ».</p><p class="dim">Спасибо, что играли!</p>`,
+    <img class="face" src="${faceImg(BOSS_LOOK)}"><p class="dim now">Аркадий Палыч</p><p>«В понедельник бухгалтерия наконец оформит твой перевод. Сто в день — не забудь поблагодарить».</p><p style="clear:both" class="good">Со следующей недели: зарплата, обед и вечер на выбор.</p><p class="dim">Спасибо, что играли!</p>`,
     [{ label: 'В главное меню', cls: 'primary', fn: () => { store.set(SAVE_KEY, null); showTitle(); } }]);
 }
 function w1Log(c, res, extra = {}) { if (c.lesson) return; S.log = S.log || []; S.log.push(Object.assign({ day: S.day, half: S.half, client: c.name, service: c.service, res, fraud: c.fraud || null, honest: !!c.honest, sec: c.t0 ? Math.round((performance.now() - c.t0) / 1000) : null }, extra)); }
