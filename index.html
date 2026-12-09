@@ -256,7 +256,7 @@ legend{font-family:'Press Start 2P',monospace;font-size:9px;color:var(--acc);pad
 'use strict';
 const PAGE_SRC = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
 const SEED = JSON.parse(document.getElementById('seed').textContent);
-const VERSION = '0.23'; // версия прототипа: меняется только здесь
+const VERSION = '0.24'; // версия прототипа: меняется только здесь
 const $ = id => document.getElementById(id);
 $('ver').textContent = 'v' + VERSION;
 const rnd = n => Math.floor(Math.random() * n);
@@ -585,12 +585,27 @@ function renderClient() {
 }
 /* Печатная машинка: реплики клиента и текст катсцен появляются постепенно */
 const TW_MS = 20, TW_COMMA = 77, TW_STOP = 187; // мс на символ и паузы после знаков
+/* ---------- Временные звуки (GDD 0.43, Q228): синтез в браузере, без файлов ---------- */
+const SFX = { ctx: null, on: store.get('bc_sound') !== false, hum: null, lastType: 0 };
+function sfxCtx() { if (!SFX.on) return null; try { SFX.ctx = SFX.ctx || new (window.AudioContext || window.webkitAudioContext)(); if (SFX.ctx.state === 'suspended') SFX.ctx.resume(); } catch (e) { return null; } return SFX.ctx; }
+function sfxNoise(ctx, dur) { const b = ctx.createBuffer(1, Math.max(1, Math.floor(ctx.sampleRate * dur)), ctx.sampleRate); const d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; const n = ctx.createBufferSource(); n.buffer = b; return n; }
+function sfx(kind) { const ctx = sfxCtx(); if (!ctx) return; const t = ctx.currentTime, g = ctx.createGain(); g.connect(ctx.destination);
+  if (kind === 'click') { const o = ctx.createOscillator(); o.type = 'square'; o.frequency.setValueAtTime(1400, t); g.gain.setValueAtTime(0.04, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.04); o.connect(g); o.start(t); o.stop(t + 0.05); }
+  if (kind === 'type') { const n = sfxNoise(ctx, 0.02), f = ctx.createBiquadFilter(); f.type = 'highpass'; f.frequency.value = 3000; g.gain.setValueAtTime(0.05, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.02); n.connect(f); f.connect(g); n.start(t); }
+  if (kind === 'stamp') { const o = ctx.createOscillator(); o.type = 'sine'; o.frequency.setValueAtTime(140, t); o.frequency.exponentialRampToValueAtTime(45, t + 0.18); g.gain.setValueAtTime(0.5, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.25); o.connect(g); o.start(t); o.stop(t + 0.26);
+    const n = sfxNoise(ctx, 0.08), f = ctx.createBiquadFilter(), g2 = ctx.createGain(); f.type = 'lowpass'; f.frequency.value = 900; g2.gain.setValueAtTime(0.25, t); g2.gain.exponentialRampToValueAtTime(0.0001, t + 0.08); n.connect(f); f.connect(g2); g2.connect(ctx.destination); n.start(t); } }
+function sfxHum(want) { const ctx = want ? sfxCtx() : SFX.ctx; if (!ctx) return;
+  if (want && !SFX.hum) { const n = sfxNoise(ctx, 2); n.loop = true; const f = ctx.createBiquadFilter(), g = ctx.createGain(); f.type = 'bandpass'; f.frequency.value = 350; f.Q.value = 0.7; g.gain.value = 0; n.connect(f); f.connect(g); g.connect(ctx.destination); n.start(); g.gain.setTargetAtTime(0.025, ctx.currentTime, 0.8); SFX.hum = { n, g }; }
+  if (!want && SFX.hum) { const h = SFX.hum; SFX.hum = null; h.g.gain.setTargetAtTime(0, ctx.currentTime, 0.4); setTimeout(() => { try { h.n.stop(); } catch (e) {} }, 1500); } }
+document.addEventListener('click', e => { if (e.target.closest('button')) sfx('click'); }, true);
+setInterval(() => sfxHum(SFX.on && S.phase === 'shift' && S.queue && S.queue.length > 0 && !document.hidden), 1000);
+const sfxTypeTick = ch => { const now = performance.now(); if (ch && ch.trim() && now - SFX.lastType > 45) { SFX.lastType = now; sfx('type'); } };
 const twDelay = ch => /[.!?…]/.test(ch) ? TW_STOP : /[,;:—]/.test(ch) ? TW_COMMA : TW_MS;
 let bubbleLine = null, bubbleTimer = null;
 const say = line => {
   line = line || ''; if (line === bubbleLine) return; bubbleLine = line; clearTimeout(bubbleTimer); const el = $('bubble');
   if (!line) { el.textContent = ''; return; }
-  let j = 0; const st = () => { j++; el.textContent = line.slice(0, j); if (j < line.length) bubbleTimer = setTimeout(st, twDelay(line[j - 1])); }; st();
+  let j = 0; const st = () => { j++; el.textContent = line.slice(0, j); sfxTypeTick(line[j - 1]); if (j < line.length) bubbleTimer = setTimeout(st, twDelay(line[j - 1])); }; st();
   el.onclick = () => { clearTimeout(bubbleTimer); el.textContent = line; };
 };
 const TW = { timer: null, done: null };
@@ -601,7 +616,7 @@ function typewrite(root, onDone) {
   nodes.forEach(([n]) => { n.nodeValue = ''; });
   let i = 0, j = 0;
   const finish = () => { clearTimeout(TW.timer); TW.timer = null; TW.done = null; nodes.forEach(([n, t]) => { n.nodeValue = t; }); onDone(); };
-  const step = () => { const [n, t] = nodes[i]; j++; n.nodeValue = t.slice(0, j); const ch = t[j - 1]; if (j >= t.length) { i++; j = 0; } if (i >= nodes.length) return finish(); TW.timer = setTimeout(step, twDelay(ch)); };
+  const step = () => { const [n, t] = nodes[i]; j++; n.nodeValue = t.slice(0, j); const ch = t[j - 1]; sfxTypeTick(ch); if (j >= t.length) { i++; j = 0; } if (i >= nodes.length) return finish(); TW.timer = setTimeout(step, twDelay(ch)); };
   TW.done = finish; step();
 }
 function renderNote() {
@@ -835,8 +850,8 @@ function quiz(title, question, options, correct, done, failMsg) {
 const PAY_LADDER = [100, 200, 500, 1000, 2000, 5000, 10000, 20000, 50000, 100000]; // 10 000+ — вымышленные
 const greedyN = (x, ns) => { let n = 0; for (const d of ns.slice().sort((a, b) => b - a)) { n += Math.floor(x / d); x %= d; } return x ? Infinity : n; };
 function payNotes(raw, hard) { // соседние номиналы: сумма набирается не больше чем 15 купюрами (20 — если крупные кончились)
-  const cap = 10, exact = Math.floor(raw / 100) * 100;
-  for (const lim of hard ? [cap] : [6, cap]) for (let w = hard ? 3 : 4; w <= PAY_LADDER.length; w++) for (let i = 0; i + w <= PAY_LADDER.length; i++) { const ns = PAY_LADDER.slice(i, i + w); if (exact > 0 && greedyN(exact, ns) <= lim) return { notes: ns.reverse(), target: exact, cap }; }
+  const cap = 7, exact = Math.floor(raw / 100) * 100; // лоток — не больше 7 купюр (Q227)
+  for (const lim of hard ? [cap] : [5, cap]) for (let w = hard ? 3 : 4; w <= PAY_LADDER.length; w++) for (let i = 0; i + w <= PAY_LADDER.length; i++) { const ns = PAY_LADDER.slice(i, i + w); if (exact > 0 && greedyN(exact, ns) <= lim) return { notes: ns.reverse(), target: exact, cap }; }
   const ns = PAY_LADDER.slice(-4); return { notes: ns.reverse(), target: Math.max(ns[3], Math.floor(raw / ns[3]) * ns[3]), cap: 99 }; }
 function payout(c, done) {
   const cash = c.docs.find(d => d.type === 'cash') || {}; const amt = Number(c.expected.amount) || Number(cash.amount) || 0;
@@ -1160,7 +1175,7 @@ function refuseWith(reason) {
   if (ok) return finish(c, { done: true, rep: CFG.rep.caught, res: 'caught', line: c.lines.no, stamp: 'no' });
   finish(c, { done: false, rep: CFG.rep.fooled, res: 'wrong', line: '«Ха! Вы всех подряд нанимаете в банк?»', stamp: 'no' });
 }
-function showStamp(kind) { const el = document.createElement('div'); el.className = 'bigstamp ' + kind; el.textContent = kind === 'ok' ? 'ВЫПОЛНЕНО' : 'ОТКАЗАНО'; $('docs').appendChild(el); }
+function showStamp(kind) { sfx('stamp'); const el = document.createElement('div'); el.className = 'bigstamp ' + kind; el.textContent = kind === 'ok' ? 'ВЫПОЛНЕНО' : 'ОТКАЗАНО'; $('docs').appendChild(el); }
 
 /* ---------- «Спросить» в два вопроса ---------- */
 const SEAM = { mismatch: ['«Фамилия? Как в паспорте… да. Как в паспорте»', '«Это я, просто давно фотографировался. И фамилию менял. Немного»'], photo: ['«На фото я до ремонта. В смысле — до стрижки»', '«Фото старое. Я тогда был… другим человеком»'],
@@ -1233,8 +1248,9 @@ function loadGame() {
 function menuShow(html) { $('menuBox').innerHTML = html; $('menu').classList.remove('hidden'); }
 function closeMenu() { $('menu').classList.add('hidden'); }
 function openMenu() {
-  menuShow(`<h2>МЕНЮ</h2><button id="mCont" class="primary">Продолжить</button><button id="mRestart" class="danger">Начать заново</button><p class="dim">Игра сохраняется в начале каждого рабочего дня.</p>`);
+  menuShow(`<h2>МЕНЮ</h2><button id="mCont" class="primary">Продолжить</button><button id="mSound">Звук: ${SFX.on ? 'вкл' : 'выкл'}</button><button id="mRestart" class="danger">Начать заново</button><p class="dim">Игра сохраняется в начале каждого рабочего дня.</p>`);
   $('mCont').onclick = closeMenu;
+  $('mSound').onclick = () => { SFX.on = !SFX.on; store.set('bc_sound', SFX.on); if (!SFX.on) sfxHum(false); $('mSound').textContent = 'Звук: ' + (SFX.on ? 'вкл' : 'выкл'); };
   $('mRestart').onclick = () => {
     menuShow(`<h2>НАЧАТЬ ЗАНОВО?</h2><p>Текущее прохождение будет потеряно.</p><button id="mYes" class="danger">Да, начать заново</button><button id="mNo">Отмена</button>`);
     $('mYes').onclick = () => { store.set(SAVE_KEY, null); if (TUT) tutStop(); closeMenu(); closeMini(); hideOverlay(); S.cur = null; S.queue = []; showTitle(); };
@@ -2499,7 +2515,8 @@ function w1End() {
   const L = S.log || []; const cnt = r => L.filter(x => r.includes(x.res)).length; const B = S.bribes || []; const DAY_SHORT = { 1: 'Пн', 2: 'Вт', 3: 'Ср', 4: 'Чт', 5: 'Пт' };
   const errs = cnt(['error', 'fooled', 'refused', 'wrong', 'left', 'angry', 'offended']);
   overlay(`<h2>КОНЕЦ ИСПЫТАТЕЛЬНОЙ НЕДЕЛИ</h2><p>Клиентов: ${L.length} · без ошибок: ${cnt(['ok', 'caught'])} · с ошибками: ${errs}</p>${B.length ? `<p>«Благодарности»: ${B.length} на сумму ${money(B.reduce((a, x) => a + x.sum, 0))}</p><table>${B.map(x => `<tr><td class="dim">${DAY_SHORT[x.day] || 'День ' + x.day}</td><td>${esc(x.name)}</td><td class="dim">${SVC_NAME[x.service] || ''}</td><td>${x.fraud ? 'хулиган' : 'честный'}</td><td class="good">+${x.sum}</td></tr>`).join('')}</table>` : '<p>«Благодарностей» не было.</p>'}<p>В кошельке: ${money(S.bali)}</p>
-    <p class="dim">Испытательная неделя пройдена. Спасибо, что играли!</p>`,
+    <p class="dim">Испытательная неделя пройдена.</p>
+    <img class="face" src="${faceImg(BOSS_LOOK)}"><p class="dim now">Аркадий Палыч</p><p>«В понедельник бухгалтерия наконец оформит твой перевод. Сто в день — не забудь поблагодарить».</p><p style="clear:both" class="good">Со следующей недели: зарплата, обед и вечер на выбор… и копилка «БАЛИ».</p><p class="dim">Спасибо, что играли!</p>`,
     [{ label: 'В главное меню', cls: 'primary', fn: () => { store.set(SAVE_KEY, null); showTitle(); } }]);
 }
 function w1Log(c, res, extra = {}) { if (c.lesson) return; S.log = S.log || []; S.log.push(Object.assign({ day: S.day, half: S.half, client: c.name, service: c.service, res, fraud: c.fraud || null, honest: !!c.honest, sec: c.t0 ? Math.round((performance.now() - c.t0) / 1000) : null }, extra)); }
