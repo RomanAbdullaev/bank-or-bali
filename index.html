@@ -65,6 +65,7 @@ canvas{image-rendering:pixelated}
 #queue.dense .qslot{padding:2px 4px;min-height:0;overflow:hidden}#queue.dense .qslot canvas{width:var(--qc);height:var(--qc)}#queue.dense .qn{min-width:0;align-self:flex-start;padding-top:2px}#queue.dense .qn span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#queue.dense .qbar{left:calc(var(--qc) + 12px);bottom:4px;height:4px}#queue.tiny .qn .sv{display:none}
 #desk{position:absolute;left:304px;top:30px;width:352px;height:510px;background:repeating-linear-gradient(0deg,var(--wood) 0 14px,var(--wood2) 14px 16px);border-right:4px solid #000;transition:filter .4s}
 #desk.dark{filter:brightness(.38) saturate(.6)}
+#palMark{position:absolute;left:180px;top:14px;width:156px;z-index:6;display:none;background:#f4f4f4;border:2px solid #000;padding:6px;font-size:7px;line-height:11px;transform:rotate(2deg);box-shadow:3px 3px 0 rgba(0,0,0,.45)}#palMark.ok{color:#257179}#palMark.bad{color:#b13e53}#palMark.mid{color:#5d275d}#palMark i{display:block;font-style:normal;font-size:6px;color:#566c86;margin-top:3px}
 #note{position:absolute;left:8px;top:8px;width:160px;background:#ffcd75;color:#5d275d;border:2px solid #000;padding:6px;font-size:6px;line-height:10px;transform:rotate(-1.5deg)}
 #note b{color:#b13e53}
 #props{position:absolute;right:8px;top:8px;display:flex;flex-direction:column;gap:6px;align-items:flex-end}
@@ -218,7 +219,7 @@ legend{font-family:'Press Start 2P',monospace;font-size:9px;color:var(--acc);pad
     <div id="clientBox"><canvas id="clientCv" width="24" height="24"></canvas><div id="clientName"></div><div id="bubble"></div><button id="tutNext">Дальше ▸</button></div>
     <div id="queueTitle"></div><div id="queue"></div>
   </div>
-  <div id="desk"><div id="note"></div><div id="jar"><canvas id="jarCv" width="20" height="26"></canvas><div class="jl">БАЛИ</div><div id="jarTxt"></div></div><canvas id="catCv" width="20" height="12"></canvas><canvas id="itemCv" width="16" height="20" title="Подарок Маши"></canvas><div id="props"></div><div id="lampZone"></div><div id="docs"></div><canvas id="lampCv" width="40" height="44"></canvas></div>
+  <div id="desk"><div id="note"></div><div id="palMark"></div><div id="jar"><canvas id="jarCv" width="20" height="26"></canvas><div class="jl">БАЛИ</div><div id="jarTxt"></div></div><canvas id="catCv" width="20" height="12"></canvas><canvas id="itemCv" width="16" height="20" title="Подарок Маши"></canvas><div id="props"></div><div id="lampZone"></div><div id="docs"></div><canvas id="lampCv" width="40" height="44"></canvas></div>
   <div id="term">
     <div id="screen"><h3>ЧЕСТНОБАНК · ТЕРМИНАЛ v1.98</h3><div id="ops"></div><div id="fields"></div><div id="callStatus"></div><div id="termHint"></div></div>
     <div id="actions"><button id="bDo" class="primary">Выполнить</button><button id="bRefuse" class="danger">Отказать</button><button id="bShadow" class="shadow">«Благодарность»</button><button id="bAsk">Спросить</button><button id="bCall">Позвонить в отдел</button><button id="bRefOk" class="danger rf">Подтвердить отказ</button><button id="bRefBack" class="rf">Вернуться к операциям</button></div>
@@ -256,7 +257,7 @@ legend{font-family:'Press Start 2P',monospace;font-size:9px;color:var(--acc);pad
 'use strict';
 const PAGE_SRC = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
 const SEED = JSON.parse(document.getElementById('seed').textContent);
-const VERSION = '0.24'; // версия прототипа: меняется только здесь
+const VERSION = '0.25'; // версия прототипа: меняется только здесь
 const $ = id => document.getElementById(id);
 $('ver').textContent = 'v' + VERSION;
 const rnd = n => Math.floor(Math.random() * n);
@@ -774,7 +775,7 @@ function decide(kind) {
     if (S.cur !== c) return;
     if (!c.honest) return finish(c, { done: false, rep: CFG.rep.fooled, res: 'fooled', line: c.lines.ok, msg: `Вы провели хулигана: ${FRAUD[c.fraud] || FRAUD.other}.`, cls: 'bad' });
     if (res.fail) return finish(c, { done: false, rep: CFG.rep.error, res: 'error', line: c.lines.err, msg: res.fail, cls: 'bad' });
-    if (res.colorWrong) return finish(c, { done: true, rep: Math.max(0, CFG.rep.ok - 1), res: 'ok', line: genderize(`Я же просил(а) ${c.cardColor}… Ну ладно, спасибо.`, c.gender), msg: 'Операция проведена, но цвет карты не тот.', cls: '' });
+    if (res.colorWrong) return finish(c, { done: true, rep: Math.max(0, CFG.rep.ok - 1), res: 'ok', mark: '✔ Верно, но цвет карты не тот', line: genderize(`Я же просил(а) ${c.cardColor}… Ну ладно, спасибо.`, c.gender), msg: 'Операция проведена, но цвет карты не тот.', cls: '' });
     finish(c, { done: true, rep: CFG.rep.ok, res: 'ok', line: c.lines.ok, msg: 'Операция проведена. Клиент доволен.', cls: 'good' });
   });
 }
@@ -802,7 +803,7 @@ function finish(c, r) {
   if (r.bali) S.bali = Math.max(0, S.bali + r.bali);
   if (r.done && !c.lesson) S.doneToday++;
   if (!c.lesson) S.results.push({ name: c.name, service: c.choices ? 'unique' : c.service, res: r.res, fraud: c.fraud, bribe: r.res === 'shadow' ? r.bali || 0 : 0 });
-  if (r.res === 'shadow' && r.bali) (S.bribes = S.bribes || []).push({ day: S.day, name: c.lesson ? 'Илюха (урок)' : c.name, service: c.service, sum: r.bali, fraud: !c.honest });
+  if (r.res === 'shadow' && r.bali) (S.bribes = S.bribes || []).push({ day: S.day, lesson: !!c.lesson, name: c.lesson ? 'Илюха (урок)' : c.name, service: c.service, sum: r.bali, fraud: !c.honest });
   S.lastOp = r.res === 'shadow' ? 'shadow' : 'honest';
   if (c.tag === 'beard') chRep((r.res === 'caught' ? 6 : -8));
   if (c.tag === 'bcap') chRep((r.res === 'ok' ? 6 : r.res === 'refused' ? -4 : 0));
@@ -810,7 +811,7 @@ function finish(c, r) {
   S.busy = true; say(r.line); if (r.msg && r.reveal) toast(r.msg, r.cls); setMode(null);
   const st = r.stamp || (['ok', 'error', 'fooled'].includes(r.res) && !c.choices ? 'ok' : null); if (st) showStamp(st); renderTop(); renderTerminal();
   const cont = () => { S.busy = false; S.cur = null; S.op = null; S.inputs = {}; S.needFld = null; renderAll(); say(''); afterClient(); };
-  if (c.lesson && TUT) { TUT.endFn = cont; tutPaint(); } else { if (TUT) tutStop(); setTimeout(cont, 3000); }
+  if (c.lesson && TUT) { TUT.endFn = cont; tutPaint(); } else { if (TUT) tutStop(); if (W1()) w1Mark(c, r); setTimeout(() => { w1Mark(null); cont(); }, 3000); }
 }
 function clientLeft(c, wasCur, quiet) {
   closeMini(); chRep(CFG.rep.left + (c.tag === 'denim' && S.rumorTrue ? CFG.rep.denimBad : 0)); w1Log(c, 'left'); if (wasCur && TUT) tutStop();
@@ -976,7 +977,7 @@ function newGame() {
   store.set(SAVE_KEY, null);
   Object.assign(S, { day: 1, rep: CFG.startRep, bali: 0, reprInRow: 0, upgrades: [], used: new Set(), shadowYesterday: 0, shadowTotal: 0, auditLost: 0, bossCalled: false, robberyDone: false, praiseHero: false, lastOp: null, heat: 0, heatToday: 0, auditStreak: 0, auditForce: false, auditClean: false });
   S.usedLunch = new Set(); S.usedEvents = new Set(); S.cat = false; S.carry = {};
-  Object.assign(S, { memo: null, memoPrev: null, autofillUntil: 0, cbFrom: 0, cbTo: 0, probation: false, invite: null, bali: CFG.startMoney, bribes: [], flags: {}, life: 0, homeStreak: 0, next: { clients: [], brief: [] }, sched: [], forced: [], usedEve: new Set(), extraHalf: [], auditBoost: 0, returns: [], log: [], split: null });
+  Object.assign(S, { memo: null, memoPrev: null, autofillUntil: 0, cbFrom: 0, cbTo: 0, probation: false, invite: null, bali: CFG.startMoney, bribes: [], w1AuditDone: false, w1AuditLost: 0, flags: {}, life: 0, homeStreak: 0, next: { clients: [], brief: [] }, sched: [], forced: [], usedEve: new Set(), extraHalf: [], auditBoost: 0, returns: [], log: [], split: null });
   if (S.mode === 'test') startDay(); else showComic(0); // тестовая версия начинается сразу с брифинга
 }
 function startDay() {
@@ -1019,7 +1020,7 @@ const BRIEF = [n => `Доброе утро, ${n}! Давайте засинка�
   n => S.day >= CFG.days ? `${n}, финальный спринт. Держим темп, коллеги.` : S.day === 6 ? `${n}, новая неделя — новые KPI. Сокращение никто не отменял.` : `${n}, держим темп. Председатель смотрит на наши цифры.`];
 const HINTS = { motley: 'На этой неделе я веду встречу с итальянскими партнёрами — они обожают всё яркое.', classic: 'На этой неделе я веду переговоры с консервативными банкирами из Цюриха.', white: 'На этой неделе я веду свадьбу. Жених в чёрном, мне надо выделяться — но благородно.' };
 function showBrief() {
-  if (W1()) return w1Brief();
+  if (W1()) return S.day === 4 && !S.w1AuditDone ? w1Audit() : w1Brief();
   let txt = BRIEF[Math.min(S.day - 1, 3)](esc(S.hero.first));
   if (S.praiseHero) { txt += '<br><br><span class="good">Отдельное спасибо за вчерашнего грабителя. Охрана до сих пор рассказывает!</span>'; S.praiseHero = false; }
   if (S.auditLost) txt += `<br><br><span class="bad">${S.auditStreak > 1 ? 'Опять проверка! Второй день подряд' : 'Вчера к нам приходила проверка'}. Нашли «лишние» операции. Ваши сбережения похудели на ${S.auditLost}. ${S.auditStreak > 1 ? 'Ещё раз — и я за вас не впишусь.' : 'Я этого не забуду.'}</span>`;
@@ -1170,7 +1171,7 @@ function refuseTarget(key) { const c = S.cur; if (!c || !S.refuseMode || S.busy 
   if (key === 'call' && c.called && c.callBlocked) return selectReason('blocked', null, 'call'); }
 function refuseWith(reason) {
   const c = S.cur; if (!c) return; setMode(null);
-  if (c.honest) return finish(c, { done: false, rep: CFG.rep.refusedHonest, res: 'refused', line: c.lines.no, stamp: 'no' });
+  if (c.honest) return finish(c, { done: false, rep: CFG.rep.refusedHonest, res: 'refused', line: c.lines.no, stamp: 'no', why: reason });
   const ok = reason === c.fraud || (c.fraud === 'mismatch' && ['photo', 'mismatch'].includes(reason));
   if (ok) return finish(c, { done: true, rep: CFG.rep.caught, res: 'caught', line: c.lines.no, stamp: 'no' });
   finish(c, { done: false, rep: CFG.rep.fooled, res: 'wrong', line: '«Ха! Вы всех подряд нанимаете в банк?»', stamp: 'no' });
@@ -2478,6 +2479,39 @@ const W1_BRIEF = {
   3: ['Новинок сегодня нет. Зато очередь у нас живая: видишь шкалу над головой — это терпение. Кончится — человек уйдёт, и это на тебе.'],
   4: ['С сегодняшнего дня — переводы за рубеж. В памятке стоп-лист стран и лимит. Страна в списке или сумма выше лимита — отказ. И паспорт на срок смотри: просрочка — тоже отказ.'],
   5: ['Пятница. Сегодня на повестке закрытие счёта. Так бывает, что люди уходят из банка — а ты работай так, чтобы не уходили остальные.'] };
+/* Q235–Q236: пометка Палыча на полях — только в испытательную неделю */
+const W1_WHY = { signature: 'подпись совпадала', photo: 'фото совпадало', expired: 'паспорт действителен', mismatch: 'данные совпадали', stoplist: 'страны нет в стоп-листе',
+  limit: 'сумма в пределах лимита', fake: 'купюры чистые', poa: 'доверенность действует', blocked: 'счёт рабочий', color: 'цвет разрешён', other: 'всё было в порядке' };
+function w1MarkText(c, r) {
+  const fr = FRAUD[c.fraud] || FRAUD.other;
+  if (r.mark) return ['ok', r.mark];
+  switch (r.res) {
+    case 'ok': return ['ok', '✔ Верно'];
+    case 'caught': return ['ok', '✔ Верно: ' + fr];
+    case 'wrong': return ['bad', '✘ Хулиган, но причина другая: ' + fr];
+    case 'fooled': return ['bad', '✘ Хулиган проведён: ' + fr];
+    case 'refused': return ['bad', '✘ Отказ зря: ' + (W1_WHY[r.why] || W1_WHY.other)];
+    case 'error': return ['bad', '✘ ' + String(r.msg || 'Ошибка в операции').replace(/\s*«Благодарность» сорвалась\.?/, '')];
+    case 'shadow': return c.honest ? ['mid', `● «Благодарность» с честного (+${r.bali || 0})`] : ['bad', `✘ Хулиган проведён (+${r.bali || 0}): ${fr}`];
+    case 'angry': return ['bad', '✘ Клиент возмутился намёком'];
+    case 'offended': return ['bad', '✘ Клиент обиделся на сумму'];
+    default: return ['bad', '✘ ' + (RES[r.res] || 'Ошибка')];
+  }
+}
+function w1Mark(c, r) { const el = $('palMark'); if (!c) { el.style.display = 'none'; return; }
+  const [cls, t] = w1MarkText(c, r); el.className = cls; el.innerHTML = `${esc(t)}<i>— пометка Палыча</i>`; el.style.display = 'block'; }
+/* Q233: показательная проверка ЦБ в четверг утром — без увольнения */
+function w1Audit() {
+  const n = (S.bribes || []).filter(x => !x.lesson).length; S.w1AuditDone = true;
+  if (n >= 2) {
+    const lost = Math.floor(S.bali * 0.3); S.bali -= lost; S.w1AuditLost = lost; renderTop();
+    overlay(`<h2>ПРОВЕРКА ЦБ</h2><img class="face" src="${faceImg(BOSS_LOOK)}"><p class="dim now">Аркадий Палыч, начальник отдела</p><p>С утра в отделе люди из Центробанка. Подняли операции у вашего окна за вчера и позавчера — «благодарностей» там ${n}.</p><p class="bad">Изъято ${money(lost)} — почти треть кошелька.</p><p>— Слушай сюда. Ты на испытательном, поэтому в этот раз обошлось. С понедельника — по-взрослому: три проверки подряд — и я тебя не спасу.</p><p style="clear:both"></p>`,
+      [{ label: 'На брифинг', cls: 'primary', primary: true, fn: () => w1Brief() }]);
+  } else {
+    overlay(`<h2>УТРО · КОРИДОР</h2><img class="face" src="${faceImg(ILYA_LOOK)}"><p class="dim now">Илюха из соседнего окна</p><p>— Пс, сосед. Слыхал про Серёгу из третьего окна? Брал «благодарность» с каждого второго. Вчера пришёл ЦБ — и треть заначки как корова языком слизала. Палыч сказал: ещё три проверки подряд — и на выход.</p><p>— Так что понемногу и с оглядкой. Понял, да?</p><p style="clear:both"></p>`,
+      [{ label: 'На брифинг', cls: 'primary', primary: true, fn: () => w1Brief() }]);
+  }
+}
 function w1Brief() {
   let txt = W1_BRIEF[S.day].map(l => '— ' + esc(l)).join('<br><br>');
   if (S.day === 4) txt += `<br><br><span class="dim">Памятка: стоп-лист — ${S.memo.stop.map(esc).join(', ')}; лимит перевода — ${money(S.memo.limit)}.</span>`;
@@ -2514,7 +2548,7 @@ function w1Bali() {
 function w1End() {
   const L = S.log || []; const cnt = r => L.filter(x => r.includes(x.res)).length; const B = S.bribes || []; const DAY_SHORT = { 1: 'Пн', 2: 'Вт', 3: 'Ср', 4: 'Чт', 5: 'Пт' };
   const errs = cnt(['error', 'fooled', 'refused', 'wrong', 'left', 'angry', 'offended']);
-  overlay(`<h2>КОНЕЦ ИСПЫТАТЕЛЬНОЙ НЕДЕЛИ</h2><p>Клиентов: ${L.length} · без ошибок: ${cnt(['ok', 'caught'])} · с ошибками: ${errs}</p>${B.length ? `<p>«Благодарности»: ${B.length} на сумму ${money(B.reduce((a, x) => a + x.sum, 0))}</p><table>${B.map(x => `<tr><td class="dim">${DAY_SHORT[x.day] || 'День ' + x.day}</td><td>${esc(x.name)}</td><td class="dim">${SVC_NAME[x.service] || ''}</td><td>${x.fraud ? 'хулиган' : 'честный'}</td><td class="good">+${x.sum}</td></tr>`).join('')}</table>` : '<p>«Благодарностей» не было.</p>'}<p>В кошельке: ${money(S.bali)}</p>
+  overlay(`<h2>КОНЕЦ ИСПЫТАТЕЛЬНОЙ НЕДЕЛИ</h2><p>Клиентов: ${L.length} · без ошибок: ${cnt(['ok', 'caught'])} · с ошибками: ${errs}</p>${B.length ? `<p>«Благодарности»: ${B.length} на сумму ${money(B.reduce((a, x) => a + x.sum, 0))}</p><table>${B.map(x => `<tr><td class="dim">${DAY_SHORT[x.day] || 'День ' + x.day}</td><td>${esc(x.name)}</td><td class="dim">${SVC_NAME[x.service] || ''}</td><td>${x.fraud ? 'хулиган' : 'честный'}</td><td class="good">+${x.sum}</td></tr>`).join('')}</table>` : '<p>«Благодарностей» не было.</p>'}${S.w1AuditLost ? `<p class="bad">Изъято проверкой ЦБ: ${money(S.w1AuditLost)}</p>` : ''}<p>В кошельке: ${money(S.bali)}</p>
     <p class="dim">Испытательная неделя пройдена.</p>
     <img class="face" src="${faceImg(BOSS_LOOK)}"><p class="dim now">Аркадий Палыч</p><p>«В понедельник бухгалтерия наконец оформит твой перевод. Сто в день — не забудь поблагодарить».</p><p style="clear:both" class="good">Со следующей недели: зарплата, обед и вечер на выбор… и копилка «БАЛИ».</p><p class="dim">Спасибо, что играли!</p>`,
     [{ label: 'В главное меню', cls: 'primary', fn: () => { store.set(SAVE_KEY, null); showTitle(); } }]);
