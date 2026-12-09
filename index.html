@@ -638,7 +638,7 @@ function renderDocs() {
   let stackY = 186; // паспорт и заявление — столбиком под памяткой
   S.cur.docs.forEach((d, i) => {
     const el = document.createElement('div'); el.className = 'doc ' + d.type;
-    if (d.x == null && d.type === 'bill') { const k = S.cur.docs.filter(x => x.type === 'bill').indexOf(d); d.x = 8 + (k % 6) * 57; d.y = Math.max(362, stackY) + Math.floor(k / 6) * 42; d.hx = d.x; d.hy = d.y; }
+    if (d.x == null && d.type === 'bill') { const k = S.cur.docs.filter(x => x.type === 'bill').indexOf(d); d.x = 8 + (k % 4) * 57; d.y = Math.max(362, stackY) + Math.floor(k / 4) * 44; /* 4 в ряд — лампа справа свободна */ d.hx = d.x; d.hy = d.y; }
     if (d.x == null) { d.x = 12; d.y = -1; }
     el.style.left = d.x + 'px'; el.style.top = d.y + 'px';
     const mk = k => (d.marks && d.marks[k] ? ' mk-' + d.marks[k] : '') + (S.refuseMode && S.refSel && S.refSel.d === d && S.refSel.key === k ? ' rsel' : '');
