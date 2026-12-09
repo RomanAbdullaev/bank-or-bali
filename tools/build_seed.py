@@ -1,16 +1,16 @@
 #!/usr/bin/env python3
 """Вшивает data/characters.json в index.html (блок <script id="seed">).
 
-Источник правды по персонажам — data/characters.json (GDD, Q131, Q136).
+Источник правды по персонажам — data/characters.json (docs/editor.md).
 Игра открывается двойным кликом и не умеет подгружать соседние файлы,
-поэтому перед коммитом персонажи копируются внутрь index.html.
+поэтому перед коммитом персонажи копируются внутрь index.html (блок — в конце файла).
 
   python3 tools/build_seed.py           — вшить JSON в index.html
   python3 tools/build_seed.py --check   — только проверить, что они совпадают (код 1, если нет)
   python3 tools/build_seed.py --extract — один раз: вынуть персонажей из index.html в JSON
 
 Баланс и стоп-лист остаются в seed как есть.
-Формат 2: тексты — {ru, en}; постоянные NPC — в том же списке с kind «Постоянный».
+Формат 3: тексты — строки; постоянные NPC — в том же списке с kind «Постоянный».
 """
 import json
 import re
@@ -20,7 +20,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 HTML = ROOT / 'index.html'
 DATA = ROOT / 'data' / 'characters.json'
-FORMAT_VERSION = 2
+FORMAT_VERSION = 3
 SEED_RE = re.compile(r'(<script id="seed" type="application/json">)(.*?)(</script>)', re.S)
 
 
@@ -41,7 +41,7 @@ def validate(chars):
             errors.append(f'#{i}: id «{cid}» повторяется')
         seen.add(cid)
         name = c.get('name')
-        if not str(name.get('ru', '') if isinstance(name, dict) else name or '').strip():
+        if not str(name or '').strip():
             errors.append(f'#{i} ({cid}): пустое имя')
     if errors:
         sys.exit('Ошибки в data/characters.json:\n  ' + '\n  '.join(errors))

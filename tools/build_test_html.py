@@ -4,8 +4,8 @@
 Что меняется (index.html в репозитории не трогается):
 - в панели остаётся только «Играть» и номер версии: «Редакция», «Баланс»,
   «Скачать HTML» и счётчик персонажей скрыты, перейти в них нельзя;
-- на титульном экране одна кнопка «Начать игру» — тестовая версия (испытательная неделя, 5 дней);
-- своё сохранение (не смешивается с основной игрой), «Продолжить» — всегда тестовая;
+- подзаголовок титула — «тестовая версия»;
+- своё сохранение (не смешивается с сохранением сайта);
 - заголовок вкладки «[Тест] …».
 
 Запуск:  python3 tools/build_test_html.py            → dist/bank-or-bali-test-<версия>.html
@@ -25,28 +25,14 @@ EDITS = [
      '</style>\n</head>',
      '#nav [data-v="edit"],#nav [data-v="bal"],#bExport,#dbStatus,#editView,#balView{display:none!important}\n</style>\n</head>'),
     ('подзаголовок титула',
-     '<p class="dim">прототип ${VERSION} · 10 рабочих дней до сокращения</p>',
-     '<p class="dim">тестовая версия ${VERSION} · испытательная неделя, ${B.test.days} рабочих дней</p>'),
-    ('описание версий на титуле',
-     '<p class="dim">Полная версия — ${B.full.days} дней, события по календарю, путёвка ${B.full.baliCost}. '
-     'Тестовая — ${B.test.days} дней: только испытательная неделя.</p>',
-     '<p class="dim">Тестовая версия: испытательная неделя, ${B.test.days} дней.</p>'),
-    ('кнопка «Продолжить»',
-     "label: `Продолжить · день ${sv.day}, ${MODE_NAME[sv.mode || 'test'].toLowerCase()}`",
-     'label: `Продолжить · день ${sv.day}`'),
-    ('кнопки выбора версии',
-     "{ label: 'Полная версия', cls: sv ? '' : 'primary', primary: !sv, fn: () => { useMode('full'); showCreate(); } }, "
-     "{ label: 'Тестовая версия', fn: () => { useMode('test'); showCreate(); } }",
-     "{ label: 'Начать игру', cls: sv ? '' : 'primary', primary: !sv, fn: () => { useMode('test'); showCreate(); } }"),
+     '<p class="dim">прототип ${VERSION} · испытательная неделя',
+     '<p class="dim">тестовая версия ${VERSION} · испытательная неделя'),
     ('отдельное сохранение',
      "const SAVE_KEY = 'bc_save';",
      "const SAVE_KEY = 'bc_save_testbuild';"),
-    ('загрузка — всегда тестовая',
-     "useMode(o.mode || 'test');",
-     "useMode('test');"),
     ('запрет перехода в Редакцию и Баланс',
-     '</script>\n</body>',
-     "</script>\n<script>/* Скачиваемая тестовая сборка: только игра */ { const _sv = showView; showView = () => _sv('play'); }</script>\n</body>"),
+     "b.onclick = () => showView(b.dataset.v));",
+     "b.onclick = () => showView('play'));"),
 ]
 
 
