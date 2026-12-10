@@ -1,15 +1,17 @@
 const { chromium } = require('playwright');
-// Автотест испытательной недели: все исходы у стойки и развилки дней. Запуск: node tools/qa_week1.js
+// Автотест испытательной недели: все исходы у стойки и развилки дней. Запуск: node tools/qa_week1.js [файл.html]
 const path = require('path'), os = require('os');
 const SH = os.tmpdir() + '/';
-const URL = 'file://' + path.resolve(__dirname, '..', 'index.html');
+const URL = 'file://' + path.resolve(process.argv[2] || path.join(__dirname, '..', 'index.html'));
 const results = []; let pg, errs = [];
 const W = ms => pg.waitForTimeout(ms);
 const ev = (f, a) => pg.evaluate(f, a);
 const btn = async txt => { await pg.click('#panel').catch(() => {}); await W(150); await pg.locator('#panel .btns button', { hasText: txt }).first().click(); await W(250); };
+const COV = [];
+const covFlush = async () => { if (!process.env.QA_COV) return; COV.push(...await pg.coverage.stopJSCoverage()); await pg.coverage.startJSCoverage({ reportAnonymousFunctions: true }); };
 async function boot(day) {
-  await pg.goto(URL); await W(400);
-  await ev(() => localStorage.clear()); await pg.reload(); await W(400);
+  await covFlush(); await pg.goto(URL); await W(400);
+  await ev(() => localStorage.clear()); await covFlush(); await pg.reload(); await W(400);
   await btn('Начать игру'); await pg.fill('#ccFirst', 'Тест'); await pg.fill('#ccLast', 'Тестов'); await btn('Подписать');
   await ev(d => { __S.day = d; __api.startDay(); }, day); await W(300);
   const t = await ev(() => document.querySelector('#panel h2') && document.querySelector('#panel h2').textContent);
@@ -43,6 +45,7 @@ function check(name, got, exp) { const ok = Object.entries(exp).every(([k, v]) =
 const rnd = v => ev(v => { window.__r = window.__r || Math.random; Math.random = v == null ? window.__r : () => v; }, v);
 (async () => {
   const b = await chromium.launch(); pg = await b.newPage({ viewport: { width: 1280, height: 800 } });
+  if (process.env.QA_COV) await pg.coverage.startJSCoverage({ reportAnonymousFunctions: true });
   pg.on('pageerror', e => errs.push(e.message)); pg.on('console', m => { if (m.type() === 'error') errs.push(m.text()); });
   await boot(5);
   
@@ -112,5 +115,6 @@ const rnd = v => ev(v => { window.__r = window.__r || Math.random; Math.random =
     check('конец недели (' + nb + ')', { t: end.replace(/\n/g, ' ').slice(0, 400) }, { t: nb >= 2 ? /Изъято проверкой ЦБ: 30.*В кошельке: 70/ : /В кошельке: 100/ });
     if (/БАЛИ»/.test(end)) check('нет «копилка БАЛИ» у Палыча', { t: 'есть' }, { t: 'нет' }); await pg.screenshot({ path: SH + 'end' + nb + '.png' }); }
   console.log('\nИТОГ:', results.filter(r => r[0] === 'PASS').length, 'PASS /', results.length, '| ошибок консоли:', errs.length, errs.slice(0, 5));
+  if (process.env.QA_COV) { await covFlush(); require('fs').writeFileSync(process.env.QA_COV, JSON.stringify(COV)); }
   await b.close(); process.exit(results.every(r => r[0] === 'PASS') && !errs.length ? 0 : 1);
 })().catch(e => { console.log('CRASH', e.message.split('\n')[0]); console.log(results.length); process.exit(1); });
