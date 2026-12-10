@@ -106,14 +106,19 @@ const rnd = v => ev(v => { window.__r = window.__r || Math.random; Math.random =
   await boot(1); await ev(() => { __S.day = 4; __S.w1AuditDone = false; __api.startDay(); }); await W(300); check('Чт утро: предупреждение Илюхи', await ev(() => ({ h: document.querySelector('#panel h2').textContent })), { h: /КОРИДОР/ });
   for (const [sh, exp] of [[1, /У окна/], [0, /У окна/]]) { await ev(s => { __S.day = 3; __S.shadowToday = s; __api.hideOverlay(); __api.w1Evening(); }, sh); await W(1500); await pg.click('#panel').catch(() => {}); await W(200);
     const t = await ev(() => document.querySelector('#panel').innerText); check('Ср вечер, взятка=' + sh, { t: t.slice(0, 200) }, { t: sh ? /путёвкой/ : /не хочу быть/ }); }
-  for (const nb of [2, 1]) { await ev(n => { __S.day = 5; __S.bali = 100; __S.w1AuditLost = 0; __S.bribes = Array.from({ length: n }, (_, k) => ({ day: 3, name: 'x' + k, service: 'card', sum: 20 })).concat([{ day: 3, lesson: true, name: 'Илюха (урок)', service: 'card', sum: 50 }]); __S.results = []; __api.hideOverlay(); __api.w1Summary(); }, nb);
-    await btn('Вечер'); await W(300); const h = await ev(() => document.querySelector('#panel h2').textContent); const bali = await ev(() => __S.bali);
-    check(`Пт итоги: благодарностей ${nb}`, { h, bali }, nb >= 2 ? { h: /ПРОВЕРКА ЦБ/, bali: 70 } : { h: /^ИТОГИ НЕДЕЛИ$/, bali: 100 });
+  const KEEP = { 0: 100, 1: 100, 2: 70, 5: 50, 8: 30 }, SAY = { 0: /повешу тебя на стенку/, 1: /вопросов нет/, 2: /почти треть/, 5: /половина кошелька/, 8: /больше двух третей.*сам тебя уволю/ };
+  for (const nb of [2, 1, 5, 8, 0]) { await ev(n => { __S.day = 5; __S.bali = 100; __S.w1AuditLost = 0; __S.bestWeek = null; __S.log = []; __S.bribes = Array.from({ length: n }, (_, k) => ({ day: 3, name: 'x' + k, service: 'card', sum: 20 })).concat([{ day: 3, lesson: true, name: 'Илюха (урок)', service: 'card', sum: 50 }]); __S.results = []; __api.hideOverlay(); __api.w1Summary(); }, nb);
+    await btn('Вечер'); await W(300); const h = await ev(() => document.querySelector('#panel h2').textContent); const bali = await ev(() => __S.bali); await W(1500); await pg.click('#panel').catch(() => {}); await W(200); const say = await ev(() => document.querySelector('#panel').innerText.replace(/\n/g, ' '));
+    check(`Пт итоги: благодарностей ${nb}`, { h, bali, say: say.slice(0, 400) }, { h: nb >= 2 ? /ПРОВЕРКА ЦБ/ : /^ИТОГИ НЕДЕЛИ$/, bali: KEEP[nb], say: SAY[nb] });
     await btn('Домой'); await btn('Открыть кошелёк'); await btn('Дальше'); await W(300); const jar = await ev(() => document.querySelector('#panel').innerText);
     check('банка «НА БАЛИ»', { t: jar.slice(0, 160) }, { t: /Со следующей недели постара/ });
     await btn('Конец недели'); await W(1500); await pg.click('#panel').catch(() => {}); await W(300); const end = await ev(() => document.querySelector('#panel').innerText);
-    check('конец недели (' + nb + ')', { t: end.replace(/\n/g, ' ').slice(0, 400) }, { t: nb >= 2 ? /Изъято проверкой ЦБ: 30.*В кошельке: 70/ : /В кошельке: 100/ });
+    check('конец недели (' + nb + ')', { t: end.replace(/\n/g, ' ').slice(0, 1200) }, { t: nb >= 2 ? new RegExp('Изъято проверкой ЦБ: ' + (100 - KEEP[nb]) + '.*В кошельке: ' + KEEP[nb]) : nb ? /В кошельке: 100/ : /Ваш портрет — на стене.*В кошельке: 100/ });
+    if (!nb) check('портрет на стене', await ev(() => ({ t: document.querySelector('#wall').innerText.replace(/\n/g, ' ') })), { t: /Лучший сотрудник недели/ });
     if (/БАЛИ»/.test(end)) check('нет «копилка БАЛИ» у Палыча', { t: 'есть' }, { t: 'нет' }); await pg.screenshot({ path: SH + 'end' + nb + '.png' }); }
+  await ev(() => { __api.hideOverlay(); __S.results = [{ name: 'Хулиган', service: 'card', res: 'shadow', fraud: 'photo', bribe: 50 }, { name: 'Честный', service: 'card', res: 'shadow', bribe: 20 }]; __S.doneToday = 2; __api.w1Summary(); });
+  await W(1500); await pg.click('#panel').catch(() => {}); await W(200);
+  check('итог дня: «благодарность» с хулигана — красным', await ev(() => { const td = [...document.querySelectorAll('#panel td')]; return { t: document.querySelector('#panel').innerText.replace(/\n/g, ' '), cls: td[2].className + '|' + td[5].className }; }), { t: /проведён хулиган за «благодарность» \(\+50\) — .*выполнено за «благодарность» \(\+20\)/, cls: 'bad|' });
   console.log('\nИТОГ:', results.filter(r => r[0] === 'PASS').length, 'PASS /', results.length, '| ошибок консоли:', errs.length, errs.slice(0, 5));
   if (process.env.QA_COV) { await covFlush(); require('fs').writeFileSync(process.env.QA_COV, JSON.stringify(COV)); }
   await b.close(); process.exit(results.every(r => r[0] === 'PASS') && !errs.length ? 0 : 1);
