@@ -256,7 +256,7 @@ document.addEventListener('DOMContentLoaded', () => {
 'use strict';
 const PAGE_SRC = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
 const SEED = JSON.parse(document.getElementById('seed').textContent);
-const VERSION = '0.31'; // версия прототипа: меняется только здесь
+const VERSION = '0.32'; // версия прототипа: меняется только здесь
 const $ = id => document.getElementById(id);
 $('ver').textContent = 'v' + VERSION;
 const rnd = n => Math.floor(Math.random() * n);
@@ -605,7 +605,7 @@ let bubbleLine = null, bubbleTimer = null;
 /* Реплика длиннее двух предложений — несколько баблов по 1–2 предложения: следующий — сам через паузу или по клику (на бабл или «Дальше») */
 function splitSay(line) {
   const q = /^«[^«»]*»$/.test(line), body = q ? line.slice(1, -1) : line;
-  const ss = body.split(/(?<=[.!?…])\s+(?=[—–«"(A-ZА-ЯЁ0-9])/); if (ss.length <= 2) return [line];
+  const ss = body.replace(/([.!?…])\s+(?=[—–«"(A-ZА-ЯЁ0-9])/g, '$1\u0001').split('\u0001'); /* без lookbehind: старый Safari его не разбирает */ if (ss.length <= 2) return [line];
   const out = []; for (let i = 0; i < ss.length; i += 2) out.push(ss.slice(i, i + 2).join(' '));
   return q ? out.map(x => '«' + x + '»') : out;
 }
@@ -1101,8 +1101,8 @@ function renderMemo() {
 /* ---------- Клиент под памятку ---------- */
 function setCountry(c, f, x) { const old = f.country; f.country = x; c.country = x; if (c.expected.country != null) c.expected.country = x; if (old) c.lines.hello = c.lines.hello.split(old).join(x); }
 function setAmount(c, f, n) { const old = String(f.amount || ''); n = String(Math.round(n / 100) * 100); f.amount = n; if (c.expected.amount != null) c.expected.amount = n;
-  if (!old) return; const grp = v => v.replace(/\B(?=(\d{3})+(?!\d))/g, ' '); const re = new RegExp('(?<!\\d)' + old.split('').join('[\\s\\u00a0\\u202f]?') + '(?!\\d)', 'g');
-  for (const k in c.lines) if (typeof c.lines[k] === 'string') c.lines[k] = c.lines[k].replace(re, m => /\s|\u00a0|\u202f/.test(m) ? grp(n) : n); }
+  if (!old) return; const grp = v => v.replace(/\B(?=(\d{3})+(?!\d))/g, ' '); const re = new RegExp('(^|\\D)(' + old.split('').join('[\\s\\u00a0\\u202f]?') + ')(?!\\d)', 'g');
+  for (const k in c.lines) if (typeof c.lines[k] === 'string') c.lines[k] = c.lines[k].replace(re, (m, pre, num) => pre + (/\s|\u00a0|\u202f/.test(num) ? grp(n) : n)); }
 function setColor(c, f, col) { const old = c.cardColor; c.cardColor = col; if (f) f.color = col; if (old) c.lines.hello = c.lines.hello.split(old).join(col); }
 /* ---------- Пачка купюр при обмене (Q164, Q174) ---------- */
 const BILL_DEN = [50000, 20000, 10000, 5000, 2000, 1000, 500, 200, 100, 50, 20, 10]; // 1000+ — вымышленные номиналы для крупных сумм

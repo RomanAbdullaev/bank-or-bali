@@ -114,6 +114,17 @@ const rnd = v => ev(v => { window.__r = window.__r || Math.random; Math.random =
     await ev(() => { __S.phase = 'shift'; __S.half = 0; __S.queue = []; __S.cur = null; __api.endHalf(); }); await W(300); await pg.click('#panel').catch(() => {}); await W(200);
     const tl = await ev(() => document.querySelector('#panel').innerText); check('Обед: переход «Перерыв»', { t: tl }, { t: /ПЕРЕРЫВ[\s\S]*столовой/ });
     await btn('В столовую'); check('Обед: после перехода — столовая', { h: await ev(() => document.querySelector('#panel h2').textContent) }, { h: /СТОЛОВАЯ/ }); }
+  { // вернувшийся игрок: сохранение + портрет на стене → «Продолжить»; меню
+    await boot(2); await ev(() => localStorage.setItem('bc_portrait', JSON.stringify({ look: __S.hero.look, name: 'Тест Тестов', date: '01.12.2026' })));
+    await covFlush(); await pg.reload(); await W(500);
+    const t = await ev(() => ({ btns: [...document.querySelectorAll('#panel .btns button')].map(b => b.textContent).join('|'), wall: document.querySelector('#wall').innerText }));
+    check('Повторный запуск: «Продолжить» и портрет на стене', t, { btns: /Продолжить · день 2/, wall: /Лучший сотрудник[\s\S]*Тест Тестов/ });
+    await btn('Продолжить'); check('«Продолжить» ведёт на брифинг дня 2', { h: await ev(() => document.querySelector('#panel h2').textContent), d: await ev(() => __S.day) }, { h: /БРИФИНГ/, d: 2 });
+    await btn('За рабочий стол'); await pg.click('#bMenu'); await W(200);
+    const m = await ev(() => document.querySelector('#menuBox').innerText); await pg.click('#mSound'); const snd = await ev(() => document.querySelector('#mSound').textContent);
+    await pg.click('#mRestart'); await W(150); const r = await ev(() => document.querySelector('#menuBox').innerText); await pg.click('#mNo'); await W(150); await pg.click('#mCont'); await W(150);
+    check('Меню: тексты и кнопки', { m, snd, r, closed: await ev(() => document.querySelector('#menu').classList.contains('hidden')) }, { m: /МЕНЮ[\s\S]*Продолжить[\s\S]*Звук: вкл[\s\S]*Начать заново/, snd: 'Звук: выкл', r: /НАЧАТЬ ЗАНОВО\?[\s\S]*Отмена/, closed: true });
+    await ev(() => localStorage.removeItem('bc_portrait')); }
   await boot(1); await ev(() => { __S.day = 4; __S.w1AuditDone = false; __api.startDay(); }); await W(300); check('Чт утро: предупреждение Илюхи', await ev(() => ({ h: document.querySelector('#panel h2').textContent })), { h: /КОРИДОР/ });
   for (const [sh, exp] of [[1, /У окна/], [0, /У окна/]]) { await ev(s => { __S.day = 3; __S.shadowToday = s; __api.hideOverlay(); __api.w1Evening(); }, sh); await W(1500); await pg.click('#panel').catch(() => {}); await W(200);
     const t = await ev(() => document.querySelector('#panel').innerText); check('Ср вечер, взятка=' + sh, { t: t.slice(0, 200) }, { t: sh ? /путёвкой/ : /не хочу быть/ }); }
