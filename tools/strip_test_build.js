@@ -19,6 +19,10 @@ const SLEEP_FROM = 'Редакция', SLEEP_TO = 'Учебная неделя';
 const SLEEP_ALSO = ['События смены', 'Персонажи из данных'];
 /* Невызванные функции вне спящих разделов, в которых тексты недели 2+. */
 const EXTRA_FNS = ['morningAudit', 'memoBrief', 'robbery', 'cbAsk', 'callDept', 'chooseUnique', 'scandal', 'heatSignal', 'endHeatDay', 'makeBills'];
+/* Функции вне спящих разделов, где невыполненные ветки — недели 2+ (их тексты вычищаются).
+   Остальной код вне спящих разделов не трогается: интерфейс (меню, «Продолжить», портрет на стене) должен работать,
+   даже если автотесты в эту ветку не заходили. */
+const DEAD_TEXT_FNS = ['buildDay', 'startHalf', 'showSummary', 'showBrief', 'newGame', 'startDay'];
 /* Не трогать, даже если автотесты их не вызвали (клавиатура мини-игр). */
 const KEEP_FNS = ['miniKeys'];
 /* Функции, которые вызываются при загрузке, но готовят только мир недели 2+: тело — пустое. */
@@ -57,6 +61,7 @@ function strip(src, covFiles) {
   if (!found) die('карта покрытия устарела: код index.html поменялся после автотестов');
 
   const sf = ts.createSourceFile('game.js', src, ts.ScriptTarget.Latest, true, ts.ScriptKind.JS);
+  let root = null; (function find(n) { if (!root && ts.isArrowFunction(n) && ts.isBlock(n.body)) root = n.body; else ts.forEachChild(n, find); })(sf); // тело DOMContentLoaded
   // спящие отрезки — по заголовкам разделов
   const marks = [...src.matchAll(/\/\* =+ ([^\n]*?)(?: =+ \*\/|\n)/g)].map(x => ({ at: x.index, title: x[1] }));
   const spans = []; let from = null;
@@ -73,7 +78,10 @@ function strip(src, covFiles) {
   const fnName = n => n.name ? n.name.getText(sf) : n.parent && (ts.isVariableDeclaration(n.parent) || ts.isPropertyAssignment(n.parent)) ? n.parent.name.getText(sf) : '';
   const stubBody = n => { const b = n.body; edits.push([b.getStart(sf), b.end, ts.isBlock(b) ? '{}' : '(void 0)']); };
   let stripped = 0, dead = 0;
-  (function walk(n) {
+  const CYR = /[А-Яа-яЁё][А-Яа-яЁё\w \t.,!?—–«»:;()\-…№%/]*/g; // текст без разметки: теги, кавычки, ${…} остаются
+  const wipe = t => t.replace(CYR, '');
+  (function walk(n, fn) {
+    if (ts.isFunctionDeclaration(n) && n.name && n.parent === root) fn = n.name.text;
     if ((ts.isFunctionDeclaration(n) || ts.isFunctionExpression(n) || ts.isArrowFunction(n) || ts.isMethodDeclaration(n)) && n.body) {
       const name = fnName(n), start = n.getStart(sf);
       const covered = [...cov].some(([k, c]) => c > 0 && +k.split(':')[1] === n.end && +k.split(':')[0] <= start + 1 && +k.split(':')[0] >= n.pos);
@@ -89,11 +97,13 @@ function strip(src, covFiles) {
         return;
       }
     }
-    // строки в ветках, которые ни разу не выполнялись, — пустые (структура кода та же)
-    if ((ts.isStringLiteral(n) || ts.isNoSubstitutionTemplateLiteral(n)) && /[А-Яа-яЁё]/.test(n.text) && !ran(n.getStart(sf)) && !(n.parent && ts.isPropertyAssignment(n.parent) && n.parent.name === n)) { edits.push([n.getStart(sf), n.end, ts.isStringLiteral(n) ? "''" : '``']); dead++; }
-    if ((ts.isTemplateHead(n) || ts.isTemplateMiddle(n) || ts.isTemplateTail(n)) && /[А-Яа-яЁё]/.test(n.text) && !ran(n.getStart(sf))) { const t = n.getText(sf); edits.push([n.getStart(sf), n.end, (t[0] === '`' ? '`' : '}') + (t.endsWith('${') ? '${' : '`')]); dead++; }
-    ts.forEachChild(n, walk);
-  })(sf);
+    // в ветках, которые ни разу не выполнялись, — текст вычищается, разметка и код остаются
+    const lit = ts.isStringLiteral(n) || ts.isNoSubstitutionTemplateLiteral(n) || ts.isTemplateHead(n) || ts.isTemplateMiddle(n) || ts.isTemplateTail(n);
+    if (lit && /[А-Яа-яЁё]/.test(n.text) && (inSleep(n.getStart(sf)) || DEAD_TEXT_FNS.includes(fn)) && !ran(n.getStart(sf)) && !(n.parent && ts.isPropertyAssignment(n.parent) && n.parent.name === n)) {
+      edits.push([n.getStart(sf), n.end, wipe(n.getText(sf))]); dead++;
+    }
+    ts.forEachChild(n, c => walk(c, fn));
+  })(sf, '');
   const missing = EMPTY_DATA.concat(STUB_FNS).filter(n => !new RegExp('(const|let|function)\\s+' + n + '\\b').test(src));
   if (missing.length) die('не найдены в коде: ' + missing.join(', ') + ' — обновите списки в tools/strip_test_build.js');
   edits.sort((a, b) => b[0] - a[0]);
