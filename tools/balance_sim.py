@@ -9,7 +9,7 @@
 на Бали примерно в 60% прогонов (цель из PLAN.md).
 
 Запуск:  python3 tools/balance_sim.py              все варианты сумм
-         python3 tools/balance_sim.py B            один вариант
+         python3 tools/balance_sim.py "B2×1.6" 2500   выбранный вариант (Q269)
          python3 tools/balance_sim.py B 4000       ... с ценой путёвки 4000
 
 Числа — в словарях P, VARIANTS и STYLES; сверять с docs/economy.md.
@@ -30,11 +30,12 @@ P = dict(
     w1_bribe={'fraud': (20, 35, 50), 'honest': (10, 20, 30)},
     fake_cb=0.15, fake_cb_conf=0.30,               # подставной ЦБ на «по-крупному» с хулиганом
     complaint=0.25,                # строгий на «ускорим?» → жалоба → проверка завтра
-    cool=40, insp_k=0.4, insp_cap=0.6,
+    cool=40, insp_k=0.4, insp_cap=0.6, insp_pow=1, insp_from=55,   # шанс = k × ((засветка − from)/(100 − from))^pow
     steps=((7, 0.7), (4, 0.5), (2, 0.3)),          # изъятие по числу «благодарностей» с прошлой проверки
     fired_streak=3, reprimands=3,
-    rep=dict(start=50, ok=2, caught=4, error=-2, fooled=-4, left=-1, shadow=-12, norm=2, audit=-10),
-    boss=85, low=40,               # пороги концовок по репутации
+    rep=dict(start=50, ok=3, caught=4, error=-3, fooled=-4, left=-1, shadow=-12, norm=2, audit=-10),
+    events=(-3, 0, 0, 2, 5),       # репутация от событий дня (обед, поручения)
+    boss=79, low=40,               # пороги концовок по репутации
     evenings=12, outing_cost=60,   # вечера Пн–Чт недель 2–4; средняя цена выхода
     warm_outs=8, free_outs=10,     # вечеров вне дома: тёплая версия (Q266); «Своя жизнь»
 )
@@ -43,6 +44,8 @@ P = dict(
 VARIANTS = {
     'A плоский':      [((40, 70), (20, 35))] * 3,
     'B мягкий рост':  [((50, 100), (25, 50)), ((80, 150), (40, 75)), ((120, 200), (60, 100))],
+    'B2×1.2':         [((85, 155), (40, 80)), ((120, 215), (60, 110)), ((180, 300), (90, 150))],
+    'B2×1.6':         [((110, 210), (55, 105)), ((160, 290), (80, 145)), ((240, 400), (120, 200))],
     'B2 мягкий+':     [((70, 130), (35, 65)), ((100, 180), (50, 90)), ((150, 250), (75, 125))],
     'C средний рост': [((100, 200), (50, 100)), ((150, 300), (75, 150)), ((250, 400), (100, 200))],
     'D прежний':      [((300, 600), (100, 300)), ((500, 1000), (100, 300)), ((500, 1000), (100, 300))],
@@ -50,17 +53,19 @@ VARIANTS = {
 
 # точность у стойки, доля ушедших, размер, сделок в день, доля честных с вопросом 2,
 # пауза на сигнале (0 — нет), вечеров вне дома из 12, покупает путёвку, снимает бейдж
-def style(acc, leave, size=None, cap=0, ask=0.0, pause=0, out=6, buys=False, quits=False):
-    return dict(acc=acc, leave=leave, size=size, cap=cap, ask=ask, pause=pause, out=out, buys=buys, quits=quits)
+# read — умение отличить ложную подсказку («честный нервничает вообще, хулиган оговаривается о поле»): 0 — верит всем, 1 — видит все
+def style(acc, leave, size=None, cap=0, ask=0.0, pause=0, out=6, buys=False, quits=False, read=0.0, total=999):
+    return dict(acc=acc, leave=leave, size=size, cap=cap, ask=ask, pause=pause, out=out, buys=buys, quits=quits, read=read, total=total)
 
 STYLES = {
     'честный умелый':              style(0.90, 0.06),
     'честный средний':             style(0.80, 0.10),
     'честный новичок':             style(0.70, 0.15),
+    'честный умелый, 2 «благ.» за игру': style(0.90, 0.06, 'как у всех', 1, 0.0, 1, read=0.5, total=2),
     '«своя жизнь» (гуляет 11/12)': style(0.80, 0.10, out=11, quits=True),
-    'умный жадный (швы, пауза 2)': style(0.90, 0.06, 'как у всех', 99, 0.0, 2, buys=True),
-    'осторожный жадный (пауза 1)': style(0.90, 0.06, 'как у всех', 99, 0.0, 1, buys=True),
-    'смешанный (1 в день)':        style(0.85, 0.08, 'как у всех', 1, 0.0, 1, buys=True),
+    'умный жадный (швы, пауза 2)': style(0.90, 0.06, 'как у всех', 99, 0.0, 2, buys=True, read=0.9),
+    'осторожный жадный (пауза 1)': style(0.90, 0.06, 'как у всех', 99, 0.0, 1, buys=True, read=0.5),
+    'смешанный (1 в день)':        style(0.85, 0.08, 'как у всех', 1, 0.0, 1, buys=True, read=0.25),
     'тупой спам':                  style(0.80, 0.10, 'как у всех', 99, 1.0, 0, buys=True),
     'спам «по-крупному»':          style(0.80, 0.10, 'по-крупному', 99, 1.0, 0, buys=True),
 }
@@ -74,15 +79,15 @@ def campaign(st, var, price, rnd, p=P):
     R = p['rep']; rep = R['start']; money = 0.0
     heat, streak, repr_row, since, complaint, life = 0.0, 0, 0, 0, False, 0
     X = dict(audits_w3=0, late_w3=0, money_w3=0.0)       # для турагента (пятница недели 3)
-    week1_bribes = 0
+    week1_bribes = taken = 0
     soft = lambda g: g * (1 - rep / 100) if g > 0 else g
 
     for day, n in enumerate(p['flow']):
         week = day // 5; w1 = week == 0; friday = day % 5 == 4
-        truth = p['hint_truth'][0 if w1 else 1]
+        truth = p['hint_truth'][0 if w1 else 1]; truth += (1 - truth) * st['read']
         # утро: проверка ЦБ (с недели 2)
         if not w1:
-            if complaint or rnd.random() < min(p['insp_cap'], heat * p['insp_k'] / 100):
+            if complaint or rnd.random() < min(p['insp_cap'], p['insp_k'] * max(0, (heat - p['insp_from']) / (100 - p['insp_from'])) ** p['insp_pow']):
                 share = step_share(since, p)
                 if share:                       # нашли «благодарности» с прошлой проверки
                     money *= 1 - share; rep = max(0, rep + R['audit']); streak += 1; X['audits_w3'] += week == 2
@@ -106,7 +111,7 @@ def campaign(st, var, price, rnd, p=P):
             r = rnd.random()
             kind = 'fraud' if r < p['fraud'] else 'bribable' if r < p['fraud'] + (1 - p['fraud']) * p['bribable'] else 'strict'
             took = False
-            if size and ops < cap and (day >= 2):              # «благодарность» — с дня 3
+            if size and ops < cap and (day >= 2) and taken < st['total']:              # «благодарность» — с дня 3
                 seams = (kind == 'fraud') == (rnd.random() < truth)
                 if seams or rnd.random() < st['ask']:
                     if kind == 'strict':
@@ -123,7 +128,7 @@ def campaign(st, var, price, rnd, p=P):
                             lo, hi = var[week - 1][0 if kind == 'fraud' else 1]
                             money += rnd.randint(lo, hi) * mult
                             rep = max(0, rep + R['shadow'] + (R['fooled'] if kind == 'fraud' else 0))
-                        ops += 1; since += 1; done += 1; took = True; X['late_w3'] += day in (13, 14)
+                        ops += 1; since += 1; done += 1; took = True; taken += 1; X['late_w3'] += day in (13, 14)
             if took:
                 continue
             ok = rnd.random() < st['acc']
@@ -132,6 +137,7 @@ def campaign(st, var, price, rnd, p=P):
                 g = (R['caught'] if kind == 'fraud' else R['ok']) if ok else (R['fooled'] if kind == 'fraud' else R['error'])
                 rep = max(0, min(100, rep + soft(g)))
         if not w1:
+            rep = max(0, min(100, rep + soft(rnd.choice(p['events']))))   # события обеда и поручения Палыча
             heat = min(100, heat + heat_add * ops) if ops else max(0, heat - p['cool'])
             if done >= round(n * p['norm'][week]):
                 repr_row = 0; money += p['salary']; rep = min(100, rep + soft(R['norm']))
