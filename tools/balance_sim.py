@@ -9,7 +9,7 @@
 на Бали примерно в 60% прогонов (цель из PLAN.md).
 
 Запуск:  python3 tools/balance_sim.py              все варианты сумм
-         python3 tools/balance_sim.py "B2×1.6" 2500   выбранный вариант (Q269)
+         python3 tools/balance_sim.py "B2×1.6" 2600   выбранный вариант (Q269)
          python3 tools/balance_sim.py B 4000       ... с ценой путёвки 4000
 
 Числа — в словарях P, VARIANTS и STYLES; сверять с docs/economy.md.
@@ -103,8 +103,10 @@ def campaign(st, var, price, rnd, p=P):
         size = st['size']; cap = st['cap'] if size and not (st['pause'] and signal >= st['pause']) else 0
         if size:
             mult, a_fraud, a_brib, heat_add = p['sizes'][size]
-        ops = done = 0
-        for _ in range(n):
+        ops = done = half_ops = 0
+        for ci in range(n):
+            if not w1 and ci == n // 2:                         # обед: засветка за первую половину дня (Q277)
+                heat = min(100, heat + heat_add * half_ops) if half_ops else max(0, heat - p['cool']); half_ops = 0
             if rnd.random() < st['leave']:
                 if not w1: rep = max(0, rep + R['left'])
                 continue
@@ -128,7 +130,7 @@ def campaign(st, var, price, rnd, p=P):
                             lo, hi = var[week - 1][0 if kind == 'fraud' else 1]
                             money += rnd.randint(lo, hi) * mult
                             rep = max(0, rep + R['shadow'] + (R['fooled'] if kind == 'fraud' else 0))
-                        ops += 1; since += 1; done += 1; took = True; taken += 1; X['late_w3'] += day in (13, 14)
+                        ops += 1; half_ops += 1; since += 1; done += 1; took = True; taken += 1; X['late_w3'] += day in (13, 14)
             if took:
                 continue
             ok = rnd.random() < st['acc']
@@ -138,7 +140,7 @@ def campaign(st, var, price, rnd, p=P):
                 rep = max(0, min(100, rep + soft(g)))
         if not w1:
             rep = max(0, min(100, rep + soft(rnd.choice(p['events']))))   # события обеда и поручения Палыча
-            heat = min(100, heat + heat_add * ops) if ops else max(0, heat - p['cool'])
+            heat = min(100, heat + heat_add * half_ops) if half_ops else max(0, heat - p['cool'])   # остывание за полдня
             if done >= round(n * p['norm'][week]):
                 repr_row = 0; money += p['salary']; rep = min(100, rep + soft(R['norm']))
             else:
