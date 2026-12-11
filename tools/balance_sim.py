@@ -20,7 +20,7 @@ import sys
 
 P = dict(
     flow=[6] * 5 + [8] * 5 + [8] * 5 + [10] * 5,   # клиентов в день по неделям
-    norm=5 / 8,                    # норма — доля от потока
+    norm=(None, 3 / 8, 4 / 8, 5 / 10),  # норма по неделям 2–4 (Q264)
     salary=100, salary_low=50,     # зарплата с недели 2; ниже нормы — 50
     fraud=0.20, bribable=0.30,     # доля хулиганов; подкупных среди честных
     hint_truth=(1.0, 0.8),         # правдивость «швов» и вопроса 2: неделя 1 / дальше
@@ -33,10 +33,10 @@ P = dict(
     cool=40, insp_k=0.4, insp_cap=0.6,
     steps=((7, 0.7), (4, 0.5), (2, 0.3)),          # изъятие по числу «благодарностей» с прошлой проверки
     fired_streak=3, reprimands=3,
-    rep=dict(start=50, ok=2, caught=4, error=-4, fooled=-4, left=-3, shadow=-12, norm=2, audit=-10),
-    boss=70, low=40,               # пороги концовок по репутации
+    rep=dict(start=50, ok=2, caught=4, error=-2, fooled=-4, left=-1, shadow=-12, norm=2, audit=-10),
+    boss=85, low=40,               # пороги концовок по репутации
     evenings=12, outing_cost=60,   # вечера Пн–Чт недель 2–4; средняя цена выхода
-    life_warm=6, life_free=10,     # «жизнь»: тёплая версия; «Своя жизнь»
+    warm_outs=8, free_outs=10,     # вечеров вне дома: тёплая версия (Q266); «Своя жизнь»
 )
 
 # Базы «Как у всех» для недель 2, 3, 4: (хулиган от, до), (честный от, до)
@@ -73,6 +73,7 @@ def step_share(n, p):
 def campaign(st, var, price, rnd, p=P):
     R = p['rep']; rep = R['start']; money = 0.0
     heat, streak, repr_row, since, complaint, life = 0.0, 0, 0, 0, False, 0
+    X = dict(audits_w3=0, late_w3=0, money_w3=0.0)       # для турагента (пятница недели 3)
     week1_bribes = 0
     soft = lambda g: g * (1 - rep / 100) if g > 0 else g
 
@@ -84,9 +85,9 @@ def campaign(st, var, price, rnd, p=P):
             if complaint or rnd.random() < min(p['insp_cap'], heat * p['insp_k'] / 100):
                 share = step_share(since, p)
                 if share:                       # нашли «благодарности» с прошлой проверки
-                    money *= 1 - share; rep = max(0, rep + R['audit']); streak += 1
+                    money *= 1 - share; rep = max(0, rep + R['audit']); streak += 1; X['audits_w3'] += week == 2
                     if streak >= p['fired_streak']:
-                        return 'уволен (ЦБ)', money, rep, life
+                        return 'уволен (ЦБ)', money, rep, life, X
                 else:
                     streak = 0                  # проверка ничего не нашла
                 heat /= 2; since = 0
@@ -122,7 +123,7 @@ def campaign(st, var, price, rnd, p=P):
                             lo, hi = var[week - 1][0 if kind == 'fraud' else 1]
                             money += rnd.randint(lo, hi) * mult
                             rep = max(0, rep + R['shadow'] + (R['fooled'] if kind == 'fraud' else 0))
-                        ops += 1; since += 1; done += 1; took = True
+                        ops += 1; since += 1; done += 1; took = True; X['late_w3'] += day in (13, 14)
             if took:
                 continue
             ok = rnd.random() < st['acc']
@@ -132,37 +133,38 @@ def campaign(st, var, price, rnd, p=P):
                 rep = max(0, min(100, rep + soft(g)))
         if not w1:
             heat = min(100, heat + heat_add * ops) if ops else max(0, heat - p['cool'])
-            if done >= round(n * p['norm']):
+            if done >= round(n * p['norm'][week]):
                 repr_row = 0; money += p['salary']; rep = min(100, rep + soft(R['norm']))
             else:
                 repr_row += 1; money += p['salary_low']
                 if repr_row >= p['reprimands']:
-                    return 'уволен (норма)', money, rep, life
+                    return 'уволен (норма)', money, rep, life, X
             if not friday:                                       # вечер Пн–Чт
                 if rnd.random() < st['out'] / p['evenings'] and money >= p['outing_cost']:
-                    money -= p['outing_cost']; life += 1 + rnd.choice([0, 0, 1, 1, 2])
-        elif friday:                                             # пятничная проверка недели 1
+                    money -= p['outing_cost']; life += 1
+        if day == 14: X['money_w3'] = money
+        elif friday and w1:                                             # пятничная проверка недели 1
             share = step_share(week1_bribes, p)
             money *= 1 - share
     if st['buys'] and money >= price:
-        return 'Бали', money, rep, life
-    if st['quits'] and life >= p['life_free']:
-        return 'Своя жизнь', money, rep, life
+        return 'Бали', money, rep, life, X
+    if st['quits'] and life >= p['free_outs']:
+        return 'Своя жизнь', money, rep, life, X
     if rep >= p['boss']:
-        return 'Начальник отдела', money, rep, life
+        return 'Начальник отдела', money, rep, life, X
     if rep >= p['low']:
-        return 'Сотрудник месяца', money, rep, life
-    return 'реп. < 40', money, rep, life
+        return 'Сотрудник месяца', money, rep, life, X
+    return 'уволен (итог)', money, rep, life, X   # Q265: реп. < 40 и на путёвку не хватило
 
 
-ENDS = ['Бали', 'Начальник отдела', 'Сотрудник месяца', 'Своя жизнь', 'реп. < 40', 'уволен (ЦБ)', 'уволен (норма)']
+ENDS = ['Бали', 'Начальник отдела', 'Сотрудник месяца', 'Своя жизнь', 'уволен (итог)', 'уволен (ЦБ)', 'уволен (норма)']
 
 
 def run(name, var, price, n=3000, seed=1):
     rnd = random.Random(seed); st = STYLES[name]
     res = [campaign(st, var, price, rnd) for _ in range(n)]
     share = {e: sum(r[0] == e for r in res) / n * 100 for e in ENDS}
-    warm = sum(r[3] >= P['life_warm'] for r in res) / n * 100
+    warm = sum(r[3] >= P['warm_outs'] for r in res) / n * 100
     money = sorted(r[1] for r in res)
     return share, warm, money[n // 2], money[int(n * 0.95)]
 
