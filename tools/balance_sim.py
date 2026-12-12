@@ -38,6 +38,8 @@ P = dict(
     boss=79, low=40,               # пороги концовок по репутации
     evenings=12, outing_cost=60,   # вечера Пн–Чт недель 2–4; средняя цена выхода
     warm_outs=8, free_outs=10,     # вечеров вне дома: тёплая версия (Q266); «Своя жизнь»
+    # VIP (Q291–Q292, Q303–Q308): неделя 4, один в день после обеда, занимает время двух клиентов
+    vip=dict(on=True, money=2, heat=2, norm=2, ok=6, error=-6, refuse=4, left=-6, leave=2, hooligans=2),
 )
 
 # Базы «Как у всех» для недель 2, 3, 4: (хулиган от, до), (честный от, до)
@@ -104,9 +106,31 @@ def campaign(st, var, price, rnd, p=P):
         if size:
             mult, a_fraud, a_brib, heat_add = p['sizes'][size]
         ops = done = half_ops = 0
-        for ci in range(n):
+        V = p['vip']; vip_day = V['on'] and week == 3
+        if vip_day and day == 15:
+            vips = ['fraud'] * V['hooligans'] + ['strict'] * (4 - V['hooligans']); rnd.shuffle(vips); vips.append('strict')   # пятница — председатель
+        for ci in range(n - (2 if vip_day else 0)):
             if not w1 and ci == n // 2:                         # обед: засветка за первую половину дня (Q277)
                 heat = min(100, heat + heat_add * half_ops) if half_ops else max(0, heat - p['cool']); half_ops = 0
+            if vip_day and ci == n // 2:                        # VIP — первым после обеда
+                vk = vips[day - 15]
+                if rnd.random() < st['leave'] * V['leave']:
+                    rep = max(0, rep + V['left'])
+                elif vk == 'fraud' and size and ops < cap and taken < st['total']:   # хулиган-VIP сам предлагает
+                    if size == 'по-крупному' and rnd.random() < p['fake_cb']:
+                        money *= 1 - p['fake_cb_conf']; rep = max(0, rep + R['audit']); ops += 1; since += 1
+                    else:
+                        lo, hi = var[week - 1][0]
+                        money += rnd.randint(lo, hi) * mult * V['money']
+                        rep = max(0, rep + R['shadow'] + R['fooled'])
+                        ops += 1; half_ops += V['heat']; since += 1; done += V['norm']; taken += 1
+                else:
+                    if vk == 'strict' and size and ops < cap and rnd.random() < st['ask'] and rnd.random() < p['complaint']:
+                        complaint = True
+                    ok = rnd.random() < st['acc']
+                    if ok: done += V['norm']
+                    g = (V['refuse'] if vk == 'fraud' else V['ok']) if ok else V['error']
+                    rep = max(0, min(100, rep + soft(g)))
             if rnd.random() < st['leave']:
                 if not w1: rep = max(0, rep + R['left'])
                 continue
