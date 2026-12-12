@@ -39,7 +39,7 @@ P = dict(
     evenings=12, outing_cost=60,   # вечера Пн–Чт недель 2–4; средняя цена выхода
     warm_outs=8, free_outs=10,     # вечеров вне дома: тёплая версия (Q266); «Своя жизнь»
     # VIP (Q291–Q292, Q303–Q308): неделя 4, один в день после обеда, занимает время двух клиентов
-    vip=dict(on=True, money=2, heat=2, norm=2, ok=6, error=-6, refuse=4, left=-6, leave=2, hooligans=2),
+    vip=dict(on=True, money=2, heat=2, norm=2, ok=6, error=-4, refuse=4, left=-4, leave=2, hooligans=2),
 )
 
 # Базы «Как у всех» для недель 2, 3, 4: (хулиган от, до), (честный от, до)
