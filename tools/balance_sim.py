@@ -9,7 +9,7 @@
 на Бали примерно в 60% прогонов (цель из PLAN.md).
 
 Запуск:  python3 tools/balance_sim.py              все варианты сумм
-         python3 tools/balance_sim.py "B2×1.6" 2600   выбранный вариант (Q269)
+         python3 tools/balance_sim.py "B2×1.6" 3000   выбранный вариант (Q309)
          python3 tools/balance_sim.py B 4000       ... с ценой путёвки 4000
 
 Числа — в словарях P, VARIANTS и STYLES; сверять с docs/economy.md.
