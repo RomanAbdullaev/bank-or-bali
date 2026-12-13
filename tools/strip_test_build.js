@@ -28,7 +28,7 @@ const KEEP_FNS = ['miniKeys'];
 /* Функции, которые вызываются при загрузке, но готовят только мир недели 2+: тело — пустое. */
 const STUB_FNS = ['setupLunch070', 'setupLunch090'];
 /* Данные недели 2+: initializer → [] / {}. */
-const EMPTY_DATA = ['KIND_KEYS', 'KIND_I', 'EVE', 'LOC', 'SPECIAL', 'END', 'BRIEF', 'HINTS', 'QUOTES', 'HEAT_LINES', 'RUMOR', 'HOME_NO', 'PLACES', 'DISHES', 'FOOD', 'EV'];
+const EMPTY_DATA = ['KIND_KEYS', 'KIND_I', 'EVE', 'LOC', 'SPECIAL', 'END', 'BRIEF', 'HINTS', 'QUOTES', 'HEAT_LINES', 'RUMOR', 'HOME_NO', 'PLACES', 'DISHES', 'FOOD', 'EV', 'CAMP', 'ENDS', 'NEW_SVC', 'C2_TRICKS'];
 /* Данные, где нужна структура, но не подписи: все строки, кроме первой в каждой строке таблицы, → ''. */
 const LABEL_DATA = ['BAL_META'];
 /* Постоянные NPC, которые есть в неделе 1 (внешность из seed). Остальной seed — вон. */
