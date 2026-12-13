@@ -70,7 +70,7 @@ canvas{image-rendering:pixelated}
 #props{position:absolute;right:8px;top:8px;display:flex;flex-direction:column;gap:6px;align-items:flex-end}
 .prop{font-size:6px;background:#1a1c2c;border:2px solid #000;padding:4px 6px;color:var(--acc)}
 #jar{position:absolute;left:188px;top:10px;width:64px;text-align:center;font-size:6px;line-height:9px;color:#ffcd75;z-index:1}#jarCv{width:40px;height:52px;display:block;margin:0 auto 2px}#jar .jl{color:#fff}
-#catCv{position:absolute;left:10px;bottom:12px;width:80px;height:48px;display:none;pointer-events:none}
+#catCv{position:absolute;right:8px;bottom:142px;width:80px;height:48px;display:none;pointer-events:none}
 #itemCv{position:absolute;left:96px;bottom:12px;width:48px;height:60px;display:none;z-index:3;cursor:pointer;image-rendering:pixelated}
 .bigstamp{position:absolute;left:70px;top:230px;z-index:5;font-size:22px;padding:6px 12px;border:4px solid;transform:rotate(-10deg);pointer-events:none;animation:stampIn .25s ease-out both;background:rgba(244,236,214,.15)}
 .bigstamp.ok{color:#38b764;border-color:#38b764}.bigstamp.no{color:#b13e53;border-color:#b13e53}
@@ -91,7 +91,7 @@ canvas{image-rendering:pixelated}
 .scene{display:block;width:560px;height:315px;margin:0 auto 10px;border:3px solid #000;image-rendering:pixelated}.scene.sm{width:480px;height:270px}
 #lampZone{position:absolute;left:150px;top:404px;width:140px;height:102px;display:none;align-items:flex-end;justify-content:center;padding-bottom:10px;font-size:6px;color:rgba(230,200,255,.55);clip-path:polygon(63% 0,93% 0,100% 100%,0 100%);background:radial-gradient(ellipse 70% 30% at 55% 88%,rgba(190,110,255,.55),rgba(150,70,255,.12) 70%,transparent),linear-gradient(180deg,rgba(181,107,255,.32),rgba(140,70,240,.2));pointer-events:none;animation:uvHum 2.4s steps(4) infinite}
 #scanZone{position:absolute;left:14px;top:420px;width:118px;height:76px;display:none;align-items:flex-end;justify-content:center;padding-bottom:6px;font-size:6px;color:#94b0c2;background:#333c57;border:3px solid #000;box-shadow:inset 0 0 0 2px #566c86;overflow:hidden}#scanZone.on{display:flex}#scanZone i{position:absolute;left:0;right:0;top:0;height:3px;background:#73eff7;opacity:0}#scanZone.scan i{opacity:1;animation:scanBar 1s linear}@keyframes scanBar{from{top:0}to{top:100%}}
-#normT{float:right;color:#94b0c2}#normT.good{color:#38b764}.vipbar{width:100%;color:#ffcd75;font-size:8px;margin-bottom:2px}.bigstamp.vip{color:#ffcd75;border-color:#ffcd75}.qslot.watcher{opacity:.75;cursor:help;border-style:dashed}
+#screen h3{display:flex;justify-content:space-between;align-items:baseline;height:12px;white-space:nowrap}#normT{font-size:7px;color:#94b0c2}#normT.good{color:#38b764}.vipbar{width:100%;color:#ffcd75;font-size:8px;margin-bottom:2px}.bigstamp.vip{color:#ffcd75;border-color:#ffcd75}.qslot.watcher{opacity:.75;cursor:help;border-style:dashed}
 .cmtab{font-size:16px;color:#73eff7;background:#1a1c2c;border:3px solid #000;padding:6px 10px;margin:6px 0;text-align:right}.cmtab.bad{color:#b13e53}.invtray{display:flex;gap:4px;margin:6px 0}.invtray .slot{flex:1;min-height:30px;background:#5d275d;border:2px solid #000;font-size:6px;display:flex;align-items:center;justify-content:center;text-align:center;color:#ffcd75;padding:2px}.invtray .slot.on{background:#7a3b78;color:#fff}.invbox{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}.invbox button{font-size:6px;min-height:28px;padding:2px}.invbox button.done{opacity:.25}
 #lampZone.on{display:flex}#lampZone.hot{background:radial-gradient(ellipse 75% 34% at 55% 88%,rgba(220,160,255,.8),rgba(170,90,255,.3) 70%,transparent),linear-gradient(180deg,rgba(200,130,255,.55),rgba(160,80,255,.38));color:#fff}
 @keyframes uvHum{0%,100%{opacity:1}50%{opacity:.85}75%{opacity:.95}}
@@ -150,7 +150,7 @@ canvas{image-rendering:pixelated}
 .mem button canvas{width:48px;height:48px}.mem button.done{opacity:.35}
 #toast{position:absolute;left:304px;top:470px;width:352px;text-align:center;font-size:8px;line-height:12px;padding:6px;background:#000;border:2px solid var(--acc);color:var(--acc);display:none;z-index:95}
 #toast.bad{border-color:#ef7d57;color:#ef7d57}#toast.good{border-color:#a7f070;color:#a7f070}
-#evBadge{position:absolute;left:216px;top:84px;font-size:6px;color:#ffcd75;background:#000;border:2px solid #ffcd75;padding:2px 4px;display:none;z-index:5}
+#evBadge{font-size:7px;color:#ffcd75;background:#000;border:2px solid #ffcd75;padding:2px 4px;display:none}
 /* ---------- Редакция ---------- */
 #editView{gap:0;overflow:hidden}
 #list{width:min(460px,46%);display:flex;flex-direction:column;border-right:3px solid var(--panel);background:#141626}
@@ -213,17 +213,16 @@ legend{font-family:'Press Start 2P',monospace;font-size:9px;color:var(--acc);pad
 
 <section id="playView" class="view on">
  <div id="wrap"><div id="game">
-  <div id="top"><span id="tDay"></span><span id="tHalf" class="dim"></span><span class="sp"></span><span id="tNorm"></span><span id="tRep"></span><button id="bSpeed"></button><button id="bMenu">Меню</button></div>
+  <div id="top"><span id="tDay"></span><span id="tHalf" class="dim"></span><span id="evBadge"></span><span class="sp"></span><span id="tNorm"></span><span id="tRep"></span><button id="bSpeed"></button><button id="bMenu">Меню</button></div>
   <div id="left">
     <div id="winFrame"><canvas id="weather" width="96" height="48"></canvas></div>
-    <div id="evBadge"></div>
     <div id="wall"></div>
     <div id="clientBox"><canvas id="clientCv" width="24" height="24"></canvas><div id="clientName"></div><div id="bubble"></div><button id="tutNext">Дальше ▸</button></div>
     <div id="queueTitle"></div><div id="queue"></div>
   </div>
   <div id="desk"><div id="scanZone"><i></i>СКАНЕР</div><div id="note"></div><div id="jar"><canvas id="jarCv" width="20" height="26"></canvas><div class="jl">БАЛИ</div><div id="jarTxt"></div></div><canvas id="catCv" width="20" height="12"></canvas><canvas id="itemCv" width="16" height="20" title="Подарок Маши"></canvas><div id="props"></div><div id="lampZone"></div><div id="docs"></div><canvas id="lampCv" width="40" height="44"></canvas></div>
   <div id="term">
-    <div id="screen"><h3>ЧЕСТНОБАНК · ТЕРМИНАЛ v1.98<span id="normT"></span></h3><div id="ops"></div><div id="fields"></div><div id="callStatus"></div><div id="termHint"></div></div>
+    <div id="screen"><h3><span>ЧЕСТНОБАНК · ТЕРМИНАЛ</span><span id="normT"></span></h3><div id="ops"></div><div id="fields"></div><div id="callStatus"></div><div id="termHint"></div></div>
     <div id="actions"><button id="bDo" class="primary">Выполнить</button><button id="bRefuse" class="danger">Отказать</button><button id="bShadow" class="shadow">«Благодарность»</button><button id="bAsk">Спросить</button><button id="bCall">Позвонить в отдел</button><button id="bRefOk" class="danger rf">Подтвердить отказ</button><button id="bRefBack" class="rf">Вернуться к операциям</button></div>
     <div id="offerTag"></div>
   </div>
@@ -259,7 +258,7 @@ document.addEventListener('DOMContentLoaded', () => {
 'use strict';
 const PAGE_SRC = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
 const SEED = JSON.parse(document.getElementById('seed').textContent);
-const VERSION = '0.33'; // версия прототипа: меняется только здесь
+const VERSION = '0.34'; // версия прототипа: меняется только здесь
 const $ = id => document.getElementById(id);
 $('ver').textContent = 'v' + VERSION;
 const rnd = n => Math.floor(Math.random() * n);
@@ -460,6 +459,12 @@ function applyComplication(c, featured = false) {
   const opts = featured ? [] : ['photo']; if (form) opts.push('signature'); if (!opts.length) return; // «Позвонить в отдел» — на парковке (Q186)
   
   const k = pick(opts); const fraud = !featured && Math.random() < CFG.compFraud; c.comp = k;
+  if (fraud) { const tr = ['photo', 'expired', 'mismatch']; if (form) tr.push('signature'); const t = pick(tr); c.comp = t; c.honest = false; c.fraud = t; // раньше почти всегда было фото
+    if (t === 'photo') p.look = mutateLook(c.look);
+    if (t === 'expired') p.expires = fmtDate(addDays(today(), -(20 + rnd(700))));
+    if (t === 'mismatch') { p.name = pick(NAMES.filter(n => n !== c.name && guessGender(n) === c.gender)) || p.name; p.look = randomLook(c.gender); }
+    if (t === 'signature') { const sg = 1 + rnd(1e9); p.sig = sg; form.sig = sg + 7 + rnd(1e6); }
+    return; }
   if (k === 'signature') { const sg = 1 + rnd(1e9); p.sig = sg; form.sig = fraud ? sg + 7 + rnd(1e6) : sg; if (fraud) { c.honest = false; c.fraud = 'signature'; } }
   if (k === 'photo') { if (fraud) { p.look = mutateLook(c.look); c.honest = false; c.fraud = 'photo'; } else c.comp = null; }
   if (k === 'call') { c.needsCall = true; if (Math.random() < CFG.callBlock) { c.callBlocked = true; c.honest = false; c.fraud = 'blocked'; c.offer = 0; } }
@@ -652,6 +657,11 @@ const DOC_FIELDS = { passport: [['name', 'name'], ['birth', null], ['sex', null]
 const SERVICE_FIELDS = { card: ['name', 'passport'], transfer: ['name', 'passport', 'amount', 'country'], exchange: ['amount', 'currency'], close: ['name', 'account'], deposit: ['name', 'passport', 'amount'], crypto: ['name', 'passport', 'wallet'], safe: ['name', 'passport', 'box'] };
 const FIELD_LAB = { name: 'ФИО', passport: '№ паспорта', amount: 'Сумма', country: 'Страна получателя', currency: 'Валюта', account: '№ счёта', wallet: 'Адрес кошелька', box: '№ ячейки' };
 const isExpired = s => { const [dd, mm, yy] = s.split('.').map(Number); return new Date(yy, mm - 1, dd) < today(); };
+const textW = n => { const r = document.createRange(); r.selectNodeContents(n); return r.getBoundingClientRect().width; };
+function fitRows(el) { // длинное имя или страна не вылезают за документ: шрифт значения (а если мало — и подписи) уменьшается
+  el.querySelectorAll('.row').forEach(row => { const v = row.querySelector('.val'), l = row.querySelector('.lab'); if (!v || !l) return; v.style.whiteSpace = l.style.whiteSpace = 'nowrap';
+    const room = row.getBoundingClientRect().width, gap = 4 * (S.scale || 1); let fs = 6;
+    while (textW(l) + textW(v) + gap > room && fs > 3.5) { fs -= 0.5; v.style.fontSize = fs + 'px'; if (fs <= 4.5) l.style.fontSize = fs + 'px'; } }); }
 function renderDocs() {
   const box = $('docs'); box.innerHTML = ''; if (!S.cur) return;
   S.cur.docs.forEach((d, i) => {
@@ -675,7 +685,7 @@ function renderDocs() {
     el.innerHTML = html;
     if (d.type === 'passport') drawFace(el.querySelector('canvas.ph'), d.look);
     el.querySelectorAll('canvas.sig').forEach(cv => drawSig(cv, Number(cv.dataset.seed)));
-    box.appendChild(el); attachDrag(el, d);
+    box.appendChild(el); attachDrag(el, d); fitRows(el);
   });
   tutPaint();
 }
@@ -697,7 +707,7 @@ function renderTerminal0() {
   ['bDo', 'bRefuse', 'bShadow'].forEach(b => $(b).disabled = lock); if (c.deal != null) $('bShadow').disabled = true; $('bAsk').disabled = lock || (c.asked || 0) >= 2; $('bAsk').textContent = c.asked ? 'Ещё спросить' : 'Спросить';
   $('offerTag').textContent = c.deal != null ? (c.fakeOffer ? 'Договорённость: деньги «потом»' : `Договорённость: +${c.deal} после проведения`) : '';
   if (S.refuseMode) {
-    const sel = S.refSel; ops.innerHTML = `<div class="refwhy">Укажите лупой на причину отказа.<br>${sel ? `Причина: <b>${esc(sel.label)}</b>` : '<span class="dim">Причина не выбрана</span>'}</div>`; fields.innerHTML = '';
+    const sel = S.refSel; ops.innerHTML = `<div class="refwhy">Укажите лупой на причину отказа.<br><span class="dim">В бумагах всё чисто, но клиент подозрительный? Укажите лупой на него самого.</span><br>${sel ? `Причина: <b>${esc(sel.label)}</b>` : '<span class="dim">Причина не выбрана</span>'}</div>`; fields.innerHTML = '';
     $('bRefOk').disabled = lock || !sel; $('bRefBack').disabled = lock;
     const cs = $('callStatus'); cs.textContent = callText(c); cs.classList.toggle('blk', !!(c.called && c.callBlocked)); cs.classList.toggle('rsel', !!(sel && sel.key === 'call'));
     $('termHint').textContent = 'Клик лупой по полю — сверка (клиент теряет терпение) и выбор причины. Нет улик в бумагах — укажите на самого клиента.'; return;
@@ -801,6 +811,8 @@ function decide(kind) {
     if (res.refuse) return refuseWith(res.refuse); // фальшивка в пачке — повод к отказу и после «Выполнить» (Q288)
     if (!c.honest) return finish(c, { done: false, rep: CFG.rep.fooled, res: 'fooled', line: c.lines.ok, msg: `Вы провели хулигана: ${FRAUD[c.fraud] || FRAUD.other}.`, cls: 'bad' });
     if (res.fail) return finish(c, { done: false, rep: CFG.rep.error, res: 'error', line: c.lines.err, msg: res.fail, cls: 'bad' });
+    if (res.forbidden) return finish(c, { done: false, rep: CFG.rep.error, res: 'forbidColor', line: c.lines.ok, msg: 'Выпущена карта запрещённого цвета.', cls: 'bad' });
+    if (c.service === 'card' && S.memo && S.memo.color && c.cardColor === S.memo.color) return finish(c, { done: true, rep: CFG.rep.ok, res: 'ok', line: genderize(`Не ${c.cardColor}? Ну раз правила такие… Спасибо.`, c.gender), msg: 'Карта выпущена другого цвета — по правилам дня.', cls: 'good' });
     if (res.colorWrong) return finish(c, { done: true, rep: Math.max(0, CFG.rep.ok - 1), res: 'ok', mark: '✔ Верно, но цвет карты не тот', line: genderize(`Я же просил(а) ${c.cardColor}… Ну ладно, спасибо.`, c.gender), msg: 'Операция проведена, но цвет карты не тот.', cls: '' });
     finish(c, { done: true, rep: CFG.rep.ok, res: 'ok', line: c.lines.ok, msg: 'Операция проведена. Клиент доволен.', cls: 'good' });
   });
@@ -901,7 +913,7 @@ function runMini(c, done) {
     const names = Object.keys(CARD_COLORS);
     miniShow(`<h2>ВЫПУСК КАРТЫ</h2><div>Какую карту выпустить?</div><div class="mopts cards"></div>`);
     const box = $('miniBox').querySelector('.mopts');
-    const choose = i => { closeMini(); done(names[i] === c.cardColor || c.anyColor ? {} : { colorWrong: true }); };
+    const ban = S.memo && S.memo.color; const choose = i => { closeMini(); done(ban && names[i] === ban ? { forbidden: true } : names[i] === c.cardColor || c.anyColor || c.cardColor === ban ? {} : { colorWrong: true }); };
     shuffle(names.map((n, i) => [n, i])).forEach(([n, i]) => { const b = document.createElement('button'); b.className = 'cardc'; b.setAttribute('aria-label', n); b.dataset.c = n; b.innerHTML = `<span class="bcard" style="background:${CARD_COLORS[n]}"><i class="chip"></i><i class="num"></i><b class="bk"><svg class="hs" viewBox="0 0 16 10" shape-rendering="crispEdges" aria-hidden="true"><g fill="currentColor"><rect x="0" y="3" width="3" height="5" opacity=".6"/><rect x="13" y="2" width="3" height="5" opacity=".6"/><rect x="3" y="4" width="7" height="3"/><rect x="4" y="7" width="5" height="1"/><rect x="6" y="2" width="7" height="3"/><rect x="7" y="1" width="3" height="1"/></g><g fill="#000" opacity=".25"><rect x="5" y="5" width="1" height="2"/><rect x="7" y="5" width="1" height="2"/><rect x="9" y="3" width="1" height="2"/></g></svg>ЧЕСТНОБАНК</b></span>`; if (n === 'чёрный') b.firstChild.classList.add('dark'); b.onclick = () => choose(i); box.appendChild(b); });
     miniKeys = k => { const n = Number(k); if (n >= 1 && n <= 4) choose(n - 1); };
   } else if (c.service === 'transfer') {
@@ -941,7 +953,7 @@ function startEvent() {
   if (S.forceCb) type = 'cb';
   S.eventToday = type; S.usedEvents.add(type);
   if (type === 'robbery') { S.robberyDone = true; return robbery(); }
-  S.event = { type, left: 2 }; $('evBadge').style.display = type === 'boss' ? 'none' : 'block'; $('evBadge').textContent = type === 'boss' ? '' : EV[type].title;
+  S.event = { type, left: 2 }; const noBadge = type === 'boss' || type === 'light'; $('evBadge').style.display = noBadge ? 'none' : 'inline-block'; $('evBadge').textContent = noBadge ? '' : EV[type].title; // свет — видно и так
   renderNote();
   if (type === 'boss') { if (!S.queue.length && !S.cur) endHalf(); return; }
   const cont = () => { if (type === 'cb') cbAsk(); else if (!S.queue.length && !S.cur) endHalf(); };
@@ -1012,13 +1024,14 @@ function newGame() {
 function startDay() {
   Object.assign(S, { doneToday: 0, results: [], shadowToday: 0, heatToday: 0, tired: false, cur: null, event: null, eventToday: null, served: 0 });
   S.eventAt = !W1() && (S.day >= 2 || S.forceCb) ? 1 + rnd(Math.max(1, dayN() - 2)) : -1; $('evBadge').style.display = 'none';
-  S.lunchToday = null; if (!S.bossAnswer || (S.day - 1) % 5 === 0) S.bossAnswer = pick(['classic', 'motley', 'white']); // пиджак — один на неделю S.missOne = false;
+  S.lunchToday = null; if (!S.bossAnswer || (S.day - 1) % 5 === 0) S.bossAnswer = pick(['classic', 'motley', 'white']); S.missOne = false; // пиджак — один на неделю
   S.fx = { calm: false, repX2: false, bribeX: 1, noFraud: false, noMath: !!S.carry.noMath, hardMath: !!S.carry.hardMath }; S.carry = {};
   S.rumorTrue = false; S.rumorToday = null; S.favorGrey = Math.random() < 0.5; S.auditLost = 0; S.salaryMul = 0; S.salaryCut = false; S.extraHalf = [];
   if (S.swapBtns) { setActOrder(ACT_ORDER); S.swapBtns = false; } S.invite = null; S.forceCb = !!(S.cbFrom && S.day >= S.cbFrom && S.day <= S.cbTo);
   S.memoPrev = S.memo || null; S.memo = makeMemo(!S.memo);
   const special = applyMorning(); const boost = S.auditBoost > 0 ? 0.25 : 0; if (S.auditBoost > 0) S.auditBoost--;
   if (!W1() && morningAudit(boost)) return;
+  if (!W1() && (S.day - 1) % 5 === 0) { if (S.day === 6 && !S.upgrades.length && !S.upPending) S.upPending = CFG.upgrades[0]; if (S.upPending) { S.upgrades.push(S.upPending); S.upBrief = S.upPending; S.upPending = null; } S.normWeek = 0; } // апгрейд встаёт в понедельник
   buildDay(special); if (!W1()) campDay(); S.watcher = !W1() && heatSignal() >= 2; S.dayNotes = []; S.phase = 'brief'; renderAll(); saveGame();
   if (!W1() && heatSignal() >= 1) valyaMorning(showBrief); else showBrief(); // первый сигнал — тётя Валя утром у окна
 }
@@ -1059,6 +1072,7 @@ function showBrief() {
   if (d % 5 === 1 && S.bestWeek && d <= S.bestWeek.until) L.push('Ты теперь у нас на стенке, не подведи.');
   if (NEW_SVC[d]) L.push(CAMP.svcBrief[NEW_SVC[d]]);
   if (WEEK() === 4) L.push(d === CFG.days ? 'Сегодня будет важный человек. Самый важный: председатель лично — посмотреть, как работает отдел.' : 'Сегодня будет важный человек. Придёт после обеда, без очереди. Не опозорь отдел.');
+  if (S.upBrief && UPN[S.upBrief]) { L.push(`${d === 6 ? 'Подарок от отдела за учебную неделю' : 'За норму на прошлой неделе'}: у тебя в кабинете — ${UPN[S.upBrief][0].toLowerCase()}. ${UPN[S.upBrief][1][0].toUpperCase() + UPN[S.upBrief][1].slice(1)}.`); S.upBrief = null; }
   let txt = L.map(l => '— ' + esc(l)).join('<br><br>');
   if (S.praiseHero) { txt += '<br><br><span class="good">Отдельное спасибо за вчерашнего грабителя. Охрана до сих пор рассказывает!</span>'; S.praiseHero = false; }
   if (S.auditLost) txt += `<br><br><span class="bad">— С утра у нас был Центробанк. Подняли операции твоего окна — нашли «благодарности». Изъято ${Math.round((S.auditShare || 0.3) * 100)}% сбережений: −${money(S.auditLost)}. ${S.auditStreak > 1 ? `Это уже ${S.auditStreak}-я проверка подряд. Третья — и я за тебя не впишусь.` : 'Я этого не забуду.'}</span>`;
@@ -1071,23 +1085,23 @@ function showBrief() {
   if (S.bossAnswer && (S.day - 1) % 5 === 0) txt += '<br><br>' + HINTS[S.bossAnswer]; // только в начале недели
   overlay(`<h2>УТРЕННИЙ БРИФИНГ · ДЕНЬ ${S.day}</h2><img class="face" src="${faceImg(BOSS_LOOK)}"><p class="dim now">Аркадий Палыч, начальник отдела</p><p>${txt}</p><p style="clear:both"></p>`, [{ label: 'За рабочий стол', cls: 'primary', primary: true, fn: () => startHalf(0) }]);
 }
-const RES = { ok: 'выполнено', caught: 'хулиган остановлен', fooled: 'проведён хулиган', refused: 'отказ хорошему', error: 'ошибка', shadow: 'теневое', left: 'ушёл', wrong: 'отказ не по той причине — хулиган ушёл', offended: 'обиделся на сумму и ушёл', angry: 'возмущён взяткой', sting: 'подставной ЦБ' };
+const RES = { forbidColor: 'выпущен недоступный цвет', ok: 'выполнено', caught: 'хулиган остановлен', fooled: 'проведён хулиган', refused: 'отказ хорошему', error: 'ошибка', shadow: 'теневое', left: 'ушёл', wrong: 'отказ не по той причине — хулиган ушёл', offended: 'обиделся на сумму и ушёл', angry: 'возмущён взяткой', sting: 'подставной ЦБ' };
+const UPN = { coffee: ['Кофемашина', 'клиенты теряют терпение медленнее'], scanner: ['Сканер документов', 'перетащите документ на сканер слева от лампы — поля терминала заполнятся сами'], ficus: ['Фикус', 'просто красиво. И солидно'] };
+const UP_NEED = 3; // дней с выполненной нормой за неделю, чтобы заслужить апгрейд
 function showSummary() {
   if (W1()) return w1Summary();
   const N = dayN(), NORM = normFor(N); const ok = S.doneToday >= NORM; let up = null; let mercy = false;
-  if (ok) { S.reprInRow = 0; chRep(CFG.rep.norm); if (S.upWeek !== WEEK()) { up = CFG.upgrades.find(u => !S.upgrades.includes(u)); if (up) { S.upgrades.push(up); S.upWeek = WEEK(); } } } // апгрейд — один в неделю, за первую выполненную норму
+  if (ok) { S.reprInRow = 0; chRep(CFG.rep.norm); S.normWeek = (S.normWeek || 0) + 1; } // апгрейд — по итогам недели (weekResults)
   else if (S.eventToday && S.doneToday === NORM - 1) mercy = true;
   else { S.reprInRow++; S.reprWeek = (S.reprWeek || 0) + 1; }
   heatHalfEnd(); S.shadowYesterday = S.shadowToday; const wage = payday(ok); renderTop();
   S.weekErr = (S.weekErr || 0) + S.results.filter(r => ERR_RES.includes(r.res)).length;
-  const UPN = { coffee: ['Кофемашина', 'клиенты теряют терпение медленнее'], scanner: ['Сканер документов', 'перетащите документ на сканер слева от лампы — поля терминала заполнятся сами'], ficus: ['Фикус', 'просто красиво. И солидно'] };
-  if (up) S.upNote = UPN[up][0];
   const rows = S.results.map(r => { const good = ['ok', 'caught'].includes(r.res); return `<tr><td>${esc(r.name)}</td><td class="dim">${r.service === 'unique' ? 'особый случай' : SVC_NAME[r.service] || ''}</td><td class="${good ? 'good' : r.res === 'shadow' && !r.fraud ? '' : 'bad'}">${r.res === 'shadow' ? (r.fraud ? `проведён хулиган за «благодарность» (+${r.bribe || 0}) — ${FRAUD[r.fraud] || FRAUD.other}` : `выполнено за «благодарность» (+${r.bribe || 0})`) : RES[r.res] + (r.fraud && ['fooled', 'wrong'].includes(r.res) ? ' — ' + (FRAUD[r.fraud] || FRAUD.other) : '')}</td></tr>`; }).join('');
   const fired = S.reprInRow >= 3;
   const verdict = ok ? '<p class="good">Норма выполнена.</p>' : mercy ? '<p>Норма не выполнена, но Палыч машет рукой: «Так и быть — день сегодня был тот ещё». Без выговора.</p>' : '<p class="bad">Норма не выполнена. Выговор.</p>';
   const notes = (S.dayNotes || []).map(l => `<p>${esc(l)}</p>`).join(''); S.dayNotes = [];
   overlay(`<h2>ИТОГ ДНЯ ${S.day}</h2><p>Выполнено: ${S.doneToday} · норма ${NORM}</p>${verdict}${up ? `<p>Завтра в кабинете: ${UPN[up][0]} — ${UPN[up][1]}.</p>` : ''}<table>${rows}</table>${notes}<p>Зарплата: +${wage}${ok ? '' : ' (половина: норма не выполнена)'}. В банке «НА БАЛИ»: ${money(S.bali)}</p>`,
-    [{ label: fired ? 'Итог' : FRIDAY() ? 'Итоги недели' : 'Вечер', cls: 'primary', primary: true, fn: () => fired ? campFire('norm') : FRIDAY() ? weekResults() : showEvening() }]);
+    [{ label: fired ? 'Итог' : FRIDAY() ? 'Итоги недели' : 'Вечер', cls: 'primary', primary: true, fn: () => fired ? campFire('norm') : FRIDAY() ? weekResults() : w1ToHome(showEvening) }]); // вечер — через дорогу к остановке
 }
 let toastTimer = null;
 function toast(msg, cls = '') { const el = $('toast'); el.textContent = msg; el.className = cls; el.style.display = 'block'; clearTimeout(toastTimer); toastTimer = setTimeout(() => el.style.display = 'none', 3000); }
@@ -1166,7 +1180,7 @@ function normalizeClient(c) {
   }
   if (c.service === 'card') {
     if (form) form.color = c.cardColor;
-    if (gen && M.color && Math.random() < 0.3) { setColor(c, form, M.color); c.honest = false; c.fraud = 'color'; }
+    if (gen && M.color && Math.random() < 0.3) setColor(c, form, M.color); // просит запрещённый цвет — не хулиган: выпустить другой
     else if (c.honest && M.color && c.cardColor === M.color) setColor(c, form, pick(Object.keys(CARD_COLORS).filter(x => x !== M.color)));
   }
   if (c.service === 'exchange') { const cash = c.docs.find(d => d.type === 'cash'); if (cash) { const rt = M.rates[cash.currency] || 90;
@@ -1180,7 +1194,7 @@ const TEMPER = { calm: 0.6, normal: 1, nervous: 1.6 };
 function setTemper(c) { if (c.temper) return; if (W1()) { c.temper = 'normal'; return; } const r = Math.random(); c.temper = c.shortPatience ? 'nervous' : r < 0.3 ? 'calm' : r < 0.8 ? 'normal' : 'nervous'; }
 
 /* ---------- «Сверка» и отказ с причиной ---------- */
-const KEY_REASON = { photo: 'photo', sig: 'signature', expires: 'expired', until: 'poa', name: 'mismatch', number: 'mismatch', owner: 'mismatch', to: 'mismatch', from: 'mismatch', country: 'stoplist', color: 'color', serial: 'fake', imprint: 'fake', addr: 'blacklist', box: 'key', valid: 'contract' }; // курс не причина отказа (Q197)
+const KEY_REASON = { photo: 'photo', sig: 'signature', expires: 'expired', until: 'poa', name: 'mismatch', number: 'mismatch', owner: 'mismatch', to: 'mismatch', from: 'mismatch', country: 'stoplist', serial: 'fake', imprint: 'fake', addr: 'blacklist', box: 'key', valid: 'contract' }; // курс не причина отказа (Q197)
 const REASON_LIST = [['stoplist', 'Стоп-лист'], ['limit', 'Лимит перевода'], ['color', 'Цвет карты'], ['blocked', 'Блокировка счёта'], ['other', 'Подозрение (ориентировка)']];
 const REASON_NAME = { photo: 'чужое фото', signature: 'подпись', expired: 'просрочен', poa: 'доверенность просрочена', mismatch: 'данные не совпадают', stoplist: 'стоп-лист', limit: 'лимит', color: 'цвет карты', rate: 'курс', fake: 'фальшивые купюры', blocked: 'блокировка', other: 'подозрение', nocert: 'нет справки', blacklist: 'чёрный список', key: 'ключ не от той ячейки', contract: 'договор просрочен' };
 function keyReason(d, key) { if (key === 'amount') return d.type === 'form' && d.service === 'transfer' ? 'limit' : d.type === 'form' && d.service === 'deposit' ? 'nocert' : null; return KEY_REASON[key] || null; }
@@ -1209,6 +1223,7 @@ function fieldClick(d, key) { // в режиме отказа курсор — �
   else if (key === 'valid') bad = isExpired(d.valid);
   else if (key === 'amount' && d.type === 'form' && d.service === 'deposit') bad = Number(d.amount) > 15000 && !c.docs.some(x => x.type === 'cert');
   else single = false;
+  if (key === 'color') { if (!(d.marks && d.marks[key])) { loupeCost(); markField(d, key, bad ? 'bad' : 'ok'); renderDocs(); } toast(bad ? 'Этот цвет сегодня не выпускаем — выдайте карту другого цвета. Это не повод для отказа.' : 'Норма', bad ? 'bad' : 'good'); return; }
   if (single) { if (!(d.marks && d.marks[key])) { loupeCost(); markField(d, key, bad ? 'bad' : 'ok'); toast(bad ? 'Несоответствие: ' + REASON_NAME[r] : 'Норма', bad ? 'bad' : 'good'); } return selectReason(r, d, key); }
   const grp = NAME_KEYS.includes(key) ? 'name' : key === 'number' ? 'number' : key === 'sig' ? 'sig' : key === 'box' ? 'box' : null;
   if (!grp) { toast('Это не причина для отказа.', ''); return; }
@@ -1922,7 +1937,8 @@ function homeBg(s, t) {
   if (S.flags.neighbor) { F(NEIGH_LOOK, 120, 34, 1); P('#94b0c2', 118, 52, 28, 6); for (let x = 120; x < 144; x += 4) P('#cfe8ff', x, 54, 2, 2); }
   if (S.cat) catSprite(s, 140, 46, t);
   if (st === 0) { P('#d0d0d0', 60, 72, 14, 3); P('#c0c0c0', 62, 69, 10, 3); P('#b0b0b0', 64, 66, 6, 3); P('#8a8a8a', 30, 80, 10, 3); }
-  if (st === 2) { P('#38b764', 64, 50, 8, 10); P('#257179', 66, 46, 4, 6); P('#8a6a3b', 65, 60, 6, 6); P('rgba(255,205,117,.12)', 0, 0, 160, 90); P('#f4ecd6', 74, 36, 12, 10); F(FRIEND_LOOK, 75, 37, 0.4); F(FRIEND2_LOOK, 80, 37, 0.4); }
+  if (st === 2) { P('#38b764', 64, 50, 8, 10); P('#257179', 66, 46, 4, 6); P('#8a6a3b', 65, 60, 6, 6); P('rgba(255,205,117,.12)', 0, 0, 160, 90); }
+  if (S.flags.friendsPhoto) { P('#f4ecd6', 74, 36, 12, 10); F(FRIEND_LOOK, 75, 37, 0.4); F(FRIEND2_LOOK, 80, 37, 0.4); } // фото — с первого вечера у друзей
 }
 function cinemaBg(s, t, ev) {
   const { P, T, F } = s; P('#0b0b14', 0, 0, 160, 90); P('#2a1c2c', 0, 0, 6, 90); P('#2a1c2c', 154, 0, 6, 90);
@@ -1955,7 +1971,7 @@ function friendsBg(s, t) {
 /* ---------- Обед: новые события ---------- */
 const RUMOR = {
   beard: '«Человек с пышной бородой — это подставной сотрудник Центрального Банка. Не поддавайся на его провокации»',
-  yhat: '«Бабушка в жёлтой шляпе — мошенница. С виду божий одуванчик, а по документам — всё чисто. Не ведись»',
+  yhat: '«Бабушка в жёлтой шляпе — мошенница. С виду божий одуванчик, а по документам — всё чисто. Не ведись: откажи — и пальцем прямо в неё»',
   bcap: '«Парень в синей кепке — сынок кого-то очень важного. Обслужи его во что бы то ни стало»' };
 function setupLunch070() {
   NPC.snezh = { name: 'Снежаночка, секретарша Аркадия Палыча', look: SNEZH_LOOK };
@@ -2027,17 +2043,28 @@ function playLunchEvent(L, ev) {
   bindAnim(draw);
 }
 function lunchPool(key) { return LOC[key].events.filter(e => !e.forced && (e.repeat || !S.usedLunch.has(e.id)) && (CFG.allEvents || Math.max(6, 2 * (e.day || 1)) <= S.day) && (!e.need || S.bali >= e.need)); }
-function showLunch() {
-  S.phase = 'lunch';
-  if (S.day === 6) { const ev = LOC.canteen.events.find(e => e.id === 'rumor'); if (ev && !S.usedLunch.has('rumor')) return playLunchEvent(LOC.canteen, ev); } // первый обед недели 2 — слух тёти Вали (Q273)
-  if (S.day === 11) return lunchPlaque('Столовая', (sc, t) => { canteenBg(sc, t); sc.F(NPC.valya.look, 8, 34, 2); }, 'Тётя Валя наклоняется над раздачей: «' + CAMP.hintTur + '»'); // подсказка о турагенте (Q267)
-  if (S.forced.length) { const f = S.forced.shift(); const L = LOC[f.loc]; const ev = L.events.find(e => e.id === f.id); if (ev) return playLunchEvent(L, ev); }
-  const r = Math.random(); if (r < 0.10) return deskLunch();
+const LUNCH_GO = { canteen: ['В столовую', 'Вы встаёте из-за стола и идёте в сторону столовой, откуда уже вкусно пахнет едой.'],
+  smoke: ['В курилку', 'Вы накидываете куртку и выходите на лестницу чёрного хода. Там курят, сплетничают и греются у батареи.'],
+  wc: ['В туалет', 'Вы ставите на окошко табличку «Перерыв» и скрываетесь в туалете — единственном месте, где клиенты вас не найдут.'],
+  street: ['На улицу', 'Вы выходите из банка подышать. Слякоть, ветер, ларёк с шаурмой и вечно опаздывающий автобус.'],
+  desk: ['Обедать', 'Очередь не кончается. Вы достаёте контейнер и обедаете прямо за стойкой.'] };
+function lunchIntro(key, go) { // экран-подводка: куда герой идёт на обед
+  const [btn, text] = LUNCH_GO[key] || LUNCH_GO.canteen;
+  const draw = key === 'canteen' ? toLunchScene : key === 'desk' ? (s, t) => { deskBg(s, t); s.F(heroLook(), 8, 34, 2); } : (s, t) => { LOC[key].bg(s, t); s.F(heroLook(), 8, 34, 2); };
+  overlay(`<h2>ПЕРЕРЫВ</h2><canvas id="scn" class="scene sm" width="480" height="270"></canvas><p>${esc(text)}</p>`, [{ label: btn, cls: 'primary', primary: true, fn: go }]);
+  bindAnim(draw);
+}
+function showLunch() { S.phase = 'lunch'; const [key, go] = pickLunch(); lunchIntro(key, go); }
+function pickLunch() {
+  if (S.day === 6) { const ev = LOC.canteen.events.find(e => e.id === 'rumor'); if (ev && !S.usedLunch.has('rumor')) return ['canteen', () => playLunchEvent(LOC.canteen, ev)]; } // первый обед недели 2 — слух тёти Вали (Q273)
+  if (S.day === 11) return ['canteen', () => lunchPlaque('Столовая', (sc, t) => { canteenBg(sc, t); sc.F(NPC.valya.look, 8, 34, 2); }, 'Тётя Валя наклоняется над раздачей: «' + CAMP.hintTur + '»')]; // подсказка о турагенте (Q267)
+  if (S.forced.length) { const f = S.forced.shift(); const L = LOC[f.loc]; const ev = L.events.find(e => e.id === f.id); if (ev) return [f.loc, () => playLunchEvent(L, ev)]; }
+  const r = Math.random(); if (r < 0.10) return ['desk', deskLunch];
   const key = ['canteen', 'smoke', 'wc', 'street'][Math.min(3, Math.floor((r - 0.10) / 0.225))]; const L = LOC[key];
   const pool = lunchPool(key);
-  if (key === 'street') { const real = pool.filter(e => !e.repeat); const ev = real.length && Math.random() < real.length / (real.length + 1) ? pick(real) : pool.find(e => e.repeat); return playLunchEvent(L, ev); }
-  if (!pool.length || Math.random() < 0.10) { if (L.nothing.fx) L.nothing.fx(); return lunchPlaque(L.name, L.nothing.draw, L.nothing.text); }
-  playLunchEvent(L, pick(pool));
+  if (key === 'street') { const real = pool.filter(e => !e.repeat); const ev = real.length && Math.random() < real.length / (real.length + 1) ? pick(real) : pool.find(e => e.repeat); return [key, () => playLunchEvent(L, ev)]; }
+  if (!pool.length || Math.random() < 0.10) return [key, () => { if (L.nothing.fx) L.nothing.fx(); lunchPlaque(L.name, L.nothing.draw, L.nothing.text); }];
+  const ev = pick(pool); return [key, () => playLunchEvent(L, ev)];
 }
 
 /* ---------- Вечер ---------- */
@@ -2163,7 +2190,7 @@ function playEvening(place, ev) {
   const opts = ev.opts.filter(o => !o.show || o.show());
   const where = ev.quiz ? 'Кафе «Голубая устрица»' : P0.name;
   overlay(`<h2>ВЕЧЕР · ${esc(where).toUpperCase()}</h2><canvas id="scn" class="scene sm" width="480" height="270"></canvas>${ev.who ? `<p class="dim now">${esc(ev.who)}${S.treat ? (S.invited ? ' · по приглашению' : ' · друзья угощают') : ''}</p>` : ''}<p>${esc(ev.line)}</p>`,
-    opts.map(o => ({ label: typeof o.label === 'function' ? o.label() : o.label, fn: () => { const txt = o.fn(); if (txt == null) return; renderTop(); evePlaque(where, S.dream ? (s, t) => c3(s, t) : draw, txt); S.dream = false; } })));
+    opts.map(o => ({ label: typeof o.label === 'function' ? o.label() : o.label, fn: () => { let txt = o.fn(); if (txt == null) return; if (place === 'friends' && !S.flags.friendsPhoto) { S.flags.friendsPhoto = true; txt += ' На прощание все вместе сфотографировались — дома снимок займёт место на стене.'; } renderTop(); evePlaque(where, S.dream ? (s, t) => c3(s, t) : draw, txt); S.dream = false; } })));
   bindAnim(draw);
 }
 function evePlaque(where, draw, text) {
@@ -2173,12 +2200,13 @@ function evePlaque(where, draw, text) {
 }
 function cookGame(k) {
   const d = DISHES[k]; const order = d.steps; let i = 0; const btns = shuffle(order.map((x, j) => [x, j]));
-  overlay(`<h2>ВЕЧЕР · КУХНЯ</h2><p>Рецепт «${esc(d.name)}» на экране: ${order.map(esc).join(' → ')}</p><p class="dim now">Повторите по порядку. Рецепт исчезнет через пару секунд.</p><p id="ckLine" class="now"></p>`.replace('<p>Рецепт', '<p id="ckRecipe" class="now">Рецепт'),
+  overlay(`<h2>ВЕЧЕР · КУХНЯ</h2><p>Рецепт «${esc(d.name)}» на экране: ${order.map(esc).join(' → ')}</p><p class="dim now">Запоминайте! Рецепт исчезнет через несколько секунд — тогда повторите его по порядку.</p><p id="ckLine" class="now"></p>`.replace('<p>Рецепт', '<p id="ckRecipe" class="now">Рецепт'),
     btns.map(([x]) => ({ label: x, keep: true, fn: () => {
       if (x !== order[i]) { lifeAdd(1); hideOverlay(); return evePlaque('Квартира', homeBg, `Что-то пошло не так. ${d.name} получилось… своеобразным. Зато вы смеялись так, что соседи стучали по батарее.`); }
       i++; $('ckLine').textContent = order.slice(0, i).join(' → ');
       if (i === order.length) { S.flags.dish = k; lifeAdd(1); hideOverlay(); evePlaque('Квартира', DISHES[k].draw, `${d.name} удалось! Теперь, если обедаете за столом, — берёте его с собой.`); } } })));
-  setTimeout(() => { const p = $('ckRecipe'); if (p) p.textContent = 'Рецепт: ? → ? → ? → ?'; }, 2500);
+  const bx = document.querySelector('#panel .btns'); if (bx) bx.style.visibility = 'hidden'; // ингредиенты — только после того, как рецепт скрылся
+  setTimeout(() => { const p = $('ckRecipe'); if (p) p.textContent = 'Рецепт: ? → ? → ? → ?'; if (bx) bx.style.visibility = ''; }, 7500);
 }
 
 /* ---------- Утро: применение отложенных эффектов ---------- */
@@ -2448,11 +2476,12 @@ function campDay() {
   S.vipToday = WEEK() === 4 ? vipClient(S.day - 16) : null;
 }
 /* ---------- Пятница: итоги недели, выходные, турагент ---------- */
-const ERR_RES = ['error', 'fooled', 'refused', 'wrong', 'left', 'angry', 'offended'];
+const ERR_RES = ['forbidColor', 'error', 'fooled', 'refused', 'wrong', 'left', 'angry', 'offended'];
 function weekResults() {
   S.phase = 'evening'; renderAll(); const w = WEEK(); const L = [];
   L.push(`Неделя ${w} закрыта. Выговоров за неделю: ${S.reprWeek || 0}.`);
-  if (S.upNote) { L.push(`В кабинете теперь: ${S.upNote}.`); S.upNote = null; }
+  const nx = CFG.upgrades.find(u => !S.upgrades.includes(u) && u !== S.upPending), nd = S.normWeek || 0;
+  if (nx && S.day < CFG.days) { if (nd >= UP_NEED) { S.upPending = nx; L.push(`Норма — ${nd} дн. из 5. Заслужил${G('', 'а')}: с понедельника у тебя в кабинете — ${UPN[nx][0].toLowerCase()}.`); } else L.push(`Норма — ${nd} дн. из 5. Сделаешь хотя бы ${UP_NEED} за неделю — поставлю тебе в кабинет ${UPN[nx][0].toLowerCase()}.`); }
   const best = !(S.weekBribes || 0) && (S.weekErr || 0) <= 2;
   if (best && S.day < CFG.days) { S.bestWeek = { until: S.day + 5 }; renderWall(); L.push(HG('Ни одной «благодарности», ошибок — по пальцам. Повешу тебя на стенку: «Лучший сотрудник недели». Висеть будешь неделю — не подведи.')); }
   else if (S.weekBribes) L.push('Ну а «благодарности» твои… Я ничего не видел. Пока.');
@@ -2462,7 +2491,7 @@ function weekResults() {
     [{ label: 'Дальше', cls: 'primary', primary: true, fn: next }]);
 }
 function weekend() {
-  Object.assign(S, { weekBribes: 0, weekErr: 0, reprWeek: 0, auditsWeek: 0, lastEve: null });
+  Object.assign(S, { normWeek: 0, weekBribes: 0, weekErr: 0, reprWeek: 0, auditsWeek: 0, lastEve: null });
   overlay(`<h2>ВЫХОДНЫЕ</h2><canvas id="scn" class="scene sm" width="480" height="270"></canvas><p>${esc(pick(CAMP.weekend))}</p>`, [{ label: 'В понедельник', cls: 'primary', primary: true, fn: () => { S.day++; startDay(); } }]);
   bindAnim(homeBg);
 }

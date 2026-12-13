@@ -38,7 +38,7 @@ window.__botStep = function (st) {
 function solveMini(st) {
   const S = window.__S, A = window.__api, c = S.cur, m = document.getElementById('miniBox'); const h = (m.querySelector('h2') || {}).textContent || '';
   const click = el => { if (el) { el.click(); return true; } return false; };
-  if (/КАРТ/.test(h)) { click(m.querySelector(`.cardc[data-c="${c.cardColor}"]`) || m.querySelector('.cardc')); return 'mini'; }
+  if (/КАРТ/.test(h)) { const ban = S.memo && S.memo.color; click((c.cardColor !== ban && m.querySelector(`.cardc[data-c="${c.cardColor}"]`)) || [...m.querySelectorAll('.cardc')].find(b => b.dataset.c !== ban)); return 'mini'; } // запрещённый цвет — выдаём другой
   if (/МЕЖДУНАРОДНЫЕ/.test(h)) { const q = S.qaFlag; const i = q ? q.opts.indexOf(q.country) : 0; click(m.querySelectorAll('.flagb')[Math.max(0, i)]); return 'mini'; }
   if (/ПЕРЕВОД/.test(h)) { const right = A.COUNTRIES[c.country]; const bs = [...m.querySelectorAll('.mopts button')]; click(bs.find(x => x.textContent === right) || bs[0]); return 'mini'; }
   if (/КАССА/.test(h)) { const target = Number(m.querySelector('b').textContent.replace(/\D/g, '')); const notes = [...m.querySelectorAll('.mopts.pay button:not(.primary)')];
