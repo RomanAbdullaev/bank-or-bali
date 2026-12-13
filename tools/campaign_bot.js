@@ -51,6 +51,6 @@ function solveMini(st) {
     const ref = bs.find(x => /Отказать/.test(x.textContent)); if (ref) { click(c.botRoll < st.acc ? ref : bs.find(x => /Провести/.test(x.textContent))); return 'mini'; }
     click(bs[0]); return 'mini-wait'; }
   if (/ОПИСЬ/.test(h)) { const want = c.items.map(i => window.__api.CAMP().items[i][0]); const filled = m.querySelectorAll('.slot.on').length; if (filled >= want.length) return 'mini-wait';
-    click([...m.querySelectorAll('.invbox button')].find(x => x.textContent === want[filled] && !x.disabled)); return 'mini-wait'; }
+    click([...m.querySelectorAll('.invbox button')].find(x => Number(x.dataset.ix) === c.items[filled] && !x.disabled)); return 'mini-wait'; } // кнопки — картинки, ищем по номеру вещи
   click(m.querySelector('.mopts button')); return 'mini-wait';
 }

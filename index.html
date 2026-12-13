@@ -92,7 +92,7 @@ canvas{image-rendering:pixelated}
 #lampZone{position:absolute;left:150px;top:404px;width:140px;height:102px;display:none;align-items:flex-end;justify-content:center;padding-bottom:10px;font-size:6px;color:rgba(230,200,255,.55);clip-path:polygon(63% 0,93% 0,100% 100%,0 100%);background:radial-gradient(ellipse 70% 30% at 55% 88%,rgba(190,110,255,.55),rgba(150,70,255,.12) 70%,transparent),linear-gradient(180deg,rgba(181,107,255,.32),rgba(140,70,240,.2));pointer-events:none;animation:uvHum 2.4s steps(4) infinite}
 #scanZone{position:absolute;left:14px;top:420px;width:118px;height:76px;display:none;align-items:flex-end;justify-content:center;padding-bottom:6px;font-size:6px;color:#94b0c2;background:#333c57;border:3px solid #000;box-shadow:inset 0 0 0 2px #566c86;overflow:hidden}#scanZone.on{display:flex}#scanZone i{position:absolute;left:0;right:0;top:0;height:3px;background:#73eff7;opacity:0}#scanZone.scan i{opacity:1;animation:scanBar 1s linear}@keyframes scanBar{from{top:0}to{top:100%}}
 #screen h3{display:flex;justify-content:space-between;align-items:baseline;height:12px;white-space:nowrap}#normT{font-size:7px;color:#94b0c2}#normT.good{color:#38b764}.vipbar{width:100%;color:#ffcd75;font-size:8px;margin-bottom:2px}.bigstamp.vip{color:#ffcd75;border-color:#ffcd75}.qslot.watcher{opacity:.75;cursor:help;border-style:dashed}
-.cmtab{font-size:16px;color:#73eff7;background:#1a1c2c;border:3px solid #000;padding:6px 10px;margin:6px 0;text-align:right}.cmtab.bad{color:#b13e53}.invtray{display:flex;gap:4px;margin:6px 0}.invtray .slot{flex:1;min-height:30px;background:#5d275d;border:2px solid #000;font-size:6px;display:flex;align-items:center;justify-content:center;text-align:center;color:#ffcd75;padding:2px}.invtray .slot.on{background:#7a3b78;color:#fff}.invbox{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}.invbox button{font-size:6px;min-height:28px;padding:2px}.invbox button.done{opacity:.25}
+.cmtab{font-size:16px;color:#73eff7;background:#1a1c2c;border:3px solid #000;padding:6px 10px;margin:6px 0;text-align:right}.cmtab.bad{color:#b13e53}.invtray{display:flex;gap:4px;margin:6px 0}.invtray .slot{flex:1;min-height:30px;background:#5d275d;border:2px solid #000;font-size:6px;display:flex;align-items:center;justify-content:center;text-align:center;color:#ffcd75;padding:2px}.invtray .slot.on{background:#7a3b78;color:#fff}.invbox{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}.invbox button.invit{display:flex;align-items:center;justify-content:center;padding:4px!important;min-height:58px}.invbox button.invit.done{opacity:.25}.invit canvas,.invtray .slot canvas{width:48px;height:48px;image-rendering:pixelated}.invtray .slot canvas{width:32px;height:32px}.invbox button{font-size:6px;min-height:28px;padding:2px}.invbox button.done{opacity:.25}
 #lampZone.on{display:flex}#lampZone.hot{background:radial-gradient(ellipse 75% 34% at 55% 88%,rgba(220,160,255,.8),rgba(170,90,255,.3) 70%,transparent),linear-gradient(180deg,rgba(200,130,255,.55),rgba(160,80,255,.38));color:#fff}
 @keyframes uvHum{0%,100%{opacity:1}50%{opacity:.85}75%{opacity:.95}}
 #lampCv{position:absolute;right:2px;bottom:4px;width:120px;height:132px;display:none;pointer-events:none;z-index:1}
@@ -258,7 +258,7 @@ document.addEventListener('DOMContentLoaded', () => {
 'use strict';
 const PAGE_SRC = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
 const SEED = JSON.parse(document.getElementById('seed').textContent);
-const VERSION = '0.34'; // версия прототипа: меняется только здесь
+const VERSION = '0.35'; // версия прототипа: меняется только здесь
 const $ = id => document.getElementById(id);
 $('ver').textContent = 'v' + VERSION;
 const rnd = n => Math.floor(Math.random() * n);
@@ -664,10 +664,11 @@ function fitRows(el) { // длинное имя или страна не выл�
     while (textW(l) + textW(v) + gap > room && fs > 3.5) { fs -= 0.5; v.style.fontSize = fs + 'px'; if (fs <= 4.5) l.style.fontSize = fs + 'px'; } }); }
 function renderDocs() {
   const box = $('docs'); box.innerHTML = ''; if (!S.cur) return;
-  S.cur.docs.forEach((d, i) => {
+  const docs = S.cur.vip ? S.cur.docs.filter(d => d.op == null || d.op === S.cur.vip.i) : S.cur.docs; // VIP: бумаги — по одной операции
+  docs.forEach((d, i) => {
     const el = document.createElement('div'); el.className = 'doc ' + d.type;
     if (d.x == null && d.type === 'bill') { const k = S.cur.docs.filter(x => x.type === 'bill').indexOf(d); d.x = 8 + (k % 6) * 57; d.y = 362 + Math.floor(k / 6) * 42; d.hx = d.x; d.hy = d.y; }
-    if (d.x == null) { const nb = $('note'), y0 = Math.max(190, Math.min(260, nb.offsetTop + nb.offsetHeight + 6)); /* длинная памятка — документы ниже */ const nd = S.cur.docs.filter(x => x.type !== 'bill').length;
+    if (d.x == null) { const nb = $('note'), y0 = Math.max(190, Math.min(260, nb.offsetTop + nb.offsetHeight + 6)); /* длинная памятка — документы ниже */ const nd = docs.filter(x => x.type !== 'bill').length;
       d.x = 12 + (i % 2) * 170; d.y = y0 + Math.floor(i / 2) * (nd > 4 ? 96 : 120) + (i % 2) * 14; if (i === 2 && nd <= 3) { d.x = 90; d.y = y0 + 140; } d.y = Math.min(d.y, 400); }
     el.style.left = d.x + 'px'; el.style.top = d.y + 'px';
     const mk = k => (d.marks && d.marks[k] ? ' mk-' + d.marks[k] : '') + (S.refuseMode && S.refSel && S.refSel.d === d && S.refSel.key === k ? ' rsel' : '');
@@ -839,7 +840,7 @@ function finish(c, r) {
   let rep = r.rep; if (evOn('journalist') && !r.noDouble) rep *= 2; if (S.fx.repX2 && rep > 0) rep *= 2;
   chRep(rep);
   if (r.bali) S.bali = Math.max(0, S.bali + r.bali);
-  if (r.done && !c.lesson) S.doneToday += c.vip ? 2 : 1; // VIP в норму — за двух (Q305)
+  if (r.done && !c.lesson) { S.doneToday += c.vip ? 2 : 1; if (!W1()) S.doneMonth = (S.doneMonth || 0) + 1; } // VIP в норму — за двух (Q305)
   if (c.vip) { if (c.vip.chair) S.chairRes = ['ok', 'caught'].includes(r.res) ? 'good' : 'bad'; if (r.res === 'caught') (S.dayNotes = S.dayNotes || []).push(CAMP.vipCaught); }
   if (!c.lesson) S.results.push({ name: c.name, service: c.choices ? 'unique' : c.service, res: r.res, fraud: c.fraud, bribe: r.res === 'shadow' ? r.bali || 0 : 0 });
   if (r.res === 'shadow' && r.bali) (S.bribes = S.bribes || []).push({ day: S.day, lesson: !!c.lesson, name: c.lesson ? 'Илюха (урок)' : c.name, service: c.service, sum: r.bali, fraud: !c.honest });
@@ -1095,13 +1096,13 @@ function showSummary() {
   else if (S.eventToday && S.doneToday === NORM - 1) mercy = true;
   else { S.reprInRow++; S.reprWeek = (S.reprWeek || 0) + 1; }
   heatHalfEnd(); S.shadowYesterday = S.shadowToday; const wage = payday(ok); renderTop();
-  S.weekErr = (S.weekErr || 0) + S.results.filter(r => ERR_RES.includes(r.res)).length;
+  const errN = S.results.filter(r => ERR_RES.includes(r.res)).length; S.weekErr = (S.weekErr || 0) + errN; S.errMonth = (S.errMonth || 0) + errN;
   const rows = S.results.map(r => { const good = ['ok', 'caught'].includes(r.res); return `<tr><td>${esc(r.name)}</td><td class="dim">${r.service === 'unique' ? 'особый случай' : SVC_NAME[r.service] || ''}</td><td class="${good ? 'good' : r.res === 'shadow' && !r.fraud ? '' : 'bad'}">${r.res === 'shadow' ? (r.fraud ? `проведён хулиган за «благодарность» (+${r.bribe || 0}) — ${FRAUD[r.fraud] || FRAUD.other}` : `выполнено за «благодарность» (+${r.bribe || 0})`) : RES[r.res] + (r.fraud && ['fooled', 'wrong'].includes(r.res) ? ' — ' + (FRAUD[r.fraud] || FRAUD.other) : '')}</td></tr>`; }).join('');
   const fired = S.reprInRow >= 3;
   const verdict = ok ? '<p class="good">Норма выполнена.</p>' : mercy ? '<p>Норма не выполнена, но Палыч машет рукой: «Так и быть — день сегодня был тот ещё». Без выговора.</p>' : '<p class="bad">Норма не выполнена. Выговор.</p>';
   const notes = (S.dayNotes || []).map(l => `<p>${esc(l)}</p>`).join(''); S.dayNotes = [];
   overlay(`<h2>ИТОГ ДНЯ ${S.day}</h2><p>Выполнено: ${S.doneToday} · норма ${NORM}</p>${verdict}${up ? `<p>Завтра в кабинете: ${UPN[up][0]} — ${UPN[up][1]}.</p>` : ''}<table>${rows}</table>${notes}<p>Зарплата: +${wage}${ok ? '' : ' (половина: норма не выполнена)'}. В банке «НА БАЛИ»: ${money(S.bali)}</p>`,
-    [{ label: fired ? 'Итог' : FRIDAY() ? 'Итоги недели' : 'Вечер', cls: 'primary', primary: true, fn: () => fired ? campFire('norm') : FRIDAY() ? weekResults() : w1ToHome(showEvening) }]); // вечер — через дорогу к остановке
+    [{ label: fired ? 'Итог' : FRIDAY() ? 'Итоги недели' : 'Вечер', cls: 'primary', primary: true, fn: () => fired ? campFire('norm') : S.day === CFG.days ? finalChoice() : FRIDAY() ? weekResults() : w1ToHome(showEvening) }]); // вечер — через дорогу к остановке
 }
 let toastTimer = null;
 function toast(msg, cls = '') { const el = $('toast'); el.textContent = msg; el.className = cls; el.style.display = 'block'; clearTimeout(toastTimer); toastTimer = setTimeout(() => el.style.display = 'none', 3000); }
@@ -1226,6 +1227,7 @@ function fieldClick(d, key) { // в режиме отказа курсор — �
   if (key === 'color') { if (!(d.marks && d.marks[key])) { loupeCost(); markField(d, key, bad ? 'bad' : 'ok'); renderDocs(); } toast(bad ? 'Этот цвет сегодня не выпускаем — выдайте карту другого цвета. Это не повод для отказа.' : 'Норма', bad ? 'bad' : 'good'); return; }
   if (single) { if (!(d.marks && d.marks[key])) { loupeCost(); markField(d, key, bad ? 'bad' : 'ok'); toast(bad ? 'Несоответствие: ' + REASON_NAME[r] : 'Норма', bad ? 'bad' : 'good'); } return selectReason(r, d, key); }
   const grp = NAME_KEYS.includes(key) ? 'name' : key === 'number' ? 'number' : key === 'sig' ? 'sig' : key === 'box' ? 'box' : null;
+  if (!grp && d.type === 'passport') return selectReason('other', d, key); // дата рождения, пол — «подозрение»
   if (!grp) { toast('Это не причина для отказа.', ''); return; }
   if (!S.pickField || S.pickField.d === d || S.pickField.grp !== grp) { S.pickField = { d, key, grp }; markField(d, key, 'pick'); toast('Сверка: кликните то же поле в другом документе.', ''); return selectReason(r, d, key); }
   const a = S.pickField; S.pickField = null; loupeCost();
@@ -1235,10 +1237,10 @@ function fieldClick(d, key) { // в режиме отказа курсор — �
 function refuseTarget(key) { const c = S.cur; if (!c || !S.refuseMode || S.busy || S.mini) return;
   if (key === 'client') return selectReason('other', null, 'client');
   if (key === 'call' && c.called && c.callBlocked) return selectReason('blocked', null, 'call'); }
-function refuseWith(reason) {
+function refuseWith(reason, sel) {
   const c = S.cur; if (!c) return; setMode(null);
   if (c.honest) return finish(c, { done: false, rep: c.vip ? -4 : CFG.rep.refusedHonest, res: 'refused', line: c.lines.no, stamp: 'no', why: reason });
-  const ok = reason === c.fraud || (c.fraud === 'mismatch' && ['photo', 'mismatch'].includes(reason));
+  const ok = reason === c.fraud || (c.fraud === 'mismatch' && ['photo', 'mismatch'].includes(reason)) || (c.fraud === 'other' && sel && (sel.key === 'client' || (sel.d && sel.d.type === 'passport'))); // подозрение без улик — любое поле паспорта или сам клиент
   if (ok) return finish(c, { done: true, rep: CFG.rep.caught, res: 'caught', line: c.lines.no, stamp: 'no' });
   finish(c, { done: false, rep: CFG.rep.fooled, res: 'wrong', line: '«Ха! Вы всех подряд нанимаете в банк?»', stamp: 'no' });
 }
@@ -1296,7 +1298,7 @@ function shadowWith(i) {
 }
 function scandal(c) { chRep(-3); S.queue.forEach(q => { q.patience -= 10; }); toast(`${c.name} устраивает скандал на всё отделение!`, 'bad'); }
 
-$('bRefOk').onclick = () => { if (S.refSel && !S.busy && !S.mini) refuseWith(S.refSel.reason); }; $('bRefBack').onclick = () => setMode(null);
+$('bRefOk').onclick = () => { if (S.refSel && !S.busy && !S.mini) refuseWith(S.refSel.reason, S.refSel); }; $('bRefBack').onclick = () => setMode(null);
 $('clientCv').onclick = () => refuseTarget('client'); $('callStatus').onclick = () => refuseTarget('call');
 $('bDo').onclick = () => decide('do'); $('bRefuse').onclick = () => decide('refuse'); $('bShadow').onclick = () => decide('shadow'); $('bAsk').onclick = ask; $('bCall').onclick = callDept;
 $('overlay').addEventListener('click', e => { if (TW.done && !e.target.closest('button, input, textarea')) TW.done(); });
@@ -1971,7 +1973,7 @@ function friendsBg(s, t) {
 /* ---------- Обед: новые события ---------- */
 const RUMOR = {
   beard: '«Человек с пышной бородой — это подставной сотрудник Центрального Банка. Не поддавайся на его провокации»',
-  yhat: '«Бабушка в жёлтой шляпе — мошенница. С виду божий одуванчик, а по документам — всё чисто. Не ведись: откажи — и пальцем прямо в неё»',
+  yhat: '«Бабушка в жёлтой шляпе — мошенница. С виду божий одуванчик, а по документам — всё чисто. Не ведись»',
   bcap: '«Парень в синей кепке — сынок кого-то очень важного. Обслужи его во что бы то ни стало»' };
 function setupLunch070() {
   NPC.snezh = { name: 'Снежаночка, секретарша Аркадия Палыча', look: SNEZH_LOOK };
@@ -2393,10 +2395,9 @@ function c2Client(service, trick) {
     if (amt > 15000 && trick !== 'nocert') c.docs.push(certDoc(trick === 'mismatch' ? otherName(name) : name)); c.expected = { name, passport: p.number, amount: String(amt) }; hello = hello.replace('{amount}', money(amt)); if (trick === 'fake') c.fakeBundle = true; }
   if (service === 'crypto') { const black = (S.memo && S.memo.black) || []; const addr = trick === 'blacklist' && black.length ? pick(black) : black.length && Math.random() < 0.4 ? lookAlike(pick(black)) : genAddr();
     c.docs.push({ type: 'wallet', addr, coin: pick(['BTC', 'ETH', 'Т-Коин']) }); c.expected = { name, passport: p.number, wallet: addr }; }
-  if (service === 'safe') { const box = String(100 + rnd(400)); const proxy = trick === 'mismatch' || (!trick && Math.random() < 0.25); const owner = proxy ? otherName(name) : name;
+  if (service === 'safe') { const box = String(100 + rnd(400)); const owner = trick === 'mismatch' ? otherName(name) : name; // без доверенностей: чужой договор — подвох
     const ct = { type: 'contract', name: owner, box, valid: fmtDate(trick === 'contract' ? addDays(today(), -(5 + rnd(90))) : addDays(today(), 30 + rnd(300))) };
     c.docs.push({ type: 'key', box: trick === 'key' ? String((Number(box) + 1 + rnd(90)) % 500 + 100) : box }, ct);
-    if (proxy) { const pa = poaDoc(owner, trick === 'mismatch' ? otherName(name) : name, false); c.docs.push(pa); }
     c.expected = { name, passport: p.number, box }; c.items = shuffle(CAMP.items.map((_, i) => i)).slice(0, 4); }
   if (trick) { c.honest = false; c.fraud = trick; }
   c.lines = { hello, ask: pick(GEN.ask), ok: pick(GEN.ok), no: pick(GEN.no), err: pick(GEN.err) };
@@ -2410,12 +2411,13 @@ function vipClient(k) {
   const p = passportDoc(pname, look, false, { gender: V.g }); const sg = 1 + rnd(1e9); p.sig = sg; const M = S.memo; const n = V.ops.length;
   const c = { id: 'vip' + k, kind: 'VIP', name, gender: V.g, look, service: V.ops[0].svc, honest: !V.fraud, fraud: V.fraud || null, offer: 0, docs: [p], expected: {}, norm: true, vip: { ops: [], i: 0, chair: !!V.chair }, temper: 'normal', patience0: 55, corrupt: false };
   V.ops.forEach((o, i) => { const tr = V.fraud && V.trickAt === i ? V.fraud : null; const no = `${i + 1}/${n}`; let ex;
+    const d0 = c.docs.length;
     if (o.svc === 'card') { const f = formDoc('card', { name: pname, no }); f.sig = sg; c.docs.push(f); ex = { name: pname, passport: p.number }; }
     if (o.svc === 'transfer') { const stopOk = Object.keys(COUNTRIES).filter(x => !M.stop.includes(x)); const country = tr === 'stoplist' ? pick(M.stop) : pick(stopOk); const amount = String(Math.max(500, Math.min(M.limit - 500, (10 + rnd(60)) * 100)));
       const f = formDoc('transfer', { name: pname, amount, currency: pick(CURS), country, no }); f.sig = sg; c.docs.push(f); ex = { name: pname, passport: p.number, amount, country }; }
     if (o.svc === 'deposit') { const f = formDoc('deposit', { name: pname, amount: String(o.amount), term: '24 мес.', no }); f.sig = sg; c.docs.push(f); if (o.amount > 15000) c.docs.push(certDoc(tr === 'mismatch' ? otherName(name) : pname)); ex = { name: pname, passport: p.number, amount: String(o.amount) }; }
     if (o.svc === 'crypto') { const addr = tr === 'blacklist' ? pick(M.black) : lookAlike(pick(M.black)); c.docs.push({ type: 'wallet', addr, coin: 'BTC', no }); ex = { name: pname, passport: p.number, wallet: addr }; }
-    c.vip.ops.push({ service: o.svc, expected: ex }); });
+    c.docs.slice(d0).forEach(d => { d.op = i; }); c.vip.ops.push({ service: o.svc, expected: ex }); });
   c.expected = c.vip.ops[0].expected;
   c.lines = { hello: V.hello, ask: V.fraud ? '«Всё в папке. Помощник готовил — он у меня педант»' : '«Всё в папке, проверяйте. Я никуда не тороплюсь… почти»', ok: CAMP.vipOk, no: CAMP.vipNo, err: CAMP.vipErr };
   if (V.fraud) c.lines.q2 = '«Я же сказал: в долгу не останусь. Называйте сумму»';
@@ -2425,7 +2427,7 @@ function vipStep(c) { // VIP: каждая операция — поля и св
   const V = c.vip; const e = checkTerminal(c);
   if (e) return finish(c, { done: false, rep: -4, res: 'error', line: c.lines.err, msg: (e === 'op' ? 'Не та операция.' : `Ошибка в поле «${FIELD_LAB[e]}».`) + ' VIP ушёл недовольным.', cls: 'bad' });
   V.i++;
-  if (V.i < V.ops.length) { const o = V.ops[V.i]; c.service = o.service; c.expected = o.expected; S.op = null; S.inputs = {}; S.needFld = null; toast(`Операция ${V.i} из ${V.ops.length} проведена.`, 'good'); c.lastLine = pick(CAMP.vipNext); say(c.lastLine); renderTerminal(); return; }
+  if (V.i < V.ops.length) { const o = V.ops[V.i]; c.service = o.service; c.expected = o.expected; S.op = null; S.inputs = {}; S.needFld = null; toast(`Операция ${V.i} из ${V.ops.length} проведена.`, 'good'); c.lastLine = pick(CAMP.vipNext); say(c.lastLine); renderDocs(); renderTerminal(); return; }
   if (c.deal != null) return doShadow(c, c.deal);
   if (!c.honest) return finish(c, { done: false, rep: -4, res: 'fooled', line: c.lines.ok, msg: `Вы провели хулигана: ${FRAUD[c.fraud] || FRAUD.other}.`, cls: 'bad', stamp: 'vip' });
   finish(c, { done: true, rep: 6, res: 'ok', line: c.lines.ok, msg: 'VIP обслужен.', cls: 'good', stamp: 'vip' });
@@ -2449,15 +2451,41 @@ function countMachine(c, done) {
   draw(); miniKeys = key => { if (key === 'Enter') { const b = box.querySelector('button.primary'); if (b) b.click(); } };
 }
 /* ---------- Опись (ячейка): очередь на паузе, без таймера, ошибка — не провал ---------- */
+const ITEM_PIX = [ // 24 вещи описи: пиксель-иконки 16×16, по номеру в CAMP.items
+  P => { P('#c2a14d', 7, 0, 2, 2); P('#c2a14d', 3, 3, 10, 10); P('#c2a14d', 2, 5, 12, 6); P('#f4ecd6', 4, 4, 8, 8); P('#1a1c2c', 7, 5, 1, 4); P('#1a1c2c', 8, 8, 3, 1); P('#8a6a3b', 6, 2, 4, 1); },
+  P => { P('#7a3b3b', 3, 1, 10, 14); P('#5a2a2a', 3, 1, 1, 14); P('#c2a14d', 6, 4, 4, 4); P('#ffcd75', 7, 5, 2, 2); P('#c2a14d', 5, 10, 6, 1); P('#c2a14d', 5, 12, 6, 1); },
+  P => { P('#c2a14d', 4, 3, 8, 10); P('#c2a14d', 3, 5, 10, 6); P('#ffcd75', 5, 4, 6, 1); P('#3b5dc9', 6, 6, 4, 4); P('#73eff7', 6, 6, 2, 1); },
+  P => { P('#1a1c2c', 4, 1, 8, 14); P('#41a6f6', 5, 3, 6, 9); P('#f4f4f4', 6, 4, 1, 1); P('#f4f4f4', 7, 5, 1, 2); P('#f4f4f4', 8, 7, 1, 1); P('#f4f4f4', 9, 8, 1, 2); P('#566c86', 7, 13, 2, 1); },
+  P => { P('#566c86', 2, 3, 12, 10); P('#94b0c2', 3, 4, 10, 8); P('#333c57', 5, 5, 6, 6); P('#c2c3c7', 7, 7, 2, 2); P('#1a1c2c', 10, 10, 2, 1); },
+  P => { P('#8a6a3b', 7, 1, 2, 4); P('#b13e53', 3, 5, 10, 3); P('#ffcd75', 4, 8, 8, 2); P('#3b5dc9', 5, 10, 6, 2); P('#38b764', 6, 12, 4, 1); P('#1a1c2c', 7, 13, 2, 2); },
+  P => { P('#c2a14d', 4, 2, 8, 12); P('#c2a14d', 2, 4, 12, 8); P('#ffcd75', 4, 4, 8, 8); P('#c2a14d', 7, 5, 2, 6); P('#c2a14d', 6, 5, 4, 1); P('#c2a14d', 6, 7, 4, 1); },
+  P => { P('#b13e53', 2, 5, 12, 9); P('#7a3b3b', 2, 5, 12, 1); P('#f4f4f4', 6, 6, 4, 5); P('#f4f4f4', 6, 11, 1, 2); P('#f4f4f4', 9, 11, 1, 2); P('#c2c3c7', 7, 7, 2, 1); },
+  P => { P('#c2a14d', 2, 4, 6, 6); P('#1a1c2c', 4, 6, 2, 2); P('#c2a14d', 8, 6, 7, 2); P('#c2a14d', 12, 8, 1, 2); P('#c2a14d', 14, 8, 1, 3); P('#ffcd75', 3, 4, 3, 1); },
+  P => { P('#f4f4f4', 5, 2, 9, 12); P('#c2c3c7', 3, 3, 9, 12); P('#f4f4f4', 2, 4, 9, 11); P('#1a1c2c', 3, 5, 1, 2); P('#b13e53', 6, 8, 3, 3); P('#b13e53', 7, 11, 1, 1); },
+  P => { P('rgba(56,183,100,.35)', 1, 2, 14, 13); P('#38b764', 4, 5, 8, 8); P('#a7f070', 5, 6, 5, 5); P('#f4f4f4', 6, 7, 2, 2); P('#257179', 4, 12, 8, 1); },
+  P => { P('#5a3a1a', 7, 0, 1, 3); P('#38b764', 8, 1, 3, 1); P('#b13e53', 5, 3, 6, 2); P('#f4ecd6', 6, 5, 4, 6); P('#1a1c2c', 7, 7, 1, 1); P('#b13e53', 5, 11, 6, 2); },
+  P => { P('#c2a14d', 4, 3, 8, 2); P('#c2a14d', 4, 11, 8, 2); P('#c2a14d', 2, 5, 2, 6); P('#c2a14d', 12, 5, 2, 6); P('#ef7d57', 5, 3, 1, 1); P('#ef7d57', 8, 11, 1, 1); P('#ef7d57', 12, 7, 1, 1); P('#ef7d57', 3, 8, 1, 1); },
+  P => { P('#8a6a3b', 2, 1, 3, 7); P('#8a6a3b', 11, 8, 3, 7); P('#94b0c2', 4, 8, 1, 1); P('#94b0c2', 5, 9, 1, 1); P('#94b0c2', 6, 10, 1, 1); P('#94b0c2', 7, 10, 1, 1); P('#94b0c2', 8, 9, 1, 1); P('#94b0c2', 9, 9, 1, 1); P('#94b0c2', 10, 10, 1, 1); P('#5a3a1a', 2, 1, 3, 1); },
+  P => { P('#94b0c2', 7, 0, 1, 4); P('#ffcd75', 4, 4, 7, 2); P('#ffcd75', 3, 6, 3, 6); P('#ffcd75', 4, 12, 7, 2); P('#ffcd75', 9, 5, 2, 1); P('#ffcd75', 9, 12, 2, 1); P('#c2a14d', 3, 9, 1, 2); },
+  P => { P('#8a6a3b', 3, 6, 10, 3); P('#5a3a1a', 1, 9, 14, 2); P('#5a3a1a', 3, 8, 10, 1); P('#6e4530', 2, 12, 3, 1); P('#6e4530', 5, 13, 6, 1); P('#6e4530', 11, 12, 3, 1); P('#6e4530', 13, 11, 1, 1); },
+  P => { P('#c2c3c7', 2, 3, 12, 10); P('#94b0c2', 2, 3, 12, 1); P('#b13e53', 4, 5, 3, 2); P('#b13e53', 4, 9, 3, 2); P('#3b5dc9', 9, 5, 3, 2); P('#3b5dc9', 9, 9, 3, 2); },
+  P => { P('#3b5dc9', 5, 6, 6, 9); P('#94b0c2', 5, 5, 6, 2); P('#566c86', 9, 4, 2, 2); P('#ef7d57', 6, 2, 2, 3); P('#ffcd75', 6, 3, 1, 2); P('#73eff7', 6, 9, 1, 4); },
+  P => { P('#38b764', 3, 2, 10, 6); P('#38b764', 2, 4, 12, 4); P('#f4f4f4', 5, 3, 2, 2); P('#f4f4f4', 10, 4, 2, 2); P('#f4f4f4', 7, 6, 2, 1); P('#f4ecd6', 5, 8, 6, 6); P('#1a1c2c', 6, 10, 1, 1); P('#1a1c2c', 9, 10, 1, 1); },
+  P => { P('#b13e53', 6, 1, 4, 3); P('#ffcd75', 6, 4, 4, 3); P('#3b5dc9', 5, 7, 6, 3); P('#38b764', 6, 10, 4, 3); P('#ef7d57', 7, 13, 2, 2); P('#f4f4f4', 7, 5, 1, 1); P('#f4f4f4', 8, 11, 1, 1); },
+  P => { for (let k = 0; k < 10; k++) P('#8a6a3b', 3 + k, 12 - k, 1, 1); P('#94b0c2', 12, 1, 3, 1); P('#94b0c2', 14, 1, 1, 3); P('#94b0c2', 12, 2, 2, 2); P('#b13e53', 1, 13, 3, 1); P('#b13e53', 3, 14, 1, 1); P('#b13e53', 1, 12, 1, 1); },
+  P => { [[2, 2], [8, 3], [4, 8], [10, 9]].forEach(([x, y], k) => { P('#94b0c2', x, y, 5, 5); P(['#b13e53', '#3b5dc9', '#ffcd75', '#38b764'][k], x + 1, y + 1, 3, 3); }); },
+  P => { P('#1a1c2c', 3, 1, 10, 14); P('#333c57', 3, 1, 1, 14); P('#f4f4f4', 5, 4, 6, 1); P('#f4f4f4', 5, 6, 5, 1); P('#f4f4f4', 5, 8, 6, 1); P('#f4f4f4', 5, 10, 4, 1); },
+  P => { P('#ffcd75', 1, 4, 14, 8); P('#c2a14d', 1, 4, 14, 1); P('#c2a14d', 1, 11, 14, 1); P('#c2a14d', 4, 4, 1, 8); P('#b13e53', 7, 6, 5, 1); P('#b13e53', 7, 8, 4, 1); P('#ffcd75', 0, 7, 1, 2); P('#ffcd75', 15, 7, 1, 2); }];
+function itemCanvas(ix) { const cv = document.createElement('canvas'); cv.width = 16; cv.height = 16; const g = cv.getContext('2d'); const P = (c, x, y, w, h) => { g.fillStyle = c; g.fillRect(x, y, w, h); }; (ITEM_PIX[ix] || (P2 => P2('#566c86', 4, 4, 8, 8)))(P); return cv; }
 function inventory(c, done) {
   const want = c.items || [0, 1, 2, 3]; const others = shuffle(CAMP.items.map((_, i) => i).filter(i => !want.includes(i))).slice(0, 8); const boxI = shuffle(want.concat(others)); let i = 0; S.inv = true;
   miniShow(`<h2>ОПИСЬ ЯЧЕЙКИ</h2><div id="invSay" class="now"></div><div class="invtray">${want.map((_, j) => `<span class="slot" data-j="${j}">${j + 1}</span>`).join('')}</div><div class="invbox"></div>`);
   const sayItem = () => { $('invSay').textContent = `${CAMP.items[want[i]][0]}. ${CAMP.items[want[i]][1]}`; };
   const box = $('miniBox').querySelector('.invbox');
-  boxI.forEach(ix => { const b = document.createElement('button'); b.textContent = CAMP.items[ix][0]; b.onclick = () => {
+  boxI.forEach(ix => { const b = document.createElement('button'); b.className = 'invit'; b.title = ''; b.setAttribute('aria-label', CAMP.items[ix][0]); b.dataset.ix = ix; b.appendChild(itemCanvas(ix)); b.onclick = () => {
     if (b.disabled) return;
     if (ix !== want[i]) { $('invSay').textContent = genderize(pick(CAMP.invWrong), c.gender); setTimeout(() => { if ($('invSay') && i < want.length) sayItem(); }, 1600); return; }
-    b.disabled = true; b.classList.add('done'); const sl = $('miniBox').querySelector(`.slot[data-j="${i}"]`); if (sl) { sl.textContent = CAMP.items[ix][0]; sl.classList.add('on'); } i++;
+    b.disabled = true; b.classList.add('done'); const sl = $('miniBox').querySelector(`.slot[data-j="${i}"]`); if (sl) { sl.textContent = ''; sl.appendChild(itemCanvas(ix)); sl.classList.add('on'); } i++;
     if (i >= want.length) { $('invSay').textContent = '«Вот и всё. Пусть полежат в тишине»'; setTimeout(() => { S.inv = false; closeMini(); done({}); }, 900); } else sayItem(); };
     box.appendChild(b); });
   sayItem();
@@ -2541,7 +2569,7 @@ function finalChoice() { // пятница недели 4: бланк продл
   S.phase = 'ending'; renderAll(); const B = [{ label: 'Подписать', cls: 'primary', primary: true, fn: () => campEnding(S.rep >= 79 ? 'boss' : S.rep >= 40 ? 'month' : (S.fireCause = 'results', 'fired')) }];
   if (S.bali >= CFG.baliCost) B.push({ label: `Купить путёвку на Бали · ${money(CFG.baliCost)}`, cls: 'shadow', fn: () => { S.bali -= CFG.baliCost; campEnding('bali'); } });
   if ((S.outs || 0) >= CFG.lifeFree) B.push({ label: 'Уволиться из банка и отказаться от мечты', cls: 'danger', fn: endFree });
-  overlay(`<h2>ПЯТНИЦА · КАБИНЕТ ПАЛЫЧА</h2><img class="face" src="${faceImg(BOSS_LOOK)}"><p class="dim now">Аркадий Палыч, начальник отдела</p><p>— Ну что, сезон закрыт. Сокращение ты пережил${G('', 'а')}. Вот бланк продления контракта — подписывай, и в понедельник за работу.</p><p class="dim">В банке «НА БАЛИ»: ${money(S.bali)}.</p><p style="clear:both"></p>`, B);
+  overlay(`<h2>ПЯТНИЦА · КАБИНЕТ ПАЛЫЧА</h2><img class="face" src="${faceImg(BOSS_LOOK)}"><p class="dim now">Аркадий Палыч, начальник отдела</p><p>— Ну что, сезон закрыт. Сокращение ты пережил${G('', 'а')}. Вот бланк продления контракта — подписывай, и в понедельник за работу.</p><p class="dim">Итоги месяца: обслужено клиентов — ${S.doneMonth || 0}, ошибок — ${S.errMonth || 0}, «благодарностей» — ${S.shadowTotal || 0}.${S.chairRes ? (S.chairRes === 'good' ? ' Председатель запомнил ваше лицо — с хорошей стороны.' : ' Председатель запомнил ваше лицо — к сожалению.') : ''}<br>В банке «НА БАЛИ»: ${money(S.bali)}.</p><p style="clear:both"></p>`, B);
 }
 function endFree() { // «Своя жизнь» — без версий, пять кадров, выбор денег — четвёртым
   const fr = [`Палыч протягивает бланк с новым рабочим договором на 10 лет. ${NM()} смотрит на бланк, потом на банку «НА БАЛИ», потом в окно.`,
