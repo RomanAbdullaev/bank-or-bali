@@ -1,15 +1,19 @@
 # Unity: проект, интеграции, сборки
 
-Полная игра делается на **Unity 6 LTS, 2D (URP)**. HTML-прототип (`index.html`) остаётся рабочим инструментом плейтестов, пока Unity-версия его не догонит. Механики, мир и баланс — в `GDD.md` и `docs/`, стиль — в `docs/art.md`; движок их не меняет.
+Полная игра делается на **Unity 6 LTS, 2D (URP)**; версия редактора — в `Game/ProjectSettings/ProjectVersion.txt` (сейчас 6000.7.0f1). HTML-прототип (`index.html`) остаётся рабочим инструментом плейтестов, пока Unity-версия его не догонит. Механики, мир и баланс — в `GDD.md` и `docs/`, стиль — в `docs/art.md`; движок их не меняет.
 
 ## Где что лежит
 
 | Путь | Что |
 |---|---|
-| `Game/` | Проект Unity (создаётся в Unity Hub, шаг 3) |
+| `Game/` | Проект Unity — единственный; других копий проекта на диске и на GitHub быть не должно |
 | `Game/Assets/Scripts/Core/` | Правила игры на чистом C# без `UnityEngine`: стойка, сверка, деньги, дни, концовки. Своя сборка (assembly definition) без ссылок на движок, покрыта EditMode-тестами |
-| `Game/Assets/Scripts/View/` | Экран: спрайты, перетаскивание, анимации, звук. Только показывает состояние из `Core` и передаёт ему действия игрока |
-| `Game/Assets/Art/` | PNG в палитре `docs/art/palette.hex`; импорт — Point (no filter), без сжатия |
+| `Game/Assets/Scripts/View/` | Экран: спрайты, перетаскивание, анимации, звук. Только показывает состояние из `Core` и передаёт ему действия игрока. `PixelScreen` — перевод координат из `docs/art.md` (от левого верхнего угла) в мир Unity |
+| `Game/Assets/Scripts/Editor/` | Настройка проекта и сцены (`ProjectSetup`), сборки и скриншот (`Builds`), импорт пиксель-арта (`PixelArtImporter`) |
+| `Game/Assets/Tests/EditMode/` | EditMode-тесты `Core` и `View` |
+| `Game/Assets/Scenes/Counter.unity` | Экран стойки |
+| `Game/Assets/Art/` | PNG в палитре `docs/art/palette.hex`; импорт — Point (no filter), без сжатия, без mip-map, 1 px = 1 юнит — задаётся автоматически |
+| `Game/Builds/` | Сборки Windows, скриншоты, логи batchmode — вне git |
 | `data/` | Контент (клиенты, реплики, памятки, баланс) — один источник для прототипа и Unity |
 | `play/` | Веб-сборка Unity для плейтестов по ссылке |
 
@@ -35,7 +39,7 @@ GitHub Desktop → File → Clone repository → `romanabdullaev/bank-or-bali`, 
 1. GitHub Desktop → **Fetch / Pull**, чтобы взять свежий `main`.
 2. Unity Hub → **Projects → New project** → шаблон **Universal 2D**.
 3. **Project name:** `Game`. **Location:** папка `bank-or-bali`. Итог — `bank-or-bali\Game`.
-4. Галочки Unity Cloud / Version Control в Hub — **выключить**: версии храним в GitHub.
+4. Галочки Unity Cloud / Version Control в Hub — **выключить**: версии храним в GitHub. Иначе Hub создаёт внутри проекта свой `.git` и отдельный репозиторий на GitHub — получаются дубли.
 5. Дождаться, пока Unity откроет проект, закрыть Unity.
 6. GitHub Desktop: коммит «Unity: пустой проект» → **Push origin**. Лишнее (`Library/`, `Temp/`, `Logs/`, `UserSettings/`) не попадёт — это уже в `.gitignore`.
 
@@ -44,6 +48,18 @@ GitHub Desktop → File → Clone repository → `romanabdullaev/bank-or-bali`, 
 Редактор Unity есть только на вашем компьютере, поэтому Unity-работа идёт в сессии Claude Code **на этом компьютере**: приложение Claude → Claude Code → папка `bank-or-bali` → новая сессия. Первое сообщение: «Прочитай CLAUDE.md и docs/unity.md».
 
 Такая сессия сама запускает Unity без окна (batchmode): тесты, сборки, скриншоты. Пока проект открыт в редакторе, batchmode с ним не работает — перед просьбой «собери» закрывайте Unity.
+
+Команды (из корня репозитория): `powershell -File tools/unity.ps1 <команда>`
+
+| Команда | Что делает |
+|---|---|
+| `setup` | Настройки проекта и сцена стойки по этому файлу и `docs/art.md`; повторный запуск безопасен |
+| `test` | EditMode-тесты |
+| `build-win` | Сборка Windows в `Game/Builds/Windows` |
+| `build-web` | Веб-сборка в `play/` |
+| `screenshot` | Кадр стойки 640×480 в `Game/Builds/Screens/counter.png` |
+
+Те же действия — в редакторе, меню **Bank or Bali**.
 
 Облачная сессия с Remote Control к этому компьютеру пока не подключается (папки видны как «не предлагаются облачным сессиям»). Облачные сессии продолжают работать с GDD, `docs/`, данными и HTML-прототипом.
 
@@ -57,7 +73,8 @@ Steamworks.NET (достижения, облачные сохранения), с
 
 ## Настройки проекта
 
-- Экран: Pixel Perfect Camera, эталонное разрешение 640×480, Pixels Per Unit = 1, целочисленный масштаб, рамка по бокам. Окно по умолчанию 1280×960.
+- Экран: Pixel Perfect Camera, эталонное разрешение 640×480, Pixels Per Unit = 1, целочисленный масштаб (Crop Frame — Windowbox), рамка `#080707`. Окно по умолчанию 1280×960, размер меняется.
+- Git: атрибуты для файлов Unity — в корневом `.gitattributes` (LF, сцены и префабы сливаются через UnityYAMLMerge). Git LFS не используем: GitHub Pages не отдаёт LFS-файлы.
 - Спрайты: Filter Mode — Point, Compression — None, без mip-map.
 - Текст: свой растровый шрифт из `docs/art.md`, без сглаживания.
 - Сохранения: JSON в `Application.persistentDataPath`, позже — Steam Cloud.

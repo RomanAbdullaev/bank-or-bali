@@ -1,0 +1,21 @@
+{
+    "name": "BankOrBali.Editor",
+    "rootNamespace": "BankOrBali.EditorTools",
+    "references": [
+        "BankOrBali.Core",
+        "BankOrBali.View",
+        "Unity.RenderPipelines.Universal.Runtime",
+        "Unity.RenderPipelines.Universal.2D.Runtime"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": false,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}
