@@ -1,7 +1,7 @@
 # Правила проекта BANK OR BALI?
 
 - Обсуждение и «прожарка» вопросов — в чате Claude. GitHub — хранилище и живая сборка.
-- `index.html` в корне — игра; GitHub Pages публикует её на https://romanabdullaev.github.io/bank-or-bali/ из ветки `main`.
+- Полная игра — Unity, проект в `Game/` (`docs/unity.md`). `index.html` в корне — HTML-прототип для плейтестов; GitHub Pages публикует его на https://romanabdullaev.github.io/bank-or-bali/ из ветки `main`.
 - `GDD.md` + `docs/*.md` — единый источник правды. В них только действующие правила: без Q-номеров, истории и «было → стало».
 - Заморозка: новые системы — только через «Парковку» в `PLAN.md`.
 
@@ -18,6 +18,8 @@
 | Типы клиентов, постоянные NPC | `docs/characters.md` |
 | «Редакция», формат `data/characters.json` | `docs/editor.md` |
 | Интерфейс, звук, техника, сборки | `docs/tech.md` |
+| Стиль, палитра, правила отрисовки, раскладка | `docs/art.md` |
+| Unity: проект, подключение, сборки | `docs/unity.md` |
 | Планы, этапы, парковка | `PLAN.md` |
 
 - `index.html` большой: ищи нужный раздел через grep по заголовкам-комментариям `/* ===== … ===== */`, а не читай целиком. Блок `<script id="seed">` в конце файла — копия `data/characters.json`, его не читать.
