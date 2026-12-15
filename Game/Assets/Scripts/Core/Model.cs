@@ -1,101 +1,135 @@
-using System;
 using System.Collections.Generic;
+using System.Linq;
 
 namespace BankOrBali.Core
 {
-    public enum DocKind { Passport, Form }
+    public enum DocKind { Passport, Form, Cash, Statement, Proxy, Certificate, Wallet, Key, Contract }
 
     /// <summary>Отметка лупы на поле документа.</summary>
     public enum Mark { None, Ok, Bad, Pick }
 
-    /// <summary>Исход обслуживания (docs/stoika.md, docs/week1.md «Итог дня»).</summary>
     public enum Outcome { Ok, Caught, Fooled, Refused, Error, Wrong, Left }
 
     public enum Stamp { None, Done, Refused }
 
-    /// <summary>Документ на столе. Поля — строки по ключам (name, number, birth, sex, expires); фото и подпись — отдельно.</summary>
+    /// <summary>Строка документа: подпись поля и значение. Key задаёт, что с полем можно делать (перенос в терминал, лупа).</summary>
+    public sealed class DocField
+    {
+        public string Key, Label, Value;
+        public Mark Mark;
+    }
+
+    /// <summary>Документ на столе. Поля — по порядку; фото и подпись — отдельные поля с ключами photo и sig.</summary>
     public sealed class Doc
     {
-        public readonly DocKind Kind;
-        public readonly Dictionary<string, string> Fields = new Dictionary<string, string>();
-        public readonly Dictionary<string, Mark> Marks = new Dictionary<string, Mark>();
-        /// <summary>Номер картинки подписи (PNG в Art/Placeholder/Signatures). Разные номера — разные подписи.</summary>
+        public DocKind Kind;
+        public string Title, Subtitle;
+        public readonly List<DocField> Fields = new List<DocField>();
+        /// <summary>Номер картинки подписи. Разные номера — разные подписи.</summary>
         public int Sig = -1;
         /// <summary>Лицо на фото (только паспорт).</summary>
         public string Face;
 
-        public Doc(DocKind kind) { Kind = kind; }
+        public Doc(DocKind kind, string title, string subtitle = null) { Kind = kind; Title = title; Subtitle = subtitle; }
 
+        public DocField F(string key) => Fields.FirstOrDefault(f => f.Key == key);
         public string this[string key]
         {
-            get => Fields.TryGetValue(key, out var v) ? v : null;
-            set => Fields[key] = value;
+            get => F(key)?.Value;
+            set { var f = F(key); if (f != null) f.Value = value; }
         }
 
-        public Mark MarkOf(string key) => Marks.TryGetValue(key, out var m) ? m : Mark.None;
+        public Doc Add(string key, string label, string value)
+        {
+            Fields.Add(new DocField { Key = key, Label = label, Value = value });
+            return this;
+        }
+
+        public Mark MarkOf(string key) => F(key)?.Mark ?? Mark.None;
+        public void SetMark(string key, Mark m) { var f = F(key); if (f != null) f.Mark = m; }
+    }
+
+    /// <summary>Купюра: проверяется под UV-лампой. В обмене лежит на столе, во вкладе — внутри пачки.</summary>
+    public sealed class Bill
+    {
+        public int Denom;
+        public string Currency;
+        public bool Fake, Scanned;
+        public Mark Mark;
+    }
+
+    /// <summary>Одна операция VIP-визита: своё заявление и свои ожидаемые поля.</summary>
+    public sealed class VipOp
+    {
+        public string Service;
+        public Client Sub;
     }
 
     public sealed class Client
     {
         public string Id;
         public string Name;
-        /// <summary>"m" или "f".</summary>
-        public string Gender;
+        public string Gender = "m";
         public string Face;
         public string Service;
         public bool Honest = true;
-        /// <summary>Подвох: signature, photo, expired, mismatch, other; null — честный.</summary>
+        /// <summary>Подвох (ключ fraudText); null — честный.</summary>
         public string Fraud;
+        /// <summary>Подкупный честный — соглашается на «благодарность».</summary>
+        public bool Corrupt;
         public string CardColor;
         public readonly List<Doc> Docs = new List<Doc>();
+        public readonly List<Bill> Bills = new List<Bill>();
+        /// <summary>Пачки для счётной машинки (вклад): Denom — сумма пачки, Fake — внутри фальшивка, Scanned — пачка посчитана.</summary>
+        public readonly List<Bill> Stacks = new List<Bill>();
+        /// <summary>Купюра, которую выплюнула счётная машинка.</summary>
+        public Bill Ejected;
         public readonly Dictionary<string, string> Expected = new Dictionary<string, string>();
         public readonly Dictionary<string, string> Lines = new Dictionary<string, string>();
-        /// <summary>Урок наставника: card, refuse; null — обычный клиент.</summary>
         public string Lesson;
+        public List<string> Hints;
         public bool AnyColor;
         public double Patience = 100;
+        public int Asked;
+        /// <summary>Сумма договорённости о «благодарности»; 0 — нет.</summary>
+        public int Deal;
+        public int DealTier = -1;
+        /// <summary>Безымянный «человек с папкой»: стоит в очереди, к окну не подходит.</summary>
+        public bool Grey;
+        public bool Vip, Chair;
+        public readonly List<VipOp> Ops = new List<VipOp>();
+        public int OpIndex;
+        /// <summary>Перевод: страна и сумма; обмен: валюта и сумма к выдаче.</summary>
+        public string Country;
+        public int Amount, Payout;
+        public string Currency;
+        /// <summary>Ячейка: опись (индексы предметов) и что лежит в коробке.</summary>
+        public List<int> Inventory, BoxItems;
+        public double Served;
 
         public Doc Passport => Docs.Find(d => d.Kind == DocKind.Passport);
-        public Doc Form => Docs.Find(d => d.Kind == DocKind.Form);
+        public Doc Doc(DocKind k) => Docs.Find(d => d.Kind == k);
         public string Line(string key) => Lines.TryGetValue(key, out var v) ? v : "";
+        public bool Fraudulent => !Honest;
     }
 
     /// <summary>Строка итога дня.</summary>
     public sealed class Result
     {
-        public string Name;
-        public string Service;
+        public string Name, Service, Fraud;
         public Outcome Outcome;
-        public string Fraud;
+        public int Bribe;
+        public bool Vip;
+        public double Seconds;
+        public bool Good => Outcome == Outcome.Ok || Outcome == Outcome.Caught;
+        public bool IsError => Outcome == Outcome.Error || Outcome == Outcome.Refused || Outcome == Outcome.Fooled || Outcome == Outcome.Wrong;
     }
 
-    public static class Txt
+    /// <summary>Запись о взятой «благодарности» — для итогов недели.</summary>
+    public sealed class BribeRecord
     {
-        /// <summary>Сравнение значений полей как в прототипе: без регистра, ё = е, без пробелов и знаков.</summary>
-        public static string Norm(string s)
-        {
-            if (string.IsNullOrEmpty(s)) return "";
-            var sb = new System.Text.StringBuilder(s.Length);
-            foreach (char ch in s.ToLowerInvariant())
-            {
-                if (char.IsWhiteSpace(ch) || "«»\"'.,-–—_/\\".IndexOf(ch) >= 0) continue;
-                sb.Append(ch == 'ё' ? 'е' : ch);
-            }
-            return sb.ToString();
-        }
-
-        /// <summary>«просил(а)» → «просила» для женщин, «просил» для мужчин.</summary>
-        public static string Genderize(string text, string gender)
-        {
-            if (string.IsNullOrEmpty(text)) return text ?? "";
-            return System.Text.RegularExpressions.Regex.Replace(text, @"([А-Яа-яЁё]+)\(а\)", m => gender == "f" ? m.Groups[1].Value + "а" : m.Groups[1].Value);
-        }
-
-        public static string Fill(string template, string key, string value) => (template ?? "").Replace("{" + key + "}", value ?? "");
-
-        public static string Date(DateTime d) => d.ToString("dd.MM.yyyy", System.Globalization.CultureInfo.InvariantCulture);
-
-        public static bool TryDate(string s, out DateTime d) =>
-            DateTime.TryParseExact(s ?? "", "dd.MM.yyyy", System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out d);
+        public int Day, Sum;
+        public string Name, Service;
+        public bool Fraud;
     }
 }

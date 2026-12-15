@@ -16,6 +16,7 @@ namespace BankOrBali.EditorTools
     {
         public const string CounterScene = "Assets/Scenes/Counter.unity";
         public const string ArtLibraryPath = "Assets/Art/ArtLibrary.asset";
+        public const string ArtRoot = "Assets/Art/Gen";
         // #080707 — самый тёмный цвет палитры: рамка по бокам и фон камеры.
         public static readonly Color FrameColor = new Color32(0x08, 0x07, 0x07, 0xff);
 
@@ -23,7 +24,6 @@ namespace BankOrBali.EditorTools
         public static void Apply()
         {
             ApplyPlayerSettings();
-            PlaceholderArt.Generate();
             DataSync.Sync();
             var art = BuildArtLibrary();
             CreateCounterScene(art);
@@ -52,7 +52,7 @@ namespace BankOrBali.EditorTools
             PlayerSettings.WebGL.decompressionFallback = true;
         }
 
-        /// <summary>Библиотека спрайтов и шрифтов для View: всё из Assets/Art/Placeholder и Assets/Art/Fonts.</summary>
+        /// <summary>Библиотека спрайтов и шрифтов для View: всё из Assets/Art/Gen (рисует tools/art/make_art.py) и Assets/Art/Fonts.</summary>
         private static ArtLibrary BuildArtLibrary()
         {
             AssetDatabase.Refresh();
@@ -64,7 +64,7 @@ namespace BankOrBali.EditorTools
             }
             art.Regular = AssetDatabase.LoadAssetAtPath<Font>("Assets/Art/Fonts/Terminus.ttf");
             art.Bold = AssetDatabase.LoadAssetAtPath<Font>("Assets/Art/Fonts/Terminus-Bold.ttf");
-            art.Sprites = AssetDatabase.FindAssets("t:Sprite", new[] { PlaceholderArt.Root })
+            art.Sprites = AssetDatabase.FindAssets("t:Sprite", new[] { ArtRoot })
                 .Select(AssetDatabase.GUIDToAssetPath).OrderBy(p => p)
                 .Select(AssetDatabase.LoadAssetAtPath<Sprite>).Where(x => x != null).ToList();
             EditorUtility.SetDirty(art);

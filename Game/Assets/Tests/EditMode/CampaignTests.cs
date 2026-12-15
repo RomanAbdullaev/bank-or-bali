@@ -1,0 +1,80 @@
+﻿using System.IO;
+using System.Linq;
+using BankOrBali.Core;
+using NUnit.Framework;
+using UnityEngine;
+
+namespace BankOrBali.Tests
+{
+    /// <summary>Вся кампания (4 недели, 20 дней, концовки) проходится ботом разных стилей без зависаний и сырых шаблонов.</summary>
+    public class CampaignTests
+    {
+        private static Content Load()
+        {
+            string dir = Path.Combine(Application.dataPath, "..", "..", "data");
+            return new Content(File.ReadAllText(Path.Combine(dir, "game.json")), File.ReadAllText(Path.Combine(dir, "story.json")),
+                File.ReadAllText(Path.Combine(dir, "characters.json")));
+        }
+
+        [TestCase(Bot.Style.Honest, "boss")]
+        [TestCase(Bot.Style.Greedy, "bali")]
+        [TestCase(Bot.Style.Walker, "ownlife")]
+        [TestCase(Bot.Style.Sloppy, "employee")]
+        public void StyleReachesItsEnding(Bot.Style style, string ending)
+        {
+            var c = Load();
+            for (int seed = 1; seed <= 3; seed++)
+            {
+                var g = new Game(c);
+                g.NewGame(seed * 1013);
+                Assert.That(new Bot(g, style, seed).Play(), Is.EqualTo(ending), $"{style}, seed {seed}");
+            }
+        }
+
+        [Test]
+        public void AnyStyleFinishes()
+        {
+            var c = Load();
+            foreach (Bot.Style style in System.Enum.GetValues(typeof(Bot.Style)))
+            {
+                var g = new Game(c);
+                g.NewGame(77);
+                Assert.That(new Bot(g, style, 5).Play(), Is.Not.Null, style.ToString());
+            }
+        }
+
+        [Test]
+        public void SaveRoundTrip()
+        {
+            var c = Load();
+            var g = new Game(c);
+            g.NewGame(42);
+            var bot = new Bot(g, Bot.Style.Honest, 1);
+            while (g.Day < 7 && g.Phase != Phase.Ended) bot.Step();
+            var json = g.S.ToJson();
+            var back = State.FromJson(json);
+            Assert.That(back.ToJson(), Is.EqualTo(json));
+            Assert.That(back.Day, Is.EqualTo(g.S.Day));
+            var g2 = new Game(c);
+            g2.Load(back);
+            Assert.That(g2.Phase, Is.Not.EqualTo(Phase.Title));
+        }
+
+        [Test]
+        public void SceneTextsHaveNoRawTemplates()
+        {
+            var c = Load();
+            var g = new Game(c);
+            g.NewGame(9);
+            var bot = new Bot(g, Bot.Style.Sloppy, 2);
+            int guard = 0;
+            while (g.Phase != Phase.Ended && guard++ < 200000)
+            {
+                if (g.Phase == Phase.Scene && g.Scene != null)
+                    foreach (var t in g.Scene.Pages.Concat(g.Scene.Choices.Select(x => x.Label)))
+                        Assert.That(t, Does.Not.Contain("{").And.Not.Contain("(а)"), t);
+                bot.Step();
+            }
+        }
+    }
+}

@@ -5,7 +5,7 @@
 #   build-win   — сборка Windows в Game/Builds/Windows
 #   build-web   — веб-сборка в play/
 #   screenshot  — кадр стойки 640×480 в Game/Builds/Screens/counter.png
-#   selfcheck   — собранная игра (build-win) сама проходит понедельник: скриншоты и проверка кликов
+#   selfcheck   — в собранной игре (build-win) бот проходит всю кампанию: скриншоты и проверка кликов
 #                 в Game/Builds/Screens/auto (окно 1280×960) и auto-wide (1500×1000, с рамкой)
 param([Parameter(Mandatory = $true)][ValidateSet('setup', 'test', 'build-win', 'build-web', 'screenshot', 'selfcheck')][string]$Command)
 
@@ -27,7 +27,7 @@ if ($Command -eq 'selfcheck') {
         $dir = "$game\Builds\Screens\$($run[0])"
         if (Test-Path $dir) { Remove-Item -Recurse -Force $dir }
         $p = Start-Process -FilePath $exe -ArgumentList @('-screen-width', $run[1], '-screen-height', $run[2], '-screen-fullscreen', '0', '-bob-shots', "`"$dir`"") -PassThru
-        if (-not $p.WaitForExit(120000)) { $p.Kill(); throw "Игра не закрылась за 2 минуты ($($run[0]))" }
+        if (-not $p.WaitForExit(600000)) { $p.Kill(); throw "Игра не закрылась за 10 минут ($($run[0]))" }
         $shots = @(Get-ChildItem $dir -Filter *.png).Count
         $ray = Get-Content "$dir\raycast.txt"
         $bad = @($ray | Where-Object { $_ -like 'FAIL*' })

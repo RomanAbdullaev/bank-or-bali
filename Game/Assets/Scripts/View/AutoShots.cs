@@ -1,21 +1,23 @@
 using System;
 using System.Collections;
-using System.IO;
-using System.Linq;
-using BankOrBali.Core;
 using System.Collections.Generic;
+using System.IO;
+using BankOrBali.Core;
 using UnityEngine;
 using UnityEngine.EventSystems;
 
 namespace BankOrBali.View
 {
     /// <summary>
-    /// Самопроверка собранной игры: с аргументом -bob-shots &lt;папка&gt; игра проходит ключевые состояния понедельника
-    /// через Core и снимает экран в PNG, затем закрывается. Без аргумента ничего не делает.
+    /// Самопроверка собранной игры: с аргументом -bob-shots &lt;папка&gt; бот проходит кампанию через Core,
+    /// игра снимает ключевые экраны в PNG и проверяет лучами, что клики попадают в элементы. Без аргумента ничего не делает.
     /// </summary>
     public sealed class AutoShots : MonoBehaviour
     {
         private string _dir;
+        private readonly HashSet<string> _taken = new HashSet<string>();
+        private readonly List<string> _report = new List<string>();
+        private int _n;
 
         private void Start()
         {
@@ -27,16 +29,19 @@ namespace BankOrBali.View
             StartCoroutine(Run());
         }
 
-        private IEnumerator Shot(string name)
+        private IEnumerator Shot(GameRoot root, string name)
         {
+            if (!_taken.Add(name)) yield break;
+            yield return null;
+            root.FinishTyping();
             yield return null;
             yield return new WaitForEndOfFrame();
-            ScreenCapture.CaptureScreenshot(Path.Combine(_dir, name + ".png"));
+            ScreenCapture.CaptureScreenshot(Path.Combine(_dir, $"{++_n:00}-{name}.png"));
             yield return null;
         }
 
         /// <summary>Луч в центр элемента там, где его видит игрок: попадает ли клик в этот элемент.</summary>
-        private static string Hit(GameRoot root, string id)
+        private string Hit(GameRoot root, string id)
         {
             var rt = root.Target(id);
             if (rt == null) return $"FAIL {id}: нет элемента";
@@ -50,69 +55,82 @@ namespace BankOrBali.View
             return $"{(ok ? "OK" : "FAIL")} {id}: экран {screen}, попал в {top.name}";
         }
 
+        private IEnumerator Check(GameRoot root, params string[] ids)
+        {
+            yield return null;
+            foreach (var id in ids) _report.Add(Hit(root, id));
+        }
+
+        /// <summary>Какой кадр снять в этом состоянии (null — не снимать или уже снят).</summary>
+        private string Want(Game g)
+        {
+            var sc = g.Scene;
+            var c = g.Current;
+            string shot = null;
+            if (g.Phase == Phase.Scene && sc != null)
+            {
+                if (sc.Kind == "summary") shot = g.Day == 1 ? "summary" : g.Day % 5 == 0 ? "week-summary-" + g.Week : null;
+                else if (sc.Kind == "ending") shot = "ending";
+                else if (sc.Title.Contains("ОБЕД")) shot = g.Day <= 2 ? "lunch-" + g.Day : sc.Choices.Count > 1 ? "lunch-event" : null;
+                else if (sc.Title.StartsWith("ВЕЧЕР")) shot = sc.Choices.Count == 4 ? "evening-pick" : g.Day == 5 ? "friday" : null;
+                else if (g.Day == 1) shot = "briefing";
+                else if (g.Day == 20) shot = "final";
+            }
+            else if (g.Phase == Phase.Shift && c != null && !g.Busy)
+            {
+                if (g.Mode == Mode.Mini) shot = "mini-" + g.Mini.ToString().ToLowerInvariant();
+                else if (g.Mode == Mode.Refuse) shot = g.Refusal != null ? "refuse-picked" : null;
+                else if (g.Mode == Mode.Bribe) shot = "bribe";
+                else if (c.Vip) shot = "vip";
+                else if (g.Day == 1) shot = "counter-lesson";
+                else if (g.Day == 3 && g.Queue.Count > 1) shot = "counter-day3";
+                else if (g.Day == 8 && c.Bills.Count > 0) shot = "counter-uv";
+                else if (g.Day == 11) shot = "counter-deposit";
+            }
+            return shot != null && !_taken.Contains(shot) ? shot : null;
+        }
+
         private IEnumerator Run()
         {
             var root = FindAnyObjectByType<GameRoot>();
             yield return new WaitForSeconds(0.5f);
             var g = root.Game;
-            yield return Shot("01-title");
-            g.Begin();
-            yield return Shot("02-briefing");
-            g.BriefingDone();
-            yield return Shot("03-lesson-card");
-            yield return null;
-            var report = new List<string>();
-            foreach (var id in new[] { "op:card", "do", "refuse", "passport", "passport:name", "passport:number", "passport:sig", "form:sig" })
-                report.Add(Hit(root, id));
-            File.WriteAllLines(Path.Combine(_dir, "raycast.txt"), report);
-            foreach (var line in report) Debug.Log("[BankOrBali] " + line);
-            g.Next(); g.Next(); g.Next();
-            g.SelectOp("card");
-            var c = g.Current;
-            g.ClickField(c.Passport, "name");
-            g.ClickField(c.Passport, "number");
-            yield return Shot("04-lesson-filled");
-            g.Execute();
-            yield return Shot("05-card-color");
-            g.ChooseCardColor("чёрный");
-            yield return Shot("06-stamp");
-            g.Next();
-            g.Next(); g.Next();
-            g.ToggleRefuse();
-            c = g.Current;
-            g.ClickField(c.Passport, "sig");
-            g.ClickField(c.Form, "sig");
-            yield return Shot("07-refuse-loupe");
-            g.ConfirmRefuse();
-            g.Next();
-            yield return Shot("08-queue");
-            g.CallNext(0);
-            g.SelectOp("card");
-            g.Execute();
-            yield return Shot("09-empty-fields");
-            while (g.Phase == Phase.Shift)
+            yield return Shot(root, "title");
+            yield return Check(root, "new");
+            g.NewGame(20261207);
+            yield return Shot(root, "create");
+            yield return Check(root, "first", "last", "sign");
+            g.CreateHero("f", "Алёна", "Тучина", "f03");
+            var bot = new Bot(g, Bot.Style.Greedy, 7) { Slow = true };
+            bool counterChecked = false, sceneChecked = false;
+            int frames = 0;
+            while (g.Phase != Phase.Ended && g.Phase != Phase.Title && frames++ < 20000)
             {
-                if (g.Current == null) g.CallNext(0);
-                c = g.Current;
-                g.SelectOp("card");
-                g.ClickField(c.Passport, "name");
-                g.ClickField(c.Passport, "number");
-                g.Execute();
-                g.ChooseCardColor(c.CardColor);
-                g.Continue();
-            }
-            yield return Shot("10-lunch");
-            g.LunchDone();
-            while (g.Phase == Phase.Shift)
-            {
-                if (g.Current == null) g.CallNext(0);
-                c = g.Current;
-                g.ToggleRefuse();
-                g.ClickField(c.Passport, "photo");
-                g.ConfirmRefuse();
-                g.Continue();
-            }
-            yield return Shot("11-summary");
+                // Бот делает до 30 шагов за кадр, но останавливается на каждом новом интересном экране
+                string shot = null;
+                for (int k = 0; k < 30 && g.Phase != Phase.Ended && g.Phase != Phase.Title; k++)
+                {
+                    shot = Want(g);
+                    if (shot != null) break;
+                    if (!counterChecked && g.Phase == Phase.Shift && g.Day == 1 && g.Current != null && !g.Busy && g.Mode == Mode.Normal && g.Current.Docs.Count >= 2 && g.Current.Lesson != null) break;
+                    bot.Step();
+                }
+                if (!counterChecked && g.Phase == Phase.Shift && g.Day == 1 && g.Current != null && !g.Busy && g.Mode == Mode.Normal && g.Current.Docs.Count >= 2 && g.Current.Lesson != null)
+                {
+                    counterChecked = true;
+                    yield return null;
+                    yield return Check(root, "op:card", "passport:name", "passport:number", "passport:sig", "form:sig", "client", "memo", "menu");
+                }
+                if (shot != null)
+                {
+                    yield return Shot(root, shot);
+                    if (!sceneChecked && g.Phase == Phase.Scene && g.Scene.Kind != "summary") { sceneChecked = true; yield return Check(root, "choice0"); }
+                    bot.Step();
+                }
+                yield return null;
+            }            _report.Add($"{(g.EndingId != null ? "OK" : "FAIL")} campaign: концовка {g.EndingId ?? "нет"}, день {g.Day}, кадров {frames}");
+            File.WriteAllLines(Path.Combine(_dir, "raycast.txt"), _report);
+            foreach (var line in _report) Debug.Log("[BankOrBali] " + line);
             yield return new WaitForSeconds(0.3f);
             Application.Quit();
         }

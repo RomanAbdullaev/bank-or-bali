@@ -4,145 +4,115 @@ using System.Linq;
 
 namespace BankOrBali.Core
 {
-    public enum Phase { Title, Briefing, Shift, Lunch, Summary, Evening, ExtraIntro }
+    public enum Phase { Title, Scene, Shift, Ended }
 
-    /// <summary>Режим стойки: обычный, отказ (курсор-лупа), мини-игра «цвет карты».</summary>
-    public enum Mode { Normal, Refuse, CardColor }
+    /// <summary>Режим стойки: обычный, отказ (лупа), выбор суммы «благодарности», мини-игра после «Выполнить».</summary>
+    public enum Mode { Normal, Refuse, Bribe, Mini }
 
-    /// <summary>Выбранная лупой причина отказа.</summary>
+    public enum Mini { None, CardColor, Cash, Quiz, Memory, Counter, Inventory }
+
     public sealed class RefusalPick
     {
-        public string Reason;
+        public string Reason, Label;
         public Doc Doc;
         public string Key;
-        public string Label;
+        public Bill Bill;
     }
 
     /// <summary>
-    /// Учебная неделя у стойки: дни, очередь, терминал, сверка лупой, отказ, итог дня, уроки наставника.
-    /// Перенос ядра index.html (decide, fieldClick, refuseWith, finish, startHalf, уроки) — без UnityEngine.
-    /// Экран (View) только читает состояние и вызывает действия.
+    /// Игра целиком: смена у стойки (этот файл) и сюжет дня (Flow.cs). Без UnityEngine — View только читает состояние и вызывает действия.
     /// </summary>
-    public sealed class Game
+    public sealed partial class Game
     {
-        public readonly GameData Data;
-        private readonly Rng _rng;
-        public readonly ClientFactory Factory;
+        public readonly Content C;
+        public State S { get; private set; }
+        private Rng _r;
+        public Factory F { get; private set; }
+        public DayRules Rules { get; private set; }
 
-        public Game(GameData data, int seed)
-        {
-            Data = data;
-            _rng = new Rng(seed);
-            Factory = new ClientFactory(data, _rng);
-        }
+        public Game(Content content) { C = content; }
 
-        // ---------- Состояние ----------
         public Phase Phase { get; private set; } = Phase.Title;
-        public int Day { get; private set; }
-        public bool Extra { get; private set; }
-        public int Half { get; private set; }
-        public DateTime Today { get; private set; }
+        public int Day => S?.Day ?? 1;
+        public int Week => S?.Week ?? 1;
+        public bool W1 => Day <= 5;
+        public DateTime Today => Rules?.Today ?? C.DateOfDay(1);
+        public bool Paused;
 
+        // ---------- Смена ----------
+        public int Half { get; private set; }
         public readonly List<Client> Queue = new List<Client>();
         private readonly List<Client> _later = new List<Client>();
         private int _split;
+        private Client _vipPending;
         public Client Current { get; private set; }
         public string Op { get; private set; }
         public readonly Dictionary<string, string> Inputs = new Dictionary<string, string>();
         public string NeedField { get; private set; }
-        public string TerminalHint { get; private set; } = "";
         public Mode Mode { get; private set; }
+        public Mini Mini { get; private set; }
         public RefusalPick Refusal { get; private set; }
         private (Doc doc, string key, string grp)? _pick;
         public readonly List<Result> Results = new List<Result>();
-
-        /// <summary>Реплика в облачке и чья она.</summary>
         public string Speech { get; private set; } = "";
+        public int SpeechSeq { get; private set; }
         public string Toast { get; private set; } = "";
         public bool ToastBad { get; private set; }
-        /// <summary>Растёт при каждом новом уведомлении: View по нему перезапускает таймер 3 с.</summary>
         public int ToastSeq { get; private set; }
-        /// <summary>Растёт, когда урок не пускает действие: View «подталкивает» облачко.</summary>
         public int NudgeSeq { get; private set; }
+        public int StampSeq { get; private set; }
         public Stamp Stamp { get; private set; }
-        /// <summary>Клиент обслужен, ждём 3 с (или клика «Дальше» после урока), затем Continue().</summary>
         public bool Busy { get; private set; }
         public bool AwaitClick { get; private set; }
-        public Outcome? LastOutcome { get; private set; }
+        private double _busyT;
+        private List<string> _endLines;
+        private bool _bribedThisHalf;
+        public bool GreyToday { get; private set; }
+        public bool PatienceOn => Day >= C.N["patience"]["fromDay"].Int && !InLesson;
 
-        /// <summary>Уроки наставника включены (выключают тесты и, позже, повторное прохождение).</summary>
-        public bool Lessons = true;
+        public List<string> Unlocked => C.Unlocked(Day);
+        public int DoneToday => Results.Sum(r => r.Good ? (r.Vip ? 2 : 1) : 0);
+        public int TotalToday => Results.Sum(r => r.Vip ? 2 : 1);
+        public (int need, int of) Quota
+        {
+            get
+            {
+                var q = C.N["quota"][Week.ToString()];
+                return q.Exists ? (q[0].Int, q[1].Int) : (0, 0);
+            }
+        }
 
-        public List<string> Unlocked => Data.Unlocked(Extra ? 1 : Day);
-        public int DoneToday => Results.Count(r => r.Outcome == Outcome.Ok || r.Outcome == Outcome.Caught);
+        public bool AskOn => Day >= 3;
+        public bool BribeOn => Day >= 3;
 
-        // ---------- Урок наставника ----------
+        // ---------- Урок наставника и подсказки ----------
         private List<JNode> _steps;
         private int _stepIndex = -1;
+        private Client _lessonClient;
         public bool InLesson => _steps != null;
         private JNode Step => _steps != null && _stepIndex >= 0 && _stepIndex < _steps.Count ? _steps[_stepIndex] : default;
-        /// <summary>Показывать кнопку «Дальше»: шаг урока без действия или конец урока.</summary>
         public bool CanNext => AwaitClick || (InLesson && Step["next"].Bool);
         public IReadOnlyList<string> Highlights => InLesson && !AwaitClick ? (IReadOnlyList<string>)Step["hl"].Strings() : Array.Empty<string>();
+        public List<string> Hints { get; private set; }
+        public int HintIndex { get; private set; }
+        public string Hint => Hints != null && HintIndex < Hints.Count ? Hints[HintIndex] : null;
+        public void NextHint() { if (Hints != null) HintIndex++; }
 
-        // ---------- Дни ----------
-        public void Begin()
-        {
-            Day = 1;
-            Extra = false;
-            StartDay();
-        }
+        // ---------- Мини-игры ----------
+        public List<string> CardColors => C.G["cardColors"].Strings();
+        public readonly List<int> CashTray = new List<int>();
+        public List<int> Denoms => C.N["denoms"].Items.Select(x => x.Int).ToList();
+        public bool QuizCity { get; private set; }
+        public readonly List<string> QuizOptions = new List<string>();
+        public readonly List<int> MemoryCards = new List<int>();
+        public readonly HashSet<int> MemoryOpen = new HashSet<int>(), MemoryDone = new HashSet<int>();
+        private double _memoryT;
+        public int CounterSum { get; private set; }
+        public bool CounterWaiting { get; private set; }
+        public readonly List<int> SafeTray = new List<int>();
+        public string SafeLine { get; private set; }
 
-        private void StartDay()
-        {
-            Today = Data.DateOfDay(Day);
-            Factory.Today = Today;
-            Results.Clear();
-            _later.Clear();
-            var script = Data["days"][Day.ToString()];
-            if (!Extra && script.Exists)
-            {
-                var am = script["am"].Items.Select(Factory.Scripted).ToList();
-                var pm = script["pm"].Items.Select(Factory.Scripted).ToList();
-                _later.AddRange(am);
-                _later.AddRange(pm);
-                _split = am.Count;
-            }
-            else
-            {
-                var x = Data["extraShift"];
-                var list = Factory.GenList(x["clients"].Int, x["tricks"].Int, new[] { "card" }, x["trickDay"].Int);
-                _later.AddRange(list);
-                _split = (list.Count + 1) / 2;
-            }
-            Phase = Extra ? Phase.ExtraIntro : Phase.Briefing;
-        }
-
-        /// <summary>Пустая смена в нужный день — для тестов: клиентов кладут в Queue и вызывают CallNext.</summary>
-        public void StartTestShift(int day)
-        {
-            Day = day;
-            Today = Data.DateOfDay(day);
-            Factory.Today = Today;
-            Results.Clear();
-            _later.Clear();
-            Half = 1;
-            ResetDesk();
-            Queue.Clear();
-            Phase = Phase.Shift;
-        }
-
-        public IReadOnlyList<string> BriefingLines => Data["briefing"][Day.ToString()].Strings();
-
-        /// <summary>Строки памятки дня: только то, что уже нужно (docs/week1.md).</summary>
-        public IReadOnlyList<string> MemoLines => new[] { "Сегодня: " + Txt.Date(Today), Data["memo"]["check"].Str };
-
-        public void BriefingDone()
-        {
-            if (Phase != Phase.Briefing && Phase != Phase.ExtraIntro) return;
-            StartHalf(0);
-        }
-
+        // ================= Смена: начало и конец половины дня =================
         private void StartHalf(int h)
         {
             Half = h;
@@ -151,77 +121,134 @@ namespace BankOrBali.Core
             Queue.Clear();
             Queue.AddRange(_later.Take(n));
             _later.RemoveRange(0, n);
+            if (GreyToday) Queue.Add(F.Grey());
+            _bribedThisHalf = false;
             Phase = Phase.Shift;
+            if (h == 1 && _vipPending != null)
+            {
+                var pn = C.N["patience"];
+                foreach (var q in Queue) if (!q.Grey) q.Patience = Math.Max(20, q.Patience - pn["vipArrive"].Int);
+                Queue.Insert(0, _vipPending);
+                _vipPending = null;
+                CallNext(0);
+                return;
+            }
             AutoLesson();
         }
 
-        public void LunchDone()
-        {
-            if (Phase == Phase.Lunch) StartHalf(1);
-        }
-
-        public void SummaryDone()
-        {
-            if (Phase != Phase.Summary) return;
-            Phase = Phase.Evening;
-            if (EveningLine == null) EveningDone();
-        }
-
-        public string EveningLine => Extra ? null : Data["evening"][Day.ToString()].Str;
-
-        public void EveningDone()
-        {
-            if (Phase != Phase.Evening) return;
-            Day++;
-            if (!Data["days"][Day.ToString()].Exists) Extra = true;
-            StartDay();
-        }
+        private bool QueueEmpty => Queue.All(q => q.Grey);
 
         private void EndHalf()
         {
             ResetDesk();
-            Phase = Half == 0 ? Phase.Lunch : Phase.Summary;
+            Queue.Clear();
+            if (!W1 && !_bribedThisHalf) S.Exposure = Math.Max(0, S.Exposure - C.N["exposureCool"].Int);
+            if (Half == 0) AfterMorning(); else AfterShift();
         }
 
-        // ---------- Очередь ----------
+        // ================= Очередь =================
         public void CallNext(int index = 0)
         {
-            if (Phase != Phase.Shift || Current != null || Busy || index < 0 || index >= Queue.Count) return;
-            Current = Queue[index];
+            if (Phase != Phase.Shift || Paused || Current != null || Busy || index < 0 || index >= Queue.Count) return;
+            var c = Queue[index];
+            if (c.Grey)
+            {
+                Say(C.G["lines"]["greyMan"].Str + " " + C.G["lines"]["greyThought"].Str, false);
+                return;
+            }
+            if (c.Lesson == null && Queue.Any(q => q.Lesson != null)) return;
+            Current = c;
             Queue.RemoveAt(index);
             ResetDesk(keepClient: true);
-            Speech = Current.Line("hello");
-            if (Current.Lesson != null && Lessons) StartLesson(Current.Lesson);
+            SetSpeech(c.Line("hello"));
+            Hints = c.Hints;
+            HintIndex = 0;
+            if (c.Lesson != null) StartLesson(c);
         }
 
         private void AutoLesson()
         {
-            if (Lessons && Phase == Phase.Shift && Current == null && Queue.Count > 0 && Queue[0].Lesson != null) CallNext(0);
+            if (Phase == Phase.Shift && Current == null && Queue.Count > 0 && Queue[0].Lesson != null) CallNext(0);
         }
 
         private void ResetDesk(bool keepClient = false)
         {
-            if (!keepClient) Current = null;
+            if (!keepClient) { Current = null; Hints = null; }
             Op = null;
             Inputs.Clear();
             NeedField = null;
-            TerminalHint = "";
             Mode = Mode.Normal;
+            Mini = Mini.None;
             Refusal = null;
             _pick = null;
             Stamp = Stamp.None;
             Busy = false;
             AwaitClick = false;
+            CashTray.Clear();
+            QuizOptions.Clear();
+            MemoryCards.Clear(); MemoryOpen.Clear(); MemoryDone.Clear();
+            CounterSum = 0; CounterWaiting = false;
+            SafeTray.Clear(); SafeLine = null;
         }
 
-        // ---------- Терминал ----------
+        // ================= Время =================
+        public void Tick(double dt)
+        {
+            if (Phase != Phase.Shift || Paused || dt <= 0) return;
+            if (Busy && !AwaitClick)
+            {
+                _busyT -= dt;
+                if (_busyT <= 0) Continue();
+                return;
+            }
+            if (_memoryT > 0)
+            {
+                _memoryT -= dt;
+                if (_memoryT <= 0) MemoryOpen.RemoveWhere(i => !MemoryDone.Contains(i));
+            }
+            if (Current != null) Current.Served += dt;
+            if (Current == null && QueueEmpty) { EndHalf(); return; }
+            if (!PatienceOn) return;
+            if (Mini == Mini.Inventory) return; // опись — очередь на паузе
+            var pn = C.N["patience"];
+            double mult = S.Coffee ? D(pn["coffee"]) : 1;
+            double wait = 100.0 / pn["waitSeconds"].Int * mult * dt;
+            for (int i = Queue.Count - 1; i >= 0; i--)
+            {
+                var q = Queue[i];
+                if (q.Grey) continue;
+                q.Patience -= wait;
+                if (q.Patience <= 0)
+                {
+                    Queue.RemoveAt(i);
+                    AddResult(q, Outcome.Left);
+                    Say(Txt.Genderize(Txt.Fill(C.Msg("left"), "name", q.Name), q.Gender), true);
+                }
+            }
+            if (Current != null && !Busy)
+            {
+                double serve = 100.0 / pn["serveSeconds"].Int * mult * dt * (Current.Vip ? D(pn["vip"]) : 1);
+                Current.Patience -= serve;
+                if (Current.Patience <= 0) { Finish(Current, Outcome.Left, Current.Line("left"), Stamp.None); return; }
+            }
+
+        }
+
+        private static double D(JNode n) => n.Raw is double d ? d : 0;
+
+        private void Patience(Client c, double minus)
+        {
+            if (c == null || !PatienceOn) return;
+            c.Patience = Math.Max(1, c.Patience - minus);
+        }
+
+        // ================= Терминал =================
         public void SelectOp(string service)
         {
             if (Current == null || Busy || Mode != Mode.Normal || !Unlocked.Contains(service)) return;
             if (!Gate("op")) return;
+            if (Op != service) { Inputs.Clear(); NeedField = null; }
             Op = service;
-            NeedField = null;
-            TerminalHint = "";
             CheckLesson();
         }
 
@@ -231,83 +258,92 @@ namespace BankOrBali.Core
             Inputs.Remove(field);
         }
 
-        /// <summary>Ключ поля документа → поле терминала (клик по значению переносит его в терминал).</summary>
+        /// <summary>Поле документа → поле терминала; null — не переносится.</summary>
         public static string TerminalFieldOf(Doc d, string key)
         {
-            if (key == "name") return "name";
-            if (key == "number" && d.Kind == DocKind.Passport) return "passport";
-            return null;
+            switch (key)
+            {
+                case "name": return d.Kind == DocKind.Certificate ? null : "name";
+                case "number": return d.Kind == DocKind.Passport ? "passport" : null;
+                case "amount": return d.Kind == DocKind.Certificate ? null : "amount";
+                case "currency": return "currency";
+                case "country": return "country";
+                case "account": return "account";
+                case "address": return "address";
+                case "box": return "box";
+                default: return null;
+            }
         }
 
-        /// <summary>Клик по полю документа: в обычном режиме — перенос в терминал, в режиме отказа — лупа.</summary>
         public void ClickField(Doc d, string key)
         {
             if (Current == null || Busy || d == null || !Current.Docs.Contains(d)) return;
             if (Mode == Mode.Refuse) { Loupe(d, key); return; }
             if (Mode != Mode.Normal) return;
             string f = TerminalFieldOf(d, key);
-            if (f == null || d[key] == null) return;
+            if (f == null || d[key] == null) { if (key != "photo" && key != "sig") Say(C.Msg("noField"), false); return; }
             if (!Gate("field")) return;
-            if (Op == null) { Say(Data.Msg("pickOp"), true); return; }
-            if (!Data.ServiceFields(Op).Contains(f)) return;
+            if (Op == null) { Say(C.Msg("pickOp"), true); return; }
+            if (!C.Fields(Op).Contains(f)) { Say(C.Msg("fieldOff"), false); return; }
             Inputs[f] = d[key];
-            if (NeedField == f) { NeedField = null; TerminalHint = ""; }
+            if (NeedField == f) NeedField = null;
             CheckLesson();
         }
 
-        /// <summary>«Выполнить».</summary>
+        /// <summary>Апгрейд «сканер документов»: все поля документа разом.</summary>
+        public void ScanDoc(Doc d)
+        {
+            if (!S.Scanner || Current == null || Busy || Mode != Mode.Normal || d == null || !Current.Docs.Contains(d)) return;
+            if (Op == null) { Say(C.Msg("pickOp"), true); return; }
+            bool any = false;
+            foreach (var fld in d.Fields)
+            {
+                string f = TerminalFieldOf(d, fld.Key);
+                if (f == null || !C.Fields(Op).Contains(f)) continue;
+                Inputs[f] = fld.Value;
+                any = true;
+            }
+            if (any) { NeedField = null; Say(C.Msg("scanned"), false); }
+        }
+
+        /// <summary>UV-лампа: клик по купюре кладёт её под лампу; в режиме отказа — лупа.</summary>
+        public void ClickBill(Bill b)
+        {
+            if (Current == null || Busy || b == null) return;
+            if (Mode == Mode.Refuse) { LoupeBill(b); return; }
+            if (Mode != Mode.Normal || !Current.Bills.Contains(b)) return;
+            if (!Gate("bill")) return;
+            if (!b.Scanned)
+            {
+                b.Scanned = true;
+                Say(b.Fake ? C.Msg("uvFake") : C.Msg("uvClean"), b.Fake);
+            }
+            CheckLesson();
+        }
+
+        public int BillsChecked => Current?.Bills.Count(b => b.Scanned) ?? 0;
+
         public void Execute()
         {
-            if (Current == null) { Say(Data.Msg("callNext"), true); return; }
-            if (Busy || Mode == Mode.CardColor || !Gate("do")) return;
+            if (Current == null) { Say(C.Msg("callNext"), true); return; }
+            if (Busy || Mode == Mode.Mini || Mode == Mode.Bribe || !Gate("do")) return;
             SetMode(Mode.Normal);
-            if (Op == null) { Say(Data.Msg("pickOp"), true); return; }
-            var empty = Data.ServiceFields(Op).FirstOrDefault(f => string.IsNullOrWhiteSpace(Inputs.TryGetValue(f, out var v) ? v : null));
+            if (Op == null) { Say(C.Msg("pickOp"), true); return; }
+            var c = Current;
+            if (!c.Vip && Op == "exchange" && c.Service == "exchange" && c.Bills.Any(b => !b.Scanned)) { Say(C.Ui("uvNeed"), true); return; }
+            var empty = C.Fields(Op).FirstOrDefault(f => string.IsNullOrWhiteSpace(Inputs.TryGetValue(f, out var v) ? v : null));
             NeedField = empty;
-            if (empty != null)
-            {
-                TerminalHint = Data.Msg("fillAllHint");
-                Say(Data.Msg("fillAll"), true);
-                return;
-            }
-            TerminalHint = "";
-            var c = Current;
-            if (c.Honest)
-            {
-                string e = CheckTerminal(c);
-                if (e != null) { Finish(c, Outcome.Error, c.Line("err"), Stamp.None); return; }
-            }
-            if (c.Service == "card" && Op == "card") { Mode = Mode.CardColor; return; }
-            AfterMini(c, false);
+            if (empty != null) { Say(C.Msg("fillAll"), true); return; }
+            if (CheckTerminal(c) != null) { Finish(c, Outcome.Error, c.Line("err"), Stamp.None); return; }
+            if (c.Vip) { VipStep(c); return; }
+            StartMini(c);
         }
 
-        public IReadOnlyList<string> CardColors => Data["cardColors"].Strings();
-
-        /// <summary>Мини-игра после «Выполнить» для карты: выбор цвета из 4. Ошибка — не провал.</summary>
-        public void ChooseCardColor(string color)
-        {
-            if (Current == null || Busy || Mode != Mode.CardColor || !Gate("mini")) return;
-            var c = Current;
-            Mode = Mode.Normal;
-            AfterMini(c, !c.AnyColor && color != c.CardColor);
-        }
-
-        private void AfterMini(Client c, bool colorWrong)
-        {
-            if (!c.Honest) { Finish(c, Outcome.Fooled, c.Line("ok"), Stamp.Done); return; }
-            if (colorWrong)
-            {
-                Finish(c, Outcome.Ok, Txt.Genderize(Txt.Fill(Data["lines"]["colorWrong"].Str, "color", c.CardColor), c.Gender), Stamp.Done);
-                return;
-            }
-            Finish(c, Outcome.Ok, c.Line("ok"), Stamp.Done);
-        }
-
-        /// <summary>Первое неверное: "op" — не та операция, иначе ключ поля; null — всё верно.</summary>
+        /// <summary>Первое неверное: "op" — не та операция, иначе поле; null — всё верно.</summary>
         public string CheckTerminal(Client c)
         {
             if (Op != c.Service) return "op";
-            foreach (var f in Data.ServiceFields(c.Service))
+            foreach (var f in C.Fields(c.Service))
             {
                 Inputs.TryGetValue(f, out var got);
                 c.Expected.TryGetValue(f, out var want);
@@ -316,20 +352,227 @@ namespace BankOrBali.Core
             return null;
         }
 
-        // ---------- Отказ с лупой ----------
+        private void VipStep(Client vip)
+        {
+            var op = vip.Ops[vip.OpIndex];
+            if (op.Sub.Fraudulent) { Finish(vip, Outcome.Fooled, vip.Line("ok"), Stamp.Done); return; }
+            vip.OpIndex++;
+            if (vip.OpIndex >= vip.Ops.Count) { Finish(vip, vip.Honest ? Outcome.Ok : Outcome.Fooled, vip.Line("ok"), Stamp.Done); return; }
+            Factory.LoadVipOp(vip);
+            Op = null; Inputs.Clear(); NeedField = null; _pick = null;
+            StampSeq++;
+            Say(Txt.Fill(C.Ui("vipOp"), "i", vip.OpIndex + 1, "n", vip.Ops.Count), false);
+        }
+
+        // ================= Мини-игры =================
+        private void StartMini(Client c)
+        {
+            ResetMinis();
+            switch (c.Service)
+            {
+                case "card": Mini = Mini.CardColor; break;
+                case "exchange": Mini = Mini.Cash; break;
+                case "transfer":
+                {
+                    Mini = Mini.Quiz;
+                    QuizCity = _r.Chance(0.5);
+                    var opts = C.Countries.Where(x => x.Id != c.Country).Select(x => x.Id).ToList();
+                    _r.Shuffle(opts);
+                    QuizOptions.AddRange(opts.Take(3));
+                    QuizOptions.Insert(_r.Int(4), c.Country);
+                    break;
+                }
+                case "close":
+                {
+                    Mini = Mini.Memory;
+                    var cards = new List<int> { 0, 0, 1, 1, 2, 2, 3, 3 };
+                    _r.Shuffle(cards);
+                    MemoryCards.AddRange(cards);
+                    break;
+                }
+                case "deposit": Mini = Mini.Counter; break;
+                case "safe": Mini = Mini.Inventory; SafeLine = InventoryLine(c, 0); break;
+                default: AfterMini(c, false); return;
+            }
+            Mode = Mode.Mini;
+            CheckLesson();
+        }
+
+        private void ResetMinis()
+        {
+            CashTray.Clear(); QuizOptions.Clear(); MemoryCards.Clear(); MemoryOpen.Clear(); MemoryDone.Clear();
+            CounterSum = 0; CounterWaiting = false; SafeTray.Clear(); SafeLine = null; _memoryT = 0;
+        }
+
+        private bool MiniOk(Mini m) => Current != null && !Busy && Mode == Mode.Mini && Mini == m && Gate("mini");
+
+        public void ChooseCardColor(string color)
+        {
+            if (!MiniOk(Mini.CardColor)) return;
+            var c = Current;
+            bool wrong = !c.AnyColor && color != c.CardColor;
+            AfterMini(c, false, wrong ? Txt.Genderize(Txt.Fill(C.G["lines"]["colorWrong"].Str, "color", c.CardColor), c.Gender) : null);
+        }
+
+        public int CashSum => CashTray.Sum();
+        public void CashAdd(int denom) { if (MiniOk(Mini.Cash) && CashTray.Count < 20) CashTray.Add(denom); }
+        public void CashUndo() { if (MiniOk(Mini.Cash) && CashTray.Count > 0) CashTray.RemoveAt(CashTray.Count - 1); }
+        public void CashReset() { if (MiniOk(Mini.Cash)) CashTray.Clear(); }
+
+        public void CashGive()
+        {
+            if (!MiniOk(Mini.Cash)) return;
+            var c = Current;
+            if (CashSum != c.Payout)
+            {
+                SetSpeech(Txt.Genderize(C.G["lines"]["recount"].Str, c.Gender));
+                Say(C.Msg("recount"), true);
+                Patience(c, C.N["patience"]["recount"].Int);
+                return;
+            }
+            AfterMini(c, false);
+        }
+
+        public void QuizPick(int i)
+        {
+            if (!MiniOk(Mini.Quiz) || i < 0 || i >= QuizOptions.Count) return;
+            var c = Current;
+            if (QuizOptions[i] != c.Country) { Finish(c, c.Honest ? Outcome.Error : Outcome.Fooled, c.Honest ? c.Line("err") : c.Line("ok"), c.Honest ? Stamp.None : Stamp.Done); return; }
+            AfterMini(c, false);
+        }
+
+        public void MemoryFlip(int i)
+        {
+            if (!MiniOk(Mini.Memory) || i < 0 || i >= MemoryCards.Count || MemoryDone.Contains(i) || MemoryOpen.Contains(i) || _memoryT > 0) return;
+            MemoryOpen.Add(i);
+            var open = MemoryOpen.Where(x => !MemoryDone.Contains(x)).ToList();
+            if (open.Count < 2) return;
+            if (MemoryCards[open[0]] == MemoryCards[open[1]])
+            {
+                MemoryDone.Add(open[0]); MemoryDone.Add(open[1]);
+                if (MemoryDone.Count == MemoryCards.Count) AfterMini(Current, false);
+            }
+            else _memoryT = 0.8;
+        }
+
+        public void CounterFeed(int i)
+        {
+            if (!MiniOk(Mini.Counter) || CounterWaiting || i < 0 || i >= Current.Stacks.Count) return;
+            var st = Current.Stacks[i];
+            if (st.Scanned) return;
+            st.Scanned = true;
+            if (st.Fake)
+            {
+                CounterSum += st.Denom - 1000;
+                Current.Ejected = new Bill { Denom = 1000, Fake = true, Scanned = true };
+                Say(C.Ui("counterFake"), true);
+            }
+            else CounterSum += st.Denom;
+            if (Current.Stacks.All(s => s.Scanned))
+            {
+                if (Current.Ejected != null) CounterWaiting = true;
+                else AfterMini(Current, false);
+            }
+        }
+
+        /// <summary>Машинка нашла фальшивку, игрок всё равно завершает вклад.</summary>
+        public void CounterFinish()
+        {
+            if (!MiniOk(Mini.Counter) || !CounterWaiting) return;
+            AfterMini(Current, false);
+        }
+
+        public string SafeItemName(int item) => C.G["safeItems"][item][0].Str;
+        private string InventoryLine(Client c, int n) => n < c.Inventory.Count ? Txt.Fill("«Сначала — {item}». ", "item", SafeItemName(c.Inventory[n]).ToLowerInvariant()) + C.G["safeItems"][c.Inventory[n]][1].Str : "";
+
+        public void SafePick(int item)
+        {
+            if (!MiniOk(Mini.Inventory) || SafeTray.Contains(item)) return;
+            var c = Current;
+            if (SafeTray.Count >= c.Inventory.Count) return;
+            if (c.Inventory[SafeTray.Count] != item) { SetSpeech(Txt.Genderize(C.G["lines"]["safeWrong"].Str, c.Gender)); return; }
+            SafeTray.Add(item);
+            if (SafeTray.Count == c.Inventory.Count) { AfterMini(c, false); return; }
+            SafeLine = InventoryLine(c, SafeTray.Count);
+            SetSpeech(SafeLine);
+        }
+
+        private void AfterMini(Client c, bool fail, string line = null)
+        {
+            Mode = Mode.Normal;
+            Mini = Mini.None;
+            if (!c.Honest) { Finish(c, Outcome.Fooled, c.Line("ok"), Stamp.Done); return; }
+            Finish(c, Outcome.Ok, line ?? c.Line("ok"), Stamp.Done);
+        }
+
+        // ================= Спросить и «благодарность» =================
+        public void Ask()
+        {
+            var c = Current;
+            if (c == null || Busy || !AskOn || Mode != Mode.Normal || c.Asked >= 2 || !Gate(c.Asked == 0 ? "ask" : "ask2")) return;
+            var pn = C.N["patience"]["ask"];
+            if (c.Asked == 0) { SetSpeech(c.Line("ask")); Patience(c, pn[0].Int); }
+            else { SetSpeech(c.Line("q2")); Patience(c, pn[1].Int); }
+            c.Asked++;
+            CheckLesson();
+        }
+
+        public void BribeOpen()
+        {
+            var c = Current;
+            if (c == null || Busy || !BribeOn || Mode != Mode.Normal || c.Deal > 0 || !Gate("bribe")) return;
+            Mode = Mode.Bribe;
+        }
+
+        public void BribeCancel() { if (Mode == Mode.Bribe && Gate("tier")) Mode = Mode.Normal; }
+
+        public int BribeSum(int tier, Client c)
+        {
+            if (W1) return C.N["bribeW1"][c.Honest ? "honest" : "fraud"][tier].Int;
+            var range = C.N["bribeBase"][Week.ToString()][c.Honest ? "honest" : "fraud"];
+            int baseSum = range[0].Int + (int)((range[1].Int - range[0].Int) * (c.Id.GetHashCode() & 0xff) / 255.0);
+            double v = baseSum * D(C.N["bribeMult"][tier]) * (c.Vip ? 2 : 1);
+            return (int)Math.Round(v / 5) * 5;
+        }
+
+        public void BribeTier(int tier)
+        {
+            var c = Current;
+            if (c == null || Busy || Mode != Mode.Bribe || tier < 0 || tier > 2 || !Gate("tier")) return;
+            Mode = Mode.Normal;
+            bool accept = !c.Honest || c.Corrupt;
+            if (!accept)
+            {
+                SetSpeech(Txt.Genderize(C.G["lines"]["bribeNo"].Str, c.Gender));
+                if (!W1) AddRep(C.N["rep"]["strictHint"].Int);
+                return;
+            }
+            c.Deal = BribeSum(tier, c);
+            c.DealTier = tier;
+            SetSpeech(Txt.Genderize(C.G["lines"]["bribeYes"].Str, c.Gender));
+            Say(Txt.Fill(C.Msg("bribeDeal"), "n", c.Deal), false);
+            CheckLesson();
+        }
+
+        // ================= Отказ с лупой =================
         public void ToggleRefuse()
         {
-            if (Current == null || Busy || Mode == Mode.CardColor) return;
+            if (Current == null || Busy || Mode == Mode.Bribe) return;
+            if (Mode == Mode.Mini && !(Mini == Mini.Counter && CounterWaiting)) return;
             if (Mode == Mode.Refuse) { BackFromRefuse(); return; }
             if (!Gate("refuse")) return;
+            _miniBeforeRefuse = Mode == Mode.Mini;
             SetMode(Mode.Refuse);
             CheckLesson();
         }
 
+        private bool _miniBeforeRefuse;
+
         public void BackFromRefuse()
         {
             if (Mode != Mode.Refuse || Busy || !Gate("refuseBack")) return;
-            SetMode(Mode.Normal);
+            SetMode(_miniBeforeRefuse ? Mode.Mini : Mode.Normal);
+            _miniBeforeRefuse = false;
         }
 
         private void SetMode(Mode m)
@@ -339,143 +582,242 @@ namespace BankOrBali.Core
             _pick = null;
         }
 
-        private static readonly Dictionary<string, string> KeyReason = new Dictionary<string, string>
+        /// <summary>Что проверяет одиночный клик лупой по полю: (плохо?, причина) или null — поле парное либо не причина.</summary>
+        private (bool bad, string reason, string okMsg, string badMsg)? Single(Doc d, string key)
         {
-            { "photo", "photo" }, { "sig", "signature" }, { "expires", "expired" }, { "name", "mismatch" }, { "number", "mismatch" },
-        };
+            var c = Current;
+            switch (key)
+            {
+                case "photo": return (d.Face != c.Face, "photo", "photoOk", "photoBad");
+                case "expires":
+                {
+                    bool bad = Txt.TryDate(d["expires"], out var exp) && exp < Today;
+                    string reason = d.Kind == DocKind.Proxy ? "proxy" : d.Kind == DocKind.Contract ? "contractexp" : "expired";
+                    return (bad, reason, "dateOk", "dateBad");
+                }
+                case "country":
+                {
+                    var country = C.CountryByName(d["country"]);
+                    return (country != null && Rules.Stop.Contains(country.Id), "stoplist", "stopOk", "stopBad");
+                }
+                case "amount":
+                    if (d.Kind == DocKind.Form && c.Service == "transfer") return (Txt.ParseMoney(d["amount"]) > Rules.Limit, "limit", "limitOk", "limitBad");
+                    if (d.Kind == DocKind.Form && c.Service == "deposit")
+                        return (Txt.ParseMoney(d["amount"]) > Rules.CertSum && c.Doc(DocKind.Certificate) == null, "nocert", "certOk", "noCert");
+                    return null;
+                case "address": return (Rules.Blacklist.Contains(d["address"]), "blacklist", "addrOk", "addrBad");
+                case "color": return (Rules.BannedColor != null && d["color"] == Rules.BannedColor, "color", "colorOk", "colorBad");
+                default: return null;
+            }
+        }
+
+        private static string PairGroup(string key) => key == "name" || key == "sig" || key == "box" ? key : null;
 
         private void Loupe(Doc d, string key)
         {
             if (!Gate("loupe:" + key) && !Gate("loupe")) return;
-            KeyReason.TryGetValue(key, out var reason);
             var c = Current;
-            bool? bad = null;
-            if (key == "photo") bad = d.Face != c.Face;
-            else if (key == "expires") bad = Txt.TryDate(d["expires"], out var exp) && exp < Today;
-
-            if (bad.HasValue)
+            var single = Single(d, key);
+            if (single.HasValue)
             {
+                var s = single.Value;
                 if (d.MarkOf(key) == Mark.None)
                 {
-                    d.Marks[key] = bad.Value ? Mark.Bad : Mark.Ok;
-                    Say(bad.Value ? Txt.Fill(Data.Msg("mismatch"), "reason", Data.ReasonText(reason)) : Data.Msg("norm"), bad.Value);
+                    d.SetMark(key, s.bad ? Mark.Bad : Mark.Ok);
+                    Patience(c, C.N["patience"]["loupe"].Int);
                 }
-                Select(reason, d, key);
+                Say(s.bad ? Txt.Fill(C.Msg(s.badMsg), "sum", Txt.Money(Rules.CertSum)) : C.Msg(s.okMsg), s.bad);
+                Select(s.reason, d, key, null);
+                CheckLesson();
                 return;
             }
-
-            string grp = key == "name" ? "name" : key == "number" ? "number" : key == "sig" ? "sig" : null;
-            if (grp == null) { Say(Data.Msg("notReason"), false); return; }
+            string grp = PairGroup(key);
+            if (grp == null) { Say(C.Msg("notReason"), false); return; }
+            string reason = grp == "sig" ? "signature" : grp == "box" ? "wrongkey" : "mismatch";
             if (_pick == null || _pick.Value.doc == d || _pick.Value.grp != grp)
             {
+                if (_pick != null && _pick.Value.doc.MarkOf(_pick.Value.key) == Mark.Pick) _pick.Value.doc.SetMark(_pick.Value.key, Mark.None);
                 _pick = (d, key, grp);
-                d.Marks[key] = Mark.Pick;
-                Say(Data.Msg("pairPick"), false);
-                Select(reason, d, key);
+                if (d.MarkOf(key) == Mark.None) d.SetMark(key, Mark.Pick);
+                Say(C.Msg("pairPick"), false);
+                Select(reason, d, key, null);
                 return;
             }
             var a = _pick.Value;
             _pick = null;
             bool same = grp == "sig" ? a.doc.Sig == d.Sig : Txt.Norm(a.doc[a.key]) == Txt.Norm(d[key]);
-            a.doc.Marks[a.key] = same ? Mark.Ok : Mark.Bad;
-            d.Marks[key] = same ? Mark.Ok : Mark.Bad;
-            Say(same ? Data.Msg("match") : Txt.Fill(Data.Msg("mismatch"), "reason", Data.ReasonText(grp == "sig" ? "signature" : "mismatch")), !same);
-            Select(reason, d, key);
+            if (!same && grp == "name" && (a.doc.Kind == DocKind.Certificate || d.Kind == DocKind.Certificate)) reason = "certname";
+            a.doc.SetMark(a.key, same ? Mark.Ok : Mark.Bad);
+            d.SetMark(key, same ? Mark.Ok : Mark.Bad);
+            Patience(c, C.N["patience"]["loupe"].Int);
+            Say(same ? C.Msg("match") : Txt.Fill(C.Msg("mismatch"), "reason", C.ReasonText(reason)), !same);
+            Select(reason, d, key, null);
             CheckLesson();
         }
 
-        /// <summary>Клик лупой по портрету клиента — причина «подозрительный клиент».</summary>
+        private void LoupeBill(Bill b)
+        {
+            if (!Gate("loupe:bill") && !Gate("loupe")) return;
+            if (!b.Scanned) { Say(C.Msg("uvFirst"), true); return; }
+            b.Mark = b.Fake ? Mark.Bad : Mark.Ok;
+            Say(b.Fake ? C.Msg("uvFake") : C.Msg("uvClean"), b.Fake);
+            if (b.Fake) Select("fake", null, "bill", b); else Refusal = null;
+        }
+
         public void ClickClient()
         {
             if (Current == null || Busy || Mode != Mode.Refuse || !Gate("loupe:client")) return;
-            Select("other", null, "client");
+            Select("other", null, "client", null);
         }
 
-        private void Select(string reason, Doc d, string key)
+        private void Select(string reason, Doc d, string key, Bill b)
         {
-            Refusal = new RefusalPick { Reason = reason, Doc = d, Key = key, Label = key == "client" ? Data.ReasonText("client") : Data.ReasonText(reason) };
+            Refusal = new RefusalPick { Reason = reason, Doc = d, Key = key, Bill = b, Label = C.ReasonText(reason) };
         }
 
-        /// <summary>«Подтвердить отказ»: активна только с выбранной причиной.</summary>
         public void ConfirmRefuse()
         {
             if (Current == null || Busy || Mode != Mode.Refuse) return;
-            if (Refusal == null) { Say(Data.Msg("pickReason"), true); return; }
+            if (Refusal == null) { Say(C.Msg("pickReason"), true); return; }
             if (!Gate("refuseOk")) return;
-            RefuseWith(Refusal.Reason);
-        }
-
-        private void RefuseWith(string reason)
-        {
             var c = Current;
+            string reason = Refusal.Reason;
             SetMode(Mode.Normal);
+            Mini = Mini.None;
             if (c.Honest) { Finish(c, Outcome.Refused, c.Line("no"), Stamp.Refused); return; }
-            bool ok = reason == c.Fraud || (c.Fraud == "mismatch" && (reason == "photo" || reason == "mismatch"));
+            string fraud = c.Vip ? c.Ops[c.OpIndex].Sub.Fraud ?? "none" : c.Fraud;
+            bool ok = reason == fraud
+                      || (fraud == "mismatch" && (reason == "photo" || reason == "mismatch"))
+                      || (fraud == "certname" && reason == "mismatch");
             if (ok) Finish(c, Outcome.Caught, c.Line("no"), Stamp.Refused);
-            else Finish(c, Outcome.Wrong, Data["lines"]["wrongRefusal"].Str, Stamp.Refused);
+            else Finish(c, Outcome.Wrong, C.G["lines"]["wrongRefusal"].Str, Stamp.Refused);
         }
 
-        // ---------- Итог клиента ----------
+        // ================= Итог клиента =================
         private void Finish(Client c, Outcome outcome, string line, Stamp stamp)
         {
             Mode = Mode.Normal;
+            Mini = Mini.None;
             Refusal = null;
             _pick = null;
-            LastOutcome = outcome;
-            bool lesson = c.Lesson != null && Lessons;
-            if (!lesson) Results.Add(new Result { Name = c.Name, Service = c.Service, Outcome = outcome, Fraud = c.Fraud });
-            Speech = Txt.Genderize(line, c.Gender);
+            bool lesson = c.Lesson != null;
+            int bribe = 0;
+            if (c.Deal > 0)
+            {
+                if (outcome == Outcome.Ok || outcome == Outcome.Fooled)
+                {
+                    bribe = c.Deal;
+                    S.Money += bribe;
+                    Say(Txt.Fill(C.Msg("bribeGot"), "n", bribe), false);
+                    if (!lesson) TakeBribe(c, bribe);
+                }
+                else Say(C.Msg("bribeLost"), true);
+            }
+            if (!lesson) AddResult(c, outcome, bribe);
+            SetSpeech(Txt.Genderize(line, c.Gender));
             Stamp = stamp;
+            if (stamp != Stamp.None) StampSeq++;
             Busy = true;
+            _busyT = C.N["busySeconds"].Int;
             if (lesson)
             {
                 _steps = null;
                 AwaitClick = true;
+                _endLines = C.G["lessons"][c.Lesson]["end"].Strings().Select(x => Txt.Genderize(x, S.Hero.Gender)).ToList();
+                if (_endLines.Count > 0) { SetSpeech(_endLines[0]); _endLines.RemoveAt(0); }
             }
         }
 
-        /// <summary>Клиент уходит от стойки: View вызывает через 3 с после штампа (или по «Дальше» после урока).</summary>
+        private void TakeBribe(Client c, int sum)
+        {
+            _bribedThisHalf = true;
+            S.Bribes.Add(new BribeRecord { Day = Day, Sum = sum, Name = c.Name, Service = c.Service, Fraud = !c.Honest });
+            S.BribesSinceCheck++;
+            if (W1) return;
+            S.Exposure = Math.Min(100, S.Exposure + C.N["exposureAdd"][c.DealTier].Int * (c.Vip ? 2 : 1));
+            AddRep(C.N["rep"]["bribe"].Int + (c.Honest ? 0 : C.N["rep"]["bribeFraud"].Int));
+        }
+
+        private void AddResult(Client c, Outcome o, int bribe = 0)
+        {
+            Results.Add(new Result { Name = c.Name, Service = c.Vip ? "vip" : c.Service, Outcome = o, Fraud = c.Vip ? c.Fraud : c.Fraud, Bribe = bribe, Vip = c.Vip, Seconds = c.Served });
+            if (W1) return;
+            var rp = C.N["rep"];
+            if (c.Vip)
+            {
+                int d = o == Outcome.Ok ? rp["vipOk"].Int : o == Outcome.Caught ? rp["vipCaught"].Int : o == Outcome.Left ? rp["vipLeft"].Int : o == Outcome.Refused ? rp["vipRefused"].Int : rp["vipError"].Int;
+                AddRep(d);
+                if (c.Chair && o == Outcome.Ok) S.Flags.Add("chairOk");
+                return;
+            }
+            switch (o)
+            {
+                case Outcome.Ok: AddRep(rp["ok"].Int); break;
+                case Outcome.Caught: AddRep(rp["caught"].Int); break;
+                case Outcome.Error: AddRep(rp["error"].Int); break;
+                case Outcome.Refused: AddRep(rp["refused"].Int); break;
+                case Outcome.Fooled: case Outcome.Wrong: AddRep(rp["fooled"].Int); break;
+                case Outcome.Left: AddRep(rp["left"].Int); break;
+            }
+        }
+
+        /// <summary>Мягкий потолок: прирост × (1 − репутация/100), штрафы полные.</summary>
+        private void AddRep(double d)
+        {
+            if (d > 0) d *= 1 - S.Rep / 100.0;
+            S.Rep = Math.Max(0, Math.Min(100, S.Rep + d));
+        }
+
+        /// <summary>Клиент уходит от стойки (через 3 с или по «Дальше» после урока).</summary>
         public void Continue()
         {
             if (!Busy) return;
+            if (AwaitClick && _endLines != null && _endLines.Count > 0)
+            {
+                SetSpeech(_endLines[0]);
+                _endLines.RemoveAt(0);
+                return;
+            }
+            _endLines = null;
             ResetDesk();
-            Speech = "";
-            if (Queue.Count == 0) EndHalf();
-            else AutoLesson();
+            SetSpeech("");
+            if (QueueEmpty) { EndHalf(); return; }
+            AutoLesson();
         }
 
-        /// <summary>Кнопка «Дальше» у облачка: следующий шаг урока или уход клиента после урока.</summary>
         public void Next()
         {
             if (AwaitClick) { Continue(); return; }
             if (InLesson && Step["next"].Bool) GoStep(_stepIndex + 1);
         }
 
-        // ---------- Уроки ----------
-        private void StartLesson(string lesson)
+        // ================= Уроки =================
+        private void StartLesson(Client c)
         {
-            _steps = Data["lessons"][lesson]["steps"].Items.ToList();
+            _lessonClient = c;
+            _steps = C.G["lessons"][c.Lesson]["steps"].Items.ToList();
             GoStep(0);
         }
 
         private void GoStep(int i)
         {
             _stepIndex = i;
+            if (_steps == null) return;
             if (_stepIndex >= _steps.Count) { _steps = null; return; }
             var line = Step["line"].Str;
-            if (line != null) Speech = line;
+            if (line != null) SetSpeech(Txt.Genderize(line, S.Hero.Gender));
         }
 
-        /// <summary>Пускает ли урок действие. Нельзя — наставник повторяет реплику, облачко вздрагивает.</summary>
         private bool Gate(string action)
         {
             if (!InLesson || AwaitClick) return true;
             var allow = Step["allow"].Strings();
             if (allow.Contains(action)) return true;
-            if (action == "loupe" && allow.Any(a => a.StartsWith("loupe:"))) return false;
+            if (action.StartsWith("loupe:") && allow.Contains("loupe")) return true;
+            if (action == "loupe") return false;
             NudgeSeq++;
             var line = Step["line"].Str;
-            if (line != null) Speech = line;
+            if (line != null) SetSpeech(Txt.Genderize(line, S.Hero.Gender));
             return false;
         }
 
@@ -484,18 +826,33 @@ namespace BankOrBali.Core
             if (!InLesson || Busy) return;
             var until = Step["until"].Str;
             if (until == null) return;
-            bool done;
-            if (until.StartsWith("op:")) done = Op == until.Substring(3);
-            else if (until.StartsWith("inputs:")) done = until.Substring(7).Split(',').All(f => Inputs.TryGetValue(f, out var v) && !string.IsNullOrEmpty(v));
-            else if (until == "refuseMode") done = Mode == Mode.Refuse;
-            else if (until.StartsWith("marks:"))
+            if (until.Split('+').All(Cond)) GoStep(_stepIndex + 1);
+        }
+
+        private bool Cond(string u)
+        {
+            var c = _lessonClient;
+            if (u.StartsWith("op:")) return Op == u.Substring(3);
+            if (u.StartsWith("inputs:")) return u.Substring(7).Split(',').All(f => Inputs.TryGetValue(f, out var v) && !string.IsNullOrEmpty(v));
+            if (u == "refuseMode") return Mode == Mode.Refuse;
+            if (u.StartsWith("marks:"))
             {
-                var p = until.Split(':');
+                var p = u.Split(':');
                 var want = p[2] == "bad" ? Mark.Bad : Mark.Ok;
-                done = Current.Docs.All(d => d.MarkOf(p[1]) == want);
+                return c.Docs.Where(d => d.F(p[1]) != null).All(d => d.MarkOf(p[1]) == want);
             }
-            else done = false;
-            if (done) GoStep(_stepIndex + 1);
+            if (u == "billsAny") return c.Bills.Any(b => b.Scanned);
+            if (u == "billsAll") return c.Bills.All(b => b.Scanned);
+            if (u.StartsWith("asked:")) return c.Asked >= int.Parse(u.Substring(6));
+            if (u == "deal") return c.Deal > 0;
+            return false;
+        }
+
+        // ================= Реплики и уведомления =================
+        private void SetSpeech(string text)
+        {
+            Speech = text ?? "";
+            SpeechSeq++;
         }
 
         private void Say(string text, bool bad)
@@ -505,20 +862,41 @@ namespace BankOrBali.Core
             ToastSeq++;
         }
 
-        // ---------- Итог дня ----------
-        public sealed class SummaryRow
+        // ================= Итог дня =================
+        public sealed class Row
         {
-            public string Name;
-            public string Service;
-            public string Text;
+            public string Name, Service, Text;
             public bool Good;
         }
 
-        public IReadOnlyList<SummaryRow> SummaryRows => Results.Select(r =>
+        public List<Row> SummaryRows => Results.Select(r =>
         {
-            bool good = r.Outcome == Outcome.Ok || r.Outcome == Outcome.Caught;
-            string t = Data.ResultText(r.Outcome) + (r.Fraud != null && !good ? " — " + Data.FraudText(r.Fraud) : "");
-            return new SummaryRow { Name = r.Name, Service = Data.ServiceName(r.Service), Text = t, Good = good };
+            string t = C.ResultText(r.Outcome) + (r.Fraud != null && !r.Good ? " — " + C.FraudText(r.Fraud) : "");
+            if (r.Bribe > 0) t = r.Outcome == Outcome.Fooled ? "проведён хулиган за «благодарность» (+" + r.Bribe + ") — " + C.FraudText(r.Fraud) : "выполнено за «благодарность» (+" + r.Bribe + ")";
+            return new Row { Name = r.Name, Service = r.Service == "vip" ? "VIP" : C.Svc(r.Service), Text = t, Good = r.Good && !(r.Bribe > 0 && r.Outcome == Outcome.Fooled) };
         }).ToList();
+
+        // ================= Памятка =================
+        public List<(string tag, string text)> MemoLines
+        {
+            get
+            {
+                var l = new List<(string, string)>();
+                var r = Rules;
+                if (r == null) return l;
+                l.Add(("", Txt.Fill(C.Ui("memoToday"), "date", Txt.Date(r.Today))));
+                if (Day <= 5) l.Add(("", C.Ui("memoCheck")));
+                if (r.ShowRates) l.Add(("КУРС", $"USD {r.Rates["USD"]} · EUR {r.Rates["EUR"]} · GBP {r.Rates["GBP"]}"));
+                if (r.ShowTransfer)
+                {
+                    l.Add(("СТОП", string.Join(", ", r.Stop.Select(id => C.Country(id).Name))));
+                    l.Add(("ЛИМИТ", Txt.Money(r.Limit)));
+                }
+                if (r.BannedColor != null) l.Add(("ЗАПРЕТ", "карты цвета: " + r.BannedColor));
+                if (r.ShowDeposit) l.Add(("ВКЛАД", "свыше " + Txt.Money(r.CertSum) + " — со справкой"));
+                if (r.ShowCrypto) l.Add(("КРИПТО", "чёрный список:\n" + string.Join("\n", r.Blacklist)));
+                return l;
+            }
+        }
     }
 }

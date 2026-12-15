@@ -8,14 +8,14 @@
 |---|---|
 | `Game/` | Проект Unity — единственный; других копий проекта на диске и на GitHub быть не должно |
 | `Game/Assets/Scripts/Core/` | Правила игры на чистом C# без `UnityEngine`: стойка, сверка, деньги, дни, концовки. Своя сборка (assembly definition) без ссылок на движок, покрыта EditMode-тестами |
-| `Game/Assets/Scripts/View/` | Экран: спрайты, перетаскивание, анимации, звук. Только показывает состояние из `Core` и передаёт ему действия игрока. `PixelScreen` — перевод координат из `docs/art.md` (от левого верхнего угла) в мир Unity |
+| `Game/Assets/Scripts/View/` | Экран: титул, анкета героя, сцены дня, стойка и мини-игры, синтезированные звуки, сохранение. Только показывает состояние из `Core` и передаёт ему действия игрока. `PixelScreen` — перевод координат из `docs/art.md` (от левого верхнего угла) в мир Unity |
 | `Game/Assets/Scripts/Editor/` | Настройка проекта и сцены (`ProjectSetup`), сборки и скриншот (`Builds`), импорт пиксель-арта (`PixelArtImporter`) |
-| `Game/Assets/Tests/EditMode/` | EditMode-тесты `Core` и `View` |
-| `Game/Assets/Scenes/Counter.unity` | Экран стойки |
+| `Game/Assets/Tests/EditMode/` | EditMode-тесты: вся кампания ботом разных стилей (`Core/Bot.cs`), сохранение, версия |
+| `Game/Assets/Scenes/Counter.unity` | Единственная сцена: камера и объект `Game`; весь интерфейс строит `GameRoot` из кода |
 | `Game/Assets/Art/` | PNG в палитре `docs/art/palette.hex`; импорт — Point (no filter), без сжатия, без mip-map, 1 px = 1 юнит — задаётся автоматически |
 | `Game/Builds/` | Сборки Windows, скриншоты, логи batchmode — вне git |
-| `data/` | Контент (клиенты, реплики, памятки, баланс) — один источник для прототипа и Unity. `data/week1.json` — тексты и числа учебной недели для Unity; редактор сам копирует `data/*.json` в `Game/Assets/Resources/Data/` (вне git) при открытии, при `setup` и перед сборкой |
-| `Game/Assets/Art/Placeholder/` | Временная графика: генерирует `Editor/PlaceholderArt.cs` (меню «Bank or Bali → Пересобрать временную графику»), руками не править. Суффикс `_bN` в имени — рамка 9-slice в N px |
+| `data/` | Контент (клиенты, реплики, памятки, баланс) — один источник для прототипа и Unity. `data/game.json` — правила, числа, услуги, уроки, строки интерфейса; `data/story.json` — сцены дня, обеды, вечера, концовки; `data/characters.json` — персонажи «Редакции». Редактор сам копирует `data/*.json` в `Game/Assets/Resources/Data/` (вне git) при открытии, при `setup` и перед сборкой |
+| `Game/Assets/Art/Gen/` | Вся графика игры: рисует `python tools/art/make_art.py` (`docs/art.md`), руками не править. Суффикс `_bN` в имени — рамка 9-slice в N px |
 | `Game/Assets/Art/ArtLibrary.asset` | Список спрайтов и шрифтов для `View`; пересобирается `setup` |
 | `play/` | Веб-сборка Unity для плейтестов по ссылке |
 
@@ -60,7 +60,7 @@ GitHub Desktop → File → Clone repository → `romanabdullaev/bank-or-bali`, 
 | `build-win` | Сборка Windows в `Game/Builds/Windows` |
 | `build-web` | Веб-сборка в `play/` |
 | `screenshot` | Кадр стойки 640×480 в `Game/Builds/Screens/counter.png` |
-| `selfcheck` | После `build-win`: игра сама проходит понедельник, кадры и проверка кликов — в `Game/Builds/Screens/auto` и `auto-wide` |
+| `selfcheck` | После `build-win`: бот проходит всю кампанию в собранной игре, ключевые экраны и проверка кликов — в `Game/Builds/Screens/auto` и `auto-wide` |
 
 Те же действия — в редакторе, меню **Bank or Bali**.
 
@@ -76,12 +76,12 @@ Steamworks.NET (достижения, облачные сохранения), с
 
 ## Настройки проекта
 
-- Экран: Pixel Perfect Camera, эталонное разрешение 640×480, Pixels Per Unit = 1, целочисленный масштаб (Crop Frame — Windowbox), рамка `#080707`. Окно по умолчанию 1280×960, размер меняется.
+- Экран: Pixel Perfect Camera, разрешение 640×480, Pixels Per Unit = 1, целочисленный масштаб (Crop Frame — Windowbox), рамка `#080707`. Окно по умолчанию 1280×960, размер меняется.
 - Git: атрибуты для файлов Unity — в корневом `.gitattributes` (LF, сцены и префабы сливаются через UnityYAMLMerge). Git LFS не используем: GitHub Pages не отдаёт LFS-файлы.
 - Спрайты: Filter Mode — Point, Compression — None, без mip-map.
-- Текст: свой растровый шрифт из `docs/art.md`, без сглаживания.
+- Текст: Terminus 12 px из `docs/art.md`, без сглаживания.
 - Сохранения: JSON в `Application.persistentDataPath`, позже — Steam Cloud.
-- Ввод: мышь (клик и перетаскивание).
+- Ввод: только клики мышью (кликер); с клавиатуры — имя героя, Esc (меню), пробел/Enter (листать текст).
 - Version Control: Visible Meta Files, Asset Serialization — Force Text (по умолчанию в Unity 6). `.meta` коммитим всегда вместе с файлом.
 
 ## Правила для сессий Claude

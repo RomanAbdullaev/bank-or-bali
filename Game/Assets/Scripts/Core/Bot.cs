@@ -1,0 +1,228 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using BankOrBali.Core;
+
+namespace BankOrBali.Core
+{
+    /// <summary>
+    /// Бот-игрок для автотестов кампании: проходит дни через публичные действия Core, как игрок мышью.
+    /// Стиль задаёт, ловит ли он хулиганов, берёт ли «благодарность» и куда ходит вечером.
+    /// </summary>
+    public sealed class Bot
+    {
+        public enum Style { Honest, Greedy, Spam, Walker, Thai, Sloppy }
+
+        private readonly Game _g;
+        private readonly Style _style;
+        private readonly Rng _r;
+        public readonly List<string> Log = new List<string>();
+        public int Steps;
+        /// <summary>Медленный режим для самопроверки: мини-игра, отказ и «благодарность» — отдельными шагами, чтобы их было видно на экране.</summary>
+        public bool Slow;
+
+        public Bot(Game g, Style style, int seed) { _g = g; _style = style; _r = new Rng(seed); }
+
+        /// <summary>Играет до концовки. Возвращает id концовки или бросает исключение при зависании.</summary>
+        public string Play(int maxSteps = 200000)
+        {
+            while (Steps++ < maxSteps)
+            {
+                if (_g.Phase == Phase.Ended) return _g.EndingId;
+                Step();
+            }
+            throw new Exception($"Зависание: день {_g.Day}, фаза {_g.Phase}, режим {_g.Mode}/{_g.Mini}, клиент {_g.Current?.Name}, очередь {_g.Queue.Count}");
+        }
+
+        /// <summary>Одно действие игрока (самопроверка сборки делает по шагу за кадр).</summary>
+        public void Step()
+        {
+            if (_g.Phase == Phase.Scene) SceneStep();
+            else if (_g.Phase == Phase.Shift) ShiftStep();
+            else if (_g.Phase != Phase.Ended) throw new Exception("Фаза " + _g.Phase);
+        }
+
+        private void SceneStep()
+        {
+            var sc = _g.Scene;
+            foreach (var p in sc.Pages) Check(p);
+            if (sc.Rows != null) foreach (var r in sc.Rows) Check(r.Text);
+            foreach (var p in sc.Info) Check(p);
+            if (sc.Kind == "create") { _g.CreateHero(_r.Chance(0.5) ? "m" : "f", "Тест", "Ботов", null); return; }
+            var en = sc.Choices.Select((c, i) => (c, i)).Where(x => x.c.Enabled).ToList();
+            if (en.Count == 0) throw new Exception("Сцена без доступных кнопок: " + sc.Title);
+            int pick = en[0].i;
+            if (sc.Title.StartsWith("ВЕЧЕР ·") && sc.Choices.Count == 4)
+            {
+                // Выбор места вечера
+                bool goOut = _style == Style.Walker || (_style != Style.Thai && _style != Style.Greedy && _r.Chance(0.5));
+                var outs = en.Where(x => x.i > 0).ToList();
+                pick = goOut && outs.Count > 0 ? outs[_r.Int(outs.Count)].i : 0;
+            }
+            else if (sc.Title.Contains("ЗВОНОК")) pick = _style == Style.Thai ? 0 : 1;
+            else if (sc.Title.Contains("КАБИНЕТ ПАЛЫЧА")) pick = _style == Style.Walker && sc.Choices.Count > 1 ? 1 : 0;
+            else if (en.Count > 1) pick = en[_r.Int(en.Count)].i;
+            _g.Choose(pick);
+        }
+
+        private static void Check(string text)
+        {
+            if (text == null) return;
+            if (text.Contains("{") || text.Contains("}") || text.Contains("NaN") || text.Contains("(а)")) throw new Exception("Сырой текст: " + text);
+        }
+
+        private void ShiftStep()
+        {
+            _g.Tick(0.5);
+            if (_g.Phase != Phase.Shift) return;
+            if (_g.Busy) { if (_g.AwaitClick) _g.Next(); else _g.Tick(5); return; }
+            if (_g.Current == null)
+            {
+                int idx = _g.Queue.FindIndex(q => !q.Grey);
+                if (idx < 0) { _g.Tick(5); return; }
+                _g.CallNext(idx);
+                if (_g.InLesson) { Lesson(); }
+                return;
+            }
+            if (_g.InLesson) { Lesson(); return; }
+            Serve(_g.Current);
+        }
+
+        // ---------- Урок: бот делает ровно то, что подсвечено ----------
+        private void Lesson()
+        {
+            for (int guard = 0; guard < 60 && _g.InLesson && !_g.Busy; guard++)
+            {
+                if (_g.CanNext) { _g.Next(); continue; }
+                var c = _g.Current;
+                var hl = _g.Highlights;
+                if (hl.Count == 0) { Serve(c); return; }
+                foreach (var h in hl)
+                {
+                    if (h.StartsWith("op:")) _g.SelectOp(h.Substring(3));
+                    else if (h == "do") { Serve(c); return; }
+                    else if (h == "refuse") _g.ToggleRefuse();
+                    else if (h == "refuseOk") _g.ConfirmRefuse();
+                    else if (h == "bills") foreach (var b in c.Bills) _g.ClickBill(b);
+                    else if (h == "ask" || h == "ask2") _g.Ask();
+                    else if (h == "bribe") { _g.BribeOpen(); _g.BribeTier(1); }
+                    else if (h.Contains(":"))
+                    {
+                        var p = h.Split(':');
+                        var kind = p[0] == "passport" ? DocKind.Passport : p[0] == "cash" ? DocKind.Cash : DocKind.Form;
+                        var d = c.Doc(kind);
+                        if (d != null) _g.ClickField(d, p[1] == "number" ? "number" : p[1]);
+                    }
+                }
+            }
+            if (_g.InLesson && !_g.Busy) Serve(_g.Current);
+        }
+
+        // ---------- Обслуживание ----------
+        private bool Skilled => _style == Style.Honest || _style == Style.Walker || _style == Style.Greedy || _style == Style.Thai;
+
+        private void Serve(Client c)
+        {
+            if (c == null) return;
+            if (_g.Mode == Mode.Mini) { SolveMini(c); return; }
+            if (Slow && _g.Mode == Mode.Refuse && _g.Refusal != null) { _g.ConfirmRefuse(); return; }
+            if (Slow && _g.Mode == Mode.Bribe) { _g.BribeTier(_style == Style.Spam ? 2 : 1); return; }
+            if (_g.Mode == Mode.Refuse) { _g.BackFromRefuse(); }
+            if (_g.Mode == Mode.Bribe) _g.BribeCancel();
+            foreach (var b in c.Bills) _g.ClickBill(b);
+            if (_g.AskOn && c.Asked == 0 && _r.Chance(0.5)) _g.Ask();
+
+            bool greedy = _style == Style.Greedy || _style == Style.Thai || _style == Style.Spam;
+            if (greedy && _g.BribeOn && c.Deal == 0 && !c.Grey)
+            {
+                bool want = _style == Style.Spam || (!c.Honest || c.Corrupt) && _g.S.Exposure < 45;
+                if (want) { _g.BribeOpen(); if (Slow && _g.Mode == Mode.Bribe) return; _g.BribeTier(_style == Style.Spam ? 2 : 1); }
+            }
+            bool catchIt = !c.Honest && c.Deal == 0 && (Skilled ? _r.Chance(0.95) : _r.Chance(0.4));
+            if (catchIt && c.Service != "deposit") { if (Refuse(c)) return; }
+            if (_style == Style.Sloppy && c.Honest && _r.Chance(0.1)) { _g.ToggleRefuse(); _g.ClickClient(); _g.ConfirmRefuse(); return; }
+            Fill(c);
+            _g.Execute();
+            if (!Slow && _g.Current == c && _g.Mode == Mode.Mini) SolveMini(c);
+        }
+
+        private void Fill(Client c)
+        {
+            _g.SelectOp(c.Service);
+            foreach (var kv in c.Expected)
+            {
+                var d = c.Docs.FirstOrDefault(x => x.Fields.Any(f => Game.TerminalFieldOf(x, f.Key) == kv.Key && Txt.Norm(f.Value) == Txt.Norm(kv.Value)));
+                if (d == null) continue;
+                var fld = d.Fields.First(f => Game.TerminalFieldOf(d, f.Key) == kv.Key && Txt.Norm(f.Value) == Txt.Norm(kv.Value));
+                _g.ClickField(d, fld.Key);
+            }
+            if (_style == Style.Sloppy && _r.Chance(0.1)) _g.ClearInput(_g.Inputs.Keys.FirstOrDefault() ?? "name");
+        }
+
+        private bool Refuse(Client c)
+        {
+            string fraud = c.Vip ? c.Ops[c.OpIndex].Sub.Fraud : c.Fraud;
+            if (fraud == null) return false;
+            _g.ToggleRefuse();
+            var p = c.Passport;
+            Doc Other(string key) => c.Docs.FirstOrDefault(d => d != p && d.F(key) != null);
+            switch (fraud)
+            {
+                case "signature": _g.ClickField(p, "sig"); _g.ClickField(Other("sig"), "sig"); break;
+                case "photo": _g.ClickField(p, "photo"); break;
+                case "expired": _g.ClickField(p, "expires"); break;
+                case "mismatch": _g.ClickField(p, "name"); _g.ClickField(Other("name"), "name"); break;
+                case "stoplist": _g.ClickField(c.Doc(DocKind.Form), "country"); break;
+                case "limit": case "nocert": _g.ClickField(c.Doc(DocKind.Form), "amount"); break;
+                case "certname": _g.ClickField(p, "name"); _g.ClickField(c.Doc(DocKind.Certificate), "name"); break;
+                case "blacklist": _g.ClickField(c.Doc(DocKind.Wallet), "address"); break;
+                case "wrongkey": _g.ClickField(c.Doc(DocKind.Key), "box"); _g.ClickField(c.Doc(DocKind.Contract), "box"); break;
+                case "contractexp": _g.ClickField(c.Doc(DocKind.Contract), "expires"); break;
+                case "proxy": _g.ClickField(c.Doc(DocKind.Proxy), "expires"); break;
+                case "color": _g.ClickField(c.Doc(DocKind.Form), "color"); break;
+                case "fake":
+                    var bill = c.Bills.FirstOrDefault(b => b.Fake) ?? c.Ejected;
+                    if (bill != null) _g.ClickBill(bill);
+                    break;
+            }
+            if (_g.Refusal == null) { _g.BackFromRefuse(); return false; }
+            if (Slow) return true;
+            _g.ConfirmRefuse();
+            return true;
+        }
+
+        private void SolveMini(Client c)
+        {
+            switch (_g.Mini)
+            {
+                case Mini.CardColor: _g.ChooseCardColor(c.CardColor); break;
+                case Mini.Cash:
+                {
+                    int left = c.Payout;
+                    foreach (var d in _g.Denoms) while (left >= d) { _g.CashAdd(d); left -= d; }
+                    if (_style == Style.Sloppy && _r.Chance(0.2)) { _g.CashAdd(50); _g.CashGive(); _g.CashUndo(); }
+                    _g.CashGive();
+                    break;
+                }
+                case Mini.Quiz: _g.QuizPick(_g.QuizOptions.IndexOf(c.Country)); break;
+                case Mini.Memory:
+                    for (int a = 0; a < _g.MemoryCards.Count; a++)
+                    for (int b = a + 1; b < _g.MemoryCards.Count; b++)
+                        if (_g.Current == c && !_g.MemoryDone.Contains(a) && _g.MemoryCards[a] == _g.MemoryCards[b]) { _g.MemoryFlip(a); _g.MemoryFlip(b); }
+                    break;
+                case Mini.Counter:
+                    for (int i = 0; i < c.Stacks.Count; i++) _g.CounterFeed(i);
+                    if (_g.CounterWaiting)
+                    {
+                        if (c.Deal == 0 && Skilled) { _g.ToggleRefuse(); _g.ClickBill(c.Ejected); _g.ConfirmRefuse(); }
+                        else _g.CounterFinish();
+                    }
+                    break;
+                case Mini.Inventory:
+                    if (_style == Style.Sloppy) _g.SafePick(c.BoxItems.First(x => x != c.Inventory[0]));
+                    foreach (var it in c.Inventory) _g.SafePick(it);
+                    break;
+            }
+        }
+    }
+}
