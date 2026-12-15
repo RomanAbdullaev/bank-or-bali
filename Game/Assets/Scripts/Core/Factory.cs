@@ -208,12 +208,12 @@ namespace BankOrBali.Core
                 }
                 case "deposit":
                 {
-                    c.Amount = Round(5000 + _r.Int(26000), 1000);
+                    c.Amount = sp.Amount > 0 ? sp.Amount : Round(5000 + _r.Int(26000), 1000);
                     if (sp.Fraud == "nocert" || sp.Fraud == "certname") c.Amount = Math.Max(c.Amount, Rules.CertSum + 1000 + _r.Int(10) * 1000);
                     var f = new Doc(DocKind.Form, "ЗАЯВЛЕНИЕ", "на открытие вклада").Add("name", "ФИО", passName).Add("amount", "Сумма", Txt.Money(c.Amount)).Add("term", "Срок", (3 + _r.Int(4) * 3) + " мес.");
                     c.Docs.Add(Signed(f, pass));
                     if (c.Amount > Rules.CertSum && sp.Fraud != "nocert")
-                        c.Docs.Add(new Doc(DocKind.Certificate, "СПРАВКА", "о происхождении денег").Add("name", "Кому", sp.Fraud == "certname" ? OtherName(c.Gender, passName) : passName).Add("src", "Источник", _r.Pick(new[] { "наследство", "продажа дачи", "премия", "продажа авто" })));
+                        c.Docs.Add(new Doc(DocKind.Certificate, "СПРАВКА", "о происхождении денег").Add("name", "Кому", sp.Fraud == "certname" ? OtherName(c.Gender, passName) : passName).Add("src", "Источник", _r.Pick(_c.G["camp"]["source"].Strings())));
                     int stacks = 3 + _r.Int(3), rest = c.Amount;
                     for (int i = 0; i < stacks; i++)
                     {
@@ -451,7 +451,7 @@ namespace BankOrBali.Core
             for (int i = 0; i < ops.Count; i++)
             {
                 string fraud = !vip.Honest && i == trickOp ? o["trick"].Str : null;
-                var sub = Make(new Spec { Svc = ops[i], Fraud = fraud, Name = vip.Name, Gender = g, Face = vip.Face, Hello = "", Corrupt = false });
+                var sub = Make(new Spec { Svc = ops[i], Fraud = fraud, Name = vip.Chair ? _c.G["camp"]["chairPassport"].Str : vip.Name, Gender = g, Face = vip.Face, Hello = "", Corrupt = false, Amount = o["amounts"][i].Int });
                 if (pass == null) pass = sub.Passport;
                 else
                 {
@@ -465,11 +465,12 @@ namespace BankOrBali.Core
             }
             if (!vip.Honest) vip.Fraud = o["trick"].Str;
             vip.Lines["hello"] = o["hello"].Str;
-            vip.Lines["ask"] = vip.Honest ? _r.Pick(_c.G["smooth"].Strings()) : _r.Pick(_c.G["seams"][vip.Fraud].Exists ? _c.G["seams"][vip.Fraud].Strings() : _c.G["seams"]["other"].Strings());
-            vip.Lines["q2"] = vip.Honest ? _r.Pick(_c.G["q2"]["strict"].Strings()) : _c.G["lines"]["vipBribe"].Str;
-            vip.Lines["ok"] = _r.Pick(_c.G["lines"]["ok"].Strings());
-            vip.Lines["no"] = _r.Pick(_c.G["lines"]["no"].Strings());
-            vip.Lines["err"] = _r.Pick(_c.G["lines"]["err"].Strings());
+            var cg = _c.G["camp"];
+            vip.Lines["ask"] = vip.Honest ? cg["vipAsk"].Str : cg["vipAskFraud"].Str;
+            if (!vip.Honest) vip.Lines["q2"] = cg["vipQ2"].Str;
+            vip.Lines["ok"] = cg["vipOk"].Str;
+            vip.Lines["no"] = cg["vipNo"].Str;
+            vip.Lines["err"] = cg["vipErr"].Str;
             vip.Corrupt = false;
             vip.OpIndex = 0;
             LoadVipOp(vip);
