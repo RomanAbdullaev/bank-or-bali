@@ -71,12 +71,14 @@ namespace BankOrBali.View
             string shot = null;
             if (g.Phase == Phase.Scene && sc != null)
             {
-                if (sc.Kind == "summary") shot = g.Day == 1 ? "summary" : g.Day % 5 == 0 ? "week-summary-" + g.Week : null;
+                if (sc.Kind == "summary") shot = g.Day == 1 ? "summary" : g.Day == 5 ? "week-summary-1" : null;
+                else if (sc.Title.StartsWith("ИТОГИ НЕДЕЛИ")) shot = "week-summary-" + g.Week;
                 else if (sc.Kind == "ending") shot = "ending";
                 else if (sc.Title.Contains("ОБЕД")) shot = g.Day <= 2 ? "lunch-" + g.Day : sc.Choices.Count > 1 ? "lunch-event" : null;
                 else if (sc.Title.StartsWith("ВЕЧЕР")) shot = sc.Choices.Count == 4 ? "evening-pick" : g.Day == 5 ? "friday" : null;
                 else if (g.Day == 1) shot = "briefing";
-                else if (g.Day == 20) shot = "final";
+                else if (g.Day == 20 && sc.Title.Contains("КАБИНЕТ ПАЛЫЧА")) shot = "final";
+                else if (sc.Title.StartsWith("УТРО")) shot = "morning";
             }
             else if (g.Phase == Phase.Shift && c != null && !g.Busy)
             {

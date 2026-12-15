@@ -1,0 +1,764 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+
+namespace BankOrBali.Core
+{
+    /// <summary>
+    /// Недели 2–4 (дни 6–20), как в прототипе: утро (отложенные эффекты, проверка ЦБ, тётя Валя), брифинг, обед, итог дня,
+    /// вечер, события смены, итоги недели, турагент, финал и концовки. Тексты — data/story.json (camp, lunch, evening).
+    /// </summary>
+    public sealed partial class Game
+    {
+        private JNode Camp => St["camp"];
+        private readonly List<string> _briefExtra = new List<string>();
+        private readonly List<string> _dayNotes = new List<string>();
+        private int _auditLost;
+        private double _auditShare;
+        private bool _auditClean;
+        private double _heatHalf;
+        private int _shadowHalf;
+        public string EventToday { get; private set; }
+        /// <summary>Событие смены на ближайших клиентах: light, cb, journalist, boss.</summary>
+        public string EventType { get; private set; }
+        private int _eventLeft, _served, _eventAt;
+        private bool _forceCb;
+        public bool LightOut => EventType == "light";
+
+        private (int need, int of) DayNorm => Quota;
+        private int HeatSignal => Signals.Count(t => S.Heat >= t);
+        private int[] Signals => (Week >= 3 ? C.N["signalsLate"] : C.N["signals"]).Items.Select(x => x.Int).ToArray();
+        private JNode Heat => C.N["heat"];
+
+        /// <summary>Сменная репутация исхода: журналист — вдвое, «удвоение» с обеда — только плюс.</summary>
+        private void ResultRep(double d, bool noDouble = false)
+        {
+            if (EventType == "journalist" && !noDouble) d *= 2;
+            if (Fx.RepX2 && d > 0) d *= 2;
+            AddRep(d);
+        }
+
+        // ================= Утро =================
+        private void UpdateMemo()
+        {
+            if (S.MemoDay == Day) return;
+            if (S.MemoDay > 0) { S.MemoPrevStop = S.MemoStop; S.MemoPrevLimit = S.MemoLimit; S.MemoPrevColor = S.MemoColor; }
+            S.MemoStop = Rules.Stop.ToList(); S.MemoLimit = Rules.Limit; S.MemoColor = Rules.BannedColor; S.MemoDay = Day;
+        }
+
+        private void CampaignDay()
+        {
+            UpdateMemo();
+            EventType = null; EventToday = null; _served = 0;
+            _eventAt = 1 + _r.Int(Math.Max(1, Quota.of - 2));
+            if (S.BossAnswer == null || (Day - 1) % 5 == 0) S.BossAnswer = _r.Pick(new[] { "classic", "motley", "white" });
+            Fx = new DayFx { NoMath = S.NoMath, HardMath = S.HardMath };
+            S.NoMath = false; S.HardMath = false;
+            RumorToday = null; SalaryMul = 0; SalaryCut = false; ExtraHalf.Clear(); ShadowToday = 0;
+            if (SwapBtns) { ActOrder = new List<string> { "do", "refuse", "bribe", "ask" }; SwapBtns = false; }
+            Invite = null; Treat = false; Invited = false; Dream = false;
+            _forceCb = S.CbFrom > 0 && Day >= S.CbFrom && Day <= S.CbTo;
+            _briefExtra.Clear(); _dayNotes.Clear(); _heatHalf = 0; _shadowHalf = 0;
+            var special = ApplyMorning();
+            double boost = S.AuditBoost > 0 ? 0.25 : 0;
+            if (S.AuditBoost > 0) S.AuditBoost--;
+            if (MorningAudit(boost)) return;
+            BuildClients();
+            foreach (var k in special) { var c = F.Special(k); if (c != null) Inject(_later, c); }
+            GreyToday = HeatSignal >= 2;
+            if (HeatSignal >= 1)
+            {
+                var m = Camp["morning"];
+                var v = Talk("corridor", m["valyaTitle"].Str, m["valyaWho"].Str, "valya", "«" + m["signals"][0].Str + "»");
+                v.Choices.Add(new Choice { Label = m["toBrief"].Str });
+                Show(v);
+                Then(CampBrief);
+            }
+            else CampBrief();
+            Then(() => StartHalf(0));
+        }
+
+        /// <summary>Особый клиент встаёт на место обычного случайного (injectClient).</summary>
+        private void Inject(List<Client> list, Client c)
+        {
+            int i = list.FindIndex(x => !x.Authored && !x.Vip && x.Choices == null && x.Lesson == null);
+            if (i >= 0) list[i] = c; else list.Insert(_r.Int(list.Count + 1), c);
+        }
+
+        /// <summary>Отложенные эффекты вчерашнего вечера и запланированное на сегодня (applyMorning).</summary>
+        public List<string> ApplyMorning()
+        {
+            var n = S.Next; S.Next = new NextDay();
+            var mo = Camp["morning"];
+            Fx.PatMul = n.Pat > 0 ? n.Pat : 1;
+            MissFirst = n.MissFirst;
+            _briefExtra.AddRange(n.Brief);
+            if (n.Rep != 0) AddRep(n.Rep);
+            if (MissFirst) _briefExtra.Add("bad|" + mo["late"].Str);
+            var todays = S.Sched.Where(x => x.Day == Day).ToList();
+            S.Sched.RemoveAll(x => x.Day == Day);
+            var clients = n.Clients.ToList();
+            foreach (var x in todays)
+            {
+                switch (x.Kind)
+                {
+                    case "client": clients.Add(x.Type); break;
+                    case "bossTax":
+                    {
+                        int v = JsRound(S.Money * 0.05);
+                        S.Money -= v;
+                        _briefExtra.Add("bad|" + Txt.Fill(mo["bossTax"].Str, "v", v));
+                        break;
+                    }
+                    case "fil":
+                        if (_r.Next() < 0.25) { S.Money += x.Amount * 3; _briefExtra.Add("good|" + Txt.Fill(mo["filWin"].Str, "v", x.Amount * 3)); }
+                        else _briefExtra.Add("bad|" + mo["filLose"].Str);
+                        break;
+                    case "pyramid":
+                        if (_r.Next() < 0.5) { S.Money += x.Amount * 2; _briefExtra.Add("good|" + Txt.Fill(mo["pyramidWin"].Str, "v", x.Amount * 2)); }
+                        else _briefExtra.Add("bad|" + mo["pyramidLose"].Str);
+                        break;
+                }
+            }
+            return clients;
+        }
+
+        /// <summary>Утренняя проверка ЦБ (morningAudit): шанс выше порога засветки; изъятие — по «благодарностям» с прошлой проверки.</summary>
+        public bool MorningAudit(double boost)
+        {
+            var h = Heat;
+            double from = Num(h["from"]);
+            double p = Math.Min(Num(h["cap"]), Num(h["k"]) * Math.Max(0, (S.Heat - from) / (100 - from)) + boost);
+            bool forced = S.ForceCheck; S.ForceCheck = false; _auditClean = false; _auditLost = 0;
+            if (!forced && !(_r.Next() < p)) { S.AuditStreak = 0; return false; }
+            int n = S.BribesSinceCheck;
+            S.Heat /= 2; S.BribesSinceCheck = 0;
+            if (n < 2) { _auditClean = true; S.AuditStreak = 0; return false; }
+            _auditShare = AuditShare(n);
+            _auditLost = (int)Math.Floor(S.Money * _auditShare);
+            S.Money -= _auditLost;
+            AddRep(C.N["rep"]["audit"].Int);
+            S.AuditStreak++; S.AuditsWeek++;
+            if (S.AuditStreak >= h["fire"].Int)
+            {
+                var mo = Camp["morning"];
+                var sc = Talk("boss", mo["fireTitle"].Str, St["titles"]["bossWho"].Str, "palych", Txt.Fill(mo["fireText"].Str, "first", S.Hero.First, "lost", Txt.Money(_auditLost)));
+                sc.Choices.Add(new Choice { Label = mo["fireGo"].Str, Act = () => CampEnding("fired", "cb") });
+                Show(sc);
+                return true;
+            }
+            return false;
+        }
+
+        private string MemoBrief()
+        {
+            var b = Camp["brief"];
+            string Names(IEnumerable<string> ids) => string.Join(", ", ids.Select(id => C.Country(id)?.Name ?? id));
+            if (S.MemoPrevStop == null) return Txt.Fill(b["memoFirst"].Str, "stop", Names(S.MemoStop), "limit", Txt.Money(S.MemoLimit));
+            var o = new List<string>();
+            var add = S.MemoStop.Where(x => !S.MemoPrevStop.Contains(x)).ToList();
+            var rem = S.MemoPrevStop.Where(x => !S.MemoStop.Contains(x)).ToList();
+            if (add.Count > 0) o.Add(Txt.Fill(b["memoStop"].Str, "x", Names(add)));
+            if (rem.Count > 0) o.Add(Txt.Fill(b["memoFree"].Str, "x", Names(rem)));
+            if (S.MemoLimit != S.MemoPrevLimit) o.Add(Txt.Fill(b["memoLimit"].Str, "n", Txt.Money(S.MemoLimit)));
+            if (S.MemoColor != null && S.MemoColor != S.MemoPrevColor) o.Add(Txt.Fill(b["memoColor"].Str, "c", S.MemoColor));
+            if (S.MemoColor == null && S.MemoPrevColor != null) o.Add(Txt.Fill(b["memoColorOff"].Str, "c", S.MemoPrevColor));
+            o.Add(b["memoRates"].Str);
+            return Txt.Fill(b["memoFrom"].Str, "list", string.Join("; ", o));
+        }
+
+        /// <summary>Утренний брифинг недель 2–4 (showBrief).</summary>
+        private void CampBrief()
+        {
+            var b = Camp["brief"];
+            var L = new List<string>();
+            if (Day == 6) L.Add(b["day6"].Str);
+            else if (Day % 5 == 1) L.Add(Txt.Fill(b["weekStart"].Str, "norm", Quota.need, "n", Quota.of) + (Week == 4 ? b["lastWeek"].Str : ""));
+            else L.Add(b["dayLines"][Day % b["dayLines"].Count].Str);
+            if (Day % 5 == 1 && S.PortraitUp) L.Add(b["best"].Str);
+            string svc = C.ServiceOrder.FirstOrDefault(s => C.G["services"][s]["day"].Int == Day);
+            if (svc != null && b["svc"][svc].Exists) L.Add(b["svc"][svc].Str);
+            if (Week == 4) L.Add(Day == C.Days ? b["vipFriday"].Str : b["vip"].Str);
+            var pages = new List<string> { string.Join("\n\n", L.Select(l => "— " + l)) };
+            var news = new List<string>();
+            if (S.PraiseHero) { news.Add(b["praise"].Str); S.PraiseHero = false; }
+            if (_auditLost > 0) news.Add(Txt.Fill(b["audit"].Str, "pct", (int)Math.Round(_auditShare * 100), "lost", Txt.Money(_auditLost)) + (S.AuditStreak > 1 ? Txt.Fill(b["auditStreak"].Str, "n", S.AuditStreak) : b["auditFirst"].Str));
+            if (_auditClean) news.Add(b["auditClean"].Str);
+            if (HeatSignal >= 3) news.Add("— " + Camp["morning"]["signals"][2].Str);
+            foreach (var x in _briefExtra) news.Add(x.Substring(x.IndexOf('|') + 1));
+            _briefExtra.Clear();
+            if (news.Count > 0) pages.Add(string.Join("\n\n", news));
+            var memo = MemoBrief();
+            if (S.ReprimandsInRow > 0) memo += "\n\n" + Txt.Fill(b["reprimand"][S.ReprimandsInRow > 1 ? 1 : 0].Str, "n", S.ReprimandsInRow);
+            pages.Add(memo);
+            string quote = b["quotes"][(Day - 1) % b["quotes"].Count].Str;
+            if ((Day - 1) % 5 == 0 && S.BossAnswer != null) quote += "\n\n" + b["hints"][S.BossAnswer].Str;
+            pages.Add(quote);
+            var sc = Talk("briefing", Txt.Fill(St["titles"]["brief"].Str, "n", Day), St["titles"]["bossWho"].Str, "palych", pages.ToArray());
+            sc.Choices.Add(new Choice { Label = C.Ui("toWork") });
+            Show(sc);
+        }
+
+        // ================= Смена: особые клиенты и события =================
+        /// <summary>Добавки к половине дня: слух, гость с улицы, опоздание (startHalf).</summary>
+        private void CampHalf(int h)
+        {
+            if (h == 1 && RumorToday != null) { var c = F.Special(RumorToday); if (c != null) Inject(_queue, c); RumorToday = null; }
+            if (h == 1) { foreach (var k in ExtraHalf) { var c = F.Special(k); if (c != null) _queue.Add(c); } ExtraHalf.Clear(); }
+            if (h == 0 && MissFirst && _queue.Count > 0) { var gone = Pop(); Results.Add(new Result { Name = gone.Name, Service = gone.Choices != null ? "unique" : gone.Service, Outcome = Outcome.Left, Fraud = gone.Fraud }); AddRep(C.N["rep"]["left"].Int); MissFirst = false; }
+            if (h == 1 && MissOne && _queue.Count > 0) { var gone = Pop(); Results.Add(new Result { Name = gone.Name, Service = gone.Choices != null ? "unique" : gone.Service, Outcome = Outcome.Left, Fraud = gone.Fraud }); MissOne = false; }
+        }
+
+        private Client Pop() { var c = _queue[_queue.Count - 1]; _queue.RemoveAt(_queue.Count - 1); return c; }
+
+        /// <summary>Особый клиент с выбором (мама, друг): разговор у окна вместо документов.</summary>
+        private void UniqueTalk(Client c)
+        {
+            var sc = Talk("office", c.Name, c.Name, c.Face, c.Line("hello"));
+            foreach (var ch in c.Choices)
+            {
+                var x = ch;
+                sc.Choices.Add(new Choice
+                {
+                    Label = x.Label,
+                    Act = () =>
+                    {
+                        ResultRep(x.Rep);
+                        if (x.Money != 0) S.Money = Math.Max(0, S.Money + x.Money);
+                        Results.Add(new Result { Name = c.Name, Service = "unique", Outcome = x.Rep >= 0 ? Outcome.Ok : Outcome.Error, Seconds = c.Served });
+                        S.LastOp = "honest";
+                        var r = Talk("office", c.Name, c.Name, c.Face, x.Reply);
+                        r.Choices.Add(new Choice { Label = C.Ui("next"), Act = BackToShift });
+                        Show(r);
+                    },
+                });
+            }
+            Show(sc);
+        }
+
+        /// <summary>Сцена посреди смены закрыта — обратно к стойке.</summary>
+        private void BackToShift()
+        {
+            Scene = null;
+            Phase = Phase.Shift;
+            ResetDesk();
+            SetSpeech("");
+            if (!AfterClientEvent() && QueueEmpty) EndHalf();
+        }
+
+        /// <summary>После каждого клиента: счётчик события смены и запуск нового (afterClient). true — показана сцена события.</summary>
+        private bool AfterClientEvent()
+        {
+            if (W1) return false;
+            _served++;
+            if (EventType != null && --_eventLeft <= 0) EventType = null;
+            if (EventType == null && EventToday == null && _served == _eventAt && (_queue.Count > 0 || _later.Count > 0))
+            {
+                StartEvent();
+                if (EventToday != null) return true;
+            }
+            return false;
+        }
+
+        private void StartEvent()
+        {
+            var w = new List<(string k, double v)>
+            {
+                ("light", 1), ("cb", 0), ("journalist", 1 + (S.Rep > 60 ? 1.5 : 0)), ("boss", 1),
+                ("robbery", S.RobberyDone ? 0 : 0.4 + (double)S.Money / Price),
+            };
+            w = w.Select(x => S.UsedShift.Contains(x.k) ? (x.k, 0.0) : x).ToList();
+            double tot = w.Sum(x => x.v);
+            if (tot <= 0) { EventToday = null; return; }
+            double r = _r.Next() * tot;
+            string type = "light";
+            foreach (var x in w) { if (r < x.v) { type = x.k; break; } r -= x.v; }
+            if (_forceCb) type = "cb";
+            EventToday = type; S.UsedShift.Add(type);
+            var E = Camp["shift"];
+            if (type == "robbery") { S.RobberyDone = true; Robbery(); return; }
+            EventType = type; _eventLeft = 2;
+            if (type == "boss") { if (QueueEmpty && Current == null) EndHalf(); return; } // Палыч молча встал за спиной: сцены нет
+            var sc = Talk("office", E[type]["title"].Str, null, null, E[type]["text"].Str, E["note"].Str);
+            sc.Choices.Add(new Choice { Label = E["go"].Str, Act = type == "cb" ? (Action)CbAsk : BackToShiftQuiet });
+            Show(sc);
+        }
+
+        private void BackToShiftQuiet()
+        {
+            Scene = null;
+            Phase = Phase.Shift;
+            if (QueueEmpty && Current == null) EndHalf();
+        }
+
+        private void CbAsk()
+        {
+            var E = Camp["shift"];
+            string last = S.LastOp;
+            if (last == null) { BackToShiftQuiet(); return; }
+            void After(string msg) { var a = Talk("office", E["cb"]["title"].Str, null, null, msg); a.Choices.Add(new Choice { Label = E["go"].Str, Act = BackToShiftQuiet }); Show(a); }
+            var sc = Talk("office", E["cb"]["title"].Str, null, null, E["cbAsk"].Str);
+            sc.Choices.Add(new Choice
+            {
+                Label = E["cbHonest"].Str,
+                Act = () =>
+                {
+                    if (last == "honest") { AddRep(4); After(E["cbHonestOk"].Str); }
+                    else { AddRep(C.N["rep"]["audit"].Int); int lost = (int)Math.Floor(S.Money * 0.2); S.Money -= lost; After(Txt.Fill(E["cbHonestBad"].Str, "lost", lost)); }
+                },
+            });
+            sc.Choices.Add(new Choice
+            {
+                Label = E["cbHush"].Str,
+                Act = () =>
+                {
+                    if (last == "honest") { if (_r.Next() < 0.5) After(E["cbHushPass"].Str); else { AddRep(-6); After(E["cbHushAwk"].Str); } }
+                    else if (_r.Next() < 0.25) After(E["cbHushOk"].Str);
+                    else { AddRep(C.N["rep"]["audit"].Int * 2); int lost = (int)Math.Floor(S.Money * 0.5); S.Money -= lost; After(Txt.Fill(E["cbHushBad"].Str, "lost", lost)); }
+                },
+            });
+            Show(sc);
+        }
+
+        private void Robbery()
+        {
+            var E = Camp["shift"];
+            void Done(string msg) { var a = Talk("office", E["robTitle"].Str, null, null, msg); a.Choices.Add(new Choice { Label = E["go"].Str, Act = BackToShiftQuiet }); Show(a); }
+            var sc = Talk("office", E["robbery"]["title"].Str, null, null, E["robbery"]["text"].Str);
+            sc.Choices.Add(new Choice { Label = E["robGive"].Str, Act = () => { AddRep(-8); Done(E["robGiveText"].Str); } });
+            sc.Choices.Add(new Choice
+            {
+                Label = E["robAlarm"].Str,
+                Act = () =>
+                {
+                    if (_r.Next() < 0.6) { AddRep(10); S.PraiseHero = true; Done(E["robAlarmOk"].Str); }
+                    else { AddRep(-14); Done(E["robAlarmBad"].Str); }
+                },
+            });
+            Show(sc);
+        }
+
+        /// <summary>«Благодарность» недель 2–4: засветка, счётчики, ревизор ЦБ и журналист (doShadow). Возвращает сумму, которая дойдёт до банки.</summary>
+        private int CampShadow(Client c, int offer, out bool repDone)
+        {
+            repDone = false;
+            ShadowToday++; S.ShadowTotal++;
+            double h = Heat["add"][Math.Max(0, c.DealTier)].Int * (c.Vip ? 2 : 1);
+            _heatHalf += h; _shadowHalf++;
+            S.BribesSinceCheck++; S.WeekBribes++;
+            var E = Camp["shift"];
+            var rp = C.N["rep"];
+            if (EventType == "cb")
+            {
+                ResultRep(rp["bribe"].Int + rp["audit"].Int, true);
+                Say(E["cbBribe"].Str, true);
+                repDone = true;
+                return 0;
+            }
+            if (EventType == "journalist")
+            {
+                repDone = true;
+                if (_r.Next() < 0.5) { ResultRep(rp["bribe"].Int, true); Say(E["jLuck"].Str, false); return offer; }
+                ResultRep(rp["bribe"].Int * 2, true);
+                Say(Txt.Fill(E["jBad"].Str, "n", offer * 2), true);
+                return offer - offer * 2;
+            }
+            return offer;
+        }
+
+        private void HeatHalfEnd()
+        {
+            S.Heat = _shadowHalf > 0 ? Math.Min(100, S.Heat + _heatHalf) : Math.Max(0, S.Heat - Heat["cool"].Int);
+            _shadowHalf = 0; _heatHalf = 0;
+        }
+
+        // ================= Обед =================
+        private static readonly string[] LunchPlaces = { "canteen", "smoke", "wc", "street" };
+        private static readonly Dictionary<string, string> LunchBg = new Dictionary<string, string> { { "canteen", "canteen" }, { "smoke", "smoke" }, { "wc", "corridor" }, { "street", "street" } };
+        private static readonly Dictionary<string, string> NpcFaces = new Dictionary<string, string>
+        {
+            { "lesha", "npc_lesha" }, { "valya", "valya" }, { "zina", "npc_zina" }, { "rimma", "npc_rimma" }, { "tolik", "npc_tolik" }, { "zaven", "npc_zaven" }, { "bum", "npc_bum" },
+            { "fil", "npc_fil" }, { "granny", "granny" }, { "chair", "chair" }, { "kirill", "npc_kirill" }, { "masha", "npc_masha" }, { "boss", "palych" }, { "hero", "hero" },
+            { "door", "npc_neigh" }, { "mom", "npc_mom" }, { "classmate", "npc_classmate" }, { "friend", "npc_friend" }, { "friend2", "npc_friend2" },
+        };
+
+        private JNode LunchEv(string place, string id) => St["lunch"]["events"].Items.FirstOrDefault(e => e["place"].Str == place && e["id"].Str == id);
+
+        public List<JNode> LunchPool(string place) => St["lunch"]["events"].Items.Where(e => e["place"].Str == place && !e["forced"].Bool
+            && (e["repeat"].Bool || !S.UsedLunch.Contains(e["id"].Str)) && Math.Max(6, 2 * Math.Max(1, e["day"].Int)) <= Day && (!e["need"].Exists || S.Money >= e["need"].Int)).ToList();
+
+        private string LunchTitle(string place) => Txt.Fill(St["lunch"]["title"].Str, "place", St["lunch"]["places"][place]["name"].Str.ToUpperInvariant());
+
+        private void CampLunch()
+        {
+            if (Day == 6 && !S.UsedLunch.Contains("rumor")) { PlayLunch("canteen", LunchEv("canteen", "rumor")); return; }
+            if (Day == 11) { LunchPlaque("canteen", St["lunch"]["places"]["canteen"]["name"].Str, St["lunch"]["hintTur"].Str, "valya", NpcName("valya")); return; }
+            while (S.Forced.Count > 0)
+            {
+                var f = S.Forced[0].Split('|'); S.Forced.RemoveAt(0);
+                var fe = LunchEv(f[0], f[1]);
+                if (fe.Exists) { PlayLunch(f[0], fe); return; }
+                break;
+            }
+            double r = _r.Next();
+            if (r < 0.10) { DeskLunch(); return; }
+            string key = LunchPlaces[Math.Min(3, (int)Math.Floor((r - 0.10) / 0.225))];
+            var pool = LunchPool(key);
+            if (key == "street")
+            {
+                var real = pool.Where(e => !e["repeat"].Bool).ToList();
+                var ev = real.Count > 0 && _r.Next() < real.Count / (real.Count + 1.0) ? _r.Pick(real) : pool.FirstOrDefault(e => e["repeat"].Bool);
+                PlayLunch(key, ev);
+                return;
+            }
+            var P = St["lunch"]["places"][key];
+            if (pool.Count == 0 || _r.Next() < 0.10)
+            {
+                foreach (var q in P["nothing"]["do"].Items) EvOp(q, new EvX());
+                LunchPlaque(key, P["name"].Str, P["nothing"]["text"].Str);
+                return;
+            }
+            PlayLunch(key, _r.Pick(pool));
+        }
+
+        private void DeskLunch()
+        {
+            var D = St["lunch"]["desk"];
+            string text;
+            if (S.Flags.Remove("shawarma")) text = D["shawarma"].Str;
+            else if (S.Vals.TryGetValue("dish", out var dish) && St["evening"]["dishes"][dish].Exists) text = St["evening"]["dishes"][dish]["text"].Str;
+            else text = _r.Pick(D["food"].Strings());
+            var sc = Talk("office", Txt.Fill(St["lunch"]["title"].Str, "place", D["title"].Str.ToUpperInvariant()), null, null, text);
+            sc.Choices.Add(new Choice { Label = C.Ui("toWork") });
+            Show(sc);
+        }
+
+        private void LunchPlaque(string place, string name, string text, string face = null, string who = null)
+        {
+            var sc = Talk(LunchBg[place], Txt.Fill(St["lunch"]["title"].Str, "place", name.ToUpperInvariant()), who, face, text);
+            sc.Choices.Add(new Choice { Label = C.Ui("toWork") });
+            Show(sc);
+        }
+
+        private string NpcWho(string npc) => npc == null || npc == "hero" ? null : npc == "boss" ? St["titles"]["bossWho"].Str : St["lunch"]["npcs"][npc].Str ?? NpcName(npc);
+
+        private void PlayLunch(string place, JNode ev)
+        {
+            if (!ev.Exists) { DeskLunch(); return; }
+            if (!ev["repeat"].Bool) S.UsedLunch.Add(ev["id"].Str);
+            string npc = ev["npc"].Str;
+            string face = npc != null && NpcFaces.TryGetValue(npc, out var fc) ? fc : null;
+            string name = St["lunch"]["places"][place]["name"].Str;
+            var sc = Talk(LunchBg[place], LunchTitle(place), NpcWho(npc), face, EvLine(ev));
+            if (ev["pic"].Str == "phone" || ev["pic"].Str == "pigeons") sc.Pic = ev["pic"].Str;
+            foreach (var o in EvOpts(ev))
+            {
+                var opt = o;
+                sc.Choices.Add(new Choice { Label = EvLabel(opt), Act = () => LunchPlaque(place, name, EvRun(opt, new EvX()) ?? "") });
+            }
+            Show(sc);
+        }
+
+        // ================= Итог дня =================
+        private static readonly Outcome[] ErrRes = { Outcome.Error, Outcome.Fooled, Outcome.Refused, Outcome.Wrong, Outcome.Left, Outcome.Angry, Outcome.Offended };
+
+        private void CampSummary()
+        {
+            var sm = Camp["summary"];
+            var (norm, _) = DayNorm;
+            int done = DoneToday;
+            bool ok = done >= norm, mercy = false;
+            string up = null;
+            if (ok)
+            {
+                S.ReprimandsInRow = 0;
+                AddRep(C.N["rep"]["quota"].Int);
+                if (S.UpWeek != Week)
+                {
+                    up = !S.Coffee ? "coffee" : !S.Scanner ? "scanner" : !S.Ficus ? "ficus" : null;
+                    if (up != null) { if (up == "coffee") S.Coffee = true; else if (up == "scanner") S.Scanner = true; else S.Ficus = true; S.UpWeek = Week; }
+                }
+            }
+            else if (EventToday != null && done == norm - 1) mercy = true;
+            else { S.ReprimandsInRow++; S.ReprimandsWeek++; }
+            double wage = ok ? C.N["salary"].Int : C.N["salaryLow"].Int;
+            if (SalaryMul > 0) wage *= SalaryMul;
+            if (SalaryCut) wage = JsRound(wage / 2);
+            S.Money += (int)wage;
+            S.WeekErr += Results.Count(r => ErrRes.Contains(r.Outcome));
+            CountWeek();
+            if (up != null) S.UpNote = sm["upgrades"][up][0].Str;
+            var sc = new Scene { Kind = "summary", Bg = "office", Title = Txt.Fill(C.Ui("summaryTitle"), "n", Day), Rows = SummaryRows };
+            sc.Info.Add(Txt.Fill(sm["done"].Str, "done", done, "norm", norm));
+            sc.Info.Add(ok ? sm["ok"].Str : mercy ? sm["mercy"].Str : sm["fail"].Str);
+            if (up != null) sc.Info.Add(Txt.Fill(sm["upgrade"].Str, "name", sm["upgrades"][up][0].Str, "desc", sm["upgrades"][up][1].Str));
+            sc.Info.AddRange(_dayNotes); _dayNotes.Clear();
+            sc.Info.Add(Txt.Fill(sm["wage"].Str, "n", (int)wage, "half", ok ? "" : sm["half"].Str, "money", Txt.Money(S.Money)));
+            bool fired = S.ReprimandsInRow >= 3;
+            bool friday = Day % 5 == 0;
+            sc.Choices.Add(new Choice
+            {
+                Label = fired ? sm["toFire"].Str : friday ? sm["toWeek"].Str : sm["toEvening"].Str,
+                Act = () => { if (fired) CampEnding("fired", "norm"); else if (friday) WeekResults(); else CampEvening(); },
+            });
+            Show(sc);
+        }
+
+        // ================= Вечер =================
+        private JNode Eve => St["evening"];
+
+        public List<JNode> EveAvail(string place) => Eve["events"].Items.Where(e => e["place"].Str == place && !S.UsedEve.Contains(e["id"].Str) && EvCond(e["cond"])
+            && (Treat || !e["need"].Exists || S.Money >= e["need"].Int) && (!Eve["places"][place]["ticket"].Exists || Treat || S.Money >= Eve["places"][place]["ticket"].Int)).ToList();
+
+        private string PlaceTitle(string place) => Txt.Fill(Eve["placeTitle"].Str, "place", place.ToUpperInvariant());
+
+        private void CampEvening(string note = null)
+        {
+            Treat = false; Invited = false;
+            if (S.Flags.Contains("jealous") && S.Flags.Contains("neighbor"))
+            {
+                S.Flags.Remove("jealous"); S.Flags.Remove("neighbor"); Achievements.Add("goat");
+                var j = Talk("home", PlaceTitle(Eve["places"]["home"]["name"].Str), null, null, Eve["jealous"].Str);
+                j.Choices.Add(new Choice { Label = C.Ui("continue"), Act = () => CampEvening() });
+                Show(j);
+                return;
+            }
+            string ban = S.LastEvening;
+            var order = Eve["order"].Strings();
+            bool Open(string p) => p != ban && (p == "home" || EveAvail(p).Count > 0);
+            string invPlace = Invite?.Split('|')[0];
+            if (!order.Any(Open) && !(invPlace != null && order.Contains(invPlace)))
+            {
+                Treat = true;
+                var pool = ban != "friends" ? EveAvail("friends") : new List<JNode>();
+                if (pool.Count > 0)
+                {
+                    var t = Talk("friends", Txt.Fill(Eve["title"].Str, "n", Day), null, null, Eve["treat"].Str);
+                    t.Choices.Add(new Choice { Label = Eve["treatGo"].Str, Act = () => PlayEvening("friends", _r.Pick(pool)) });
+                    Show(t);
+                    return;
+                }
+                Treat = false;
+                QuietHome();
+                return;
+            }
+            var sc = Talk("home", Txt.Fill(Eve["title"].Str, "n", Day), null, null, note ?? (Day == 6 ? Eve["introDay6"].Str : Eve["intro"].Str) + "\n\n" + Eve["ask"].Str);
+            foreach (var p0 in order)
+            {
+                string p = p0;
+                var P = Eve["places"][p];
+                sc.Choices.Add(new Choice
+                {
+                    Label = (P["short"].Str ?? P["name"].Str) + " · " + P["hint"].Str,
+                    Act = () =>
+                    {
+                        if (invPlace == p)
+                        {
+                            string id = Invite.Split('|')[1];
+                            var iv = Eve["events"].Items.FirstOrDefault(e => e["place"].Str == p && e["id"].Str == id && !S.UsedEve.Contains(id));
+                            Invite = null;
+                            if (iv.Exists) { Treat = true; Invited = true; PlayEvening(p, iv); return; }
+                        }
+                        if (p == ban) { CampEvening(G(Eve["ban"][p].Str)); return; }
+                        var pool = EveAvail(p);
+                        if (p == "home" && pool.Count == 0) { QuietHome(); return; }
+                        if (pool.Count == 0) { CampEvening(p == "cinema" && S.Money < P["ticket"].Int ? Eve["noTicket"].Str : Eve["noMood"].Str); return; }
+                        PlayEvening(p, _r.Pick(pool));
+                    },
+                });
+            }
+            Show(sc);
+        }
+
+        private void QuietHome()
+        {
+            S.LastEvening = "home";
+            EvePlaque("home", Eve["places"]["home"]["name"].Str, Eve["quiet"].Str);
+        }
+
+        private void PlayEvening(string place, JNode ev)
+        {
+            S.UsedEve.Add(ev["id"].Str);
+            var P = Eve["places"][place];
+            if (P["ticket"].Exists) Pay(P["ticket"].Int);
+            S.LastEvening = place;
+            if (place != "home") { S.EveningsOut++; S.Life++; }
+            string where = ev["quiz"].Bool ? Eve["quizPlace"].Str : P["name"].Str;
+            string bg = ev["quiz"].Bool ? "cafe" : place;
+            string npc = ev["npc"].Str;
+            string who = ev["who"].Str;
+            if (!string.IsNullOrEmpty(who) && Treat) who += Invited ? Eve["invited"].Str : Eve["treated"].Str;
+            var sc = Talk(bg, PlaceTitle(where), string.IsNullOrEmpty(who) ? null : who, npc != null && NpcFaces.TryGetValue(npc, out var fc) ? fc : null, EvLine(ev));
+            foreach (var o in EvOpts(ev))
+            {
+                var opt = o;
+                sc.Choices.Add(new Choice
+                {
+                    Label = EvLabel(opt),
+                    Act = () =>
+                    {
+                        var x = new EvX();
+                        string txt = EvRun(opt, x);
+                        if (x.Cook != null) { Cook(x.Cook); return; }
+                        if (txt == null) return;
+                        EvePlaque(bg, where, txt, Dream ? "beach" : null);
+                        Dream = false;
+                    },
+                });
+            }
+            Show(sc);
+        }
+
+        private void EvePlaque(string bg, string where, string text, string pic = null)
+        {
+            var sc = Talk(bg, PlaceTitle(where), null, null, text);
+            sc.Pic = pic;
+            sc.Choices.Add(new Choice { Label = Eve["sleep"].Str, Act = () => { Treat = false; NextDay(); } });
+            Show(sc);
+        }
+
+        /// <summary>Готовка: рецепт на первой странице, потом шаги по памяти (cookGame).</summary>
+        private void Cook(string k)
+        {
+            var d = Eve["dishes"][k];
+            var ck = Eve["cook"];
+            var steps = d["steps"].Strings();
+            var order = steps.Select((s, i) => (s, i)).ToList();
+            _r.Shuffle(order);
+            string name = d["name"].Str;
+            int at = 0;
+            Scene Step()
+            {
+                var sc = Talk("home", ck["title"].Str, null, null);
+                if (at == 0) sc.Pages.Add(Txt.Fill(ck["recipe"].Str, "name", name, "steps", string.Join(" → ", steps)));
+                sc.Pages.Add(at == 0 ? ck["hidden"].Str + "\n\n" + ck["repeat"].Str : string.Join(" → ", steps.Take(at)));
+                foreach (var (s, _) in order)
+                {
+                    string st = s;
+                    sc.Choices.Add(new Choice
+                    {
+                        Label = st,
+                        Act = () =>
+                        {
+                            if (st != steps[at]) { S.Life++; EvePlaque("home", Eve["places"]["home"]["name"].Str, Txt.Fill(ck["fail"].Str, "name", name)); return; }
+                            at++;
+                            if (at == steps.Count) { S.Vals["dish"] = k; S.Life++; EvePlaque("home", Eve["places"]["home"]["name"].Str, Txt.Fill(ck["ok"].Str, "name", name)); return; }
+                            Show(Step());
+                        },
+                    });
+                }
+                return sc;
+            }
+            Show(Step());
+        }
+
+        // ================= Неделя: итоги, выходные, турагент, финал =================
+        private void WeekResults()
+        {
+            var wk = Camp["week"];
+            var L = new List<string> { Txt.Fill(wk["closed"].Str, "w", Week, "n", S.ReprimandsWeek) };
+            if (S.UpNote != null) { L.Add(Txt.Fill(wk["upNote"].Str, "name", S.UpNote)); S.UpNote = null; }
+            bool best = S.WeekBribes == 0 && S.WeekErr <= 2;
+            if (best && Day < C.Days) { S.BestUntil = Day + 5; L.Add(G(wk["best"].Str)); }
+            else if (S.WeekBribes > 0) L.Add(wk["bribes"].Str);
+            if (Day == C.Days && S.ChairRes != null) L.Add(S.ChairRes == "good" ? wk["chairGood"].Str : wk["chairBad"].Str);
+            var sc = Talk("boss", Txt.Fill(wk["title"].Str, "w", Week), St["titles"]["bossWho"].Str, "palych", string.Join("\n\n", L.Select(l => "— " + l)));
+            Action next = Day == C.Days ? (Action)FinalChoice : Day == 15 && TuragentOk ? (Action)Turagent : Weekend;
+            sc.Choices.Add(new Choice { Label = wk["next"].Str, Act = next });
+            Show(sc);
+        }
+
+        private void Weekend()
+        {
+            var wk = Camp["week"];
+            S.WeekBribes = 0; S.WeekErr = 0; S.ReprimandsWeek = 0; S.AuditsWeek = 0; S.LastEvening = "";
+            var sc = Talk("home", wk["weekendTitle"].Str, null, null, _r.Pick(wk["weekend"].Strings()));
+            sc.Choices.Add(new Choice { Label = wk["monday"].Str, Act = NextDay });
+            Show(sc);
+        }
+
+        private int ThaiCost => JsRound(Price * Num(C.N["endings"]["agentShare"]));
+        private bool TuragentOk => !S.Flags.Contains("turagent") && S.Money >= ThaiCost && S.AuditsWeek == 0;
+
+        private void Turagent()
+        {
+            S.Flags.Add("turagent");
+            var t = Camp["turagent"];
+            var sc = Talk("phone", t["title"].Str, t["who"].Str, null, t["text"].Str, Txt.Fill(t["price"].Str, "n", Txt.Money(ThaiCost)));
+            sc.Choices.Add(new Choice { Label = t["yes"].Str, Act = () => { S.Money -= ThaiCost; CampEnding("thai", null); } });
+            sc.Choices.Add(new Choice { Label = t["no"].Str, Act = Weekend });
+            Show(sc);
+        }
+
+        private void FinalChoice()
+        {
+            var f = Camp["final"];
+            var e = C.N["endings"];
+            var sc = Talk("boss", f["title"].Str, St["titles"]["bossWho"].Str, "palych", f["text"].Str, Txt.Fill(f["jar"].Str, "money", Txt.Money(S.Money)));
+            sc.Choices.Add(new Choice { Label = f["sign"].Str, Act = () => CampEnding(S.Rep >= e["boss"].Int ? "boss" : S.Rep >= e["employee"].Int ? "month" : "fired", "results") });
+            if (S.Money >= Price) sc.Choices.Add(new Choice { Label = Txt.Fill(f["bali"].Str, "price", Txt.Money(Price)), Act = () => { S.Money -= Price; CampEnding("bali", null); } });
+            if (S.EveningsOut >= e["ownLife"].Int) sc.Choices.Add(new Choice { Label = f["free"].Str, Act = EndFree });
+            Show(sc);
+        }
+
+        // ================= Концовки =================
+        public bool Warm => S.EveningsOut >= C.N["endings"]["warm"].Int;
+        private static readonly Dictionary<string, string> EndingIds = new Dictionary<string, string> { { "thai", "thailand" }, { "month", "employee" }, { "free", "ownlife" } };
+        private string _fireCause;
+
+        private string EndText(string t) => G(Txt.Fill(t, "first", S.Hero.First, "last", S.Hero.Last, "cause", Camp["ends"]["fired"]["cause"][_fireCause ?? "results"].Str));
+
+        private void CampEnding(string key, string cause)
+        {
+            _flow.Clear();
+            _fireCause = cause;
+            EndingId = EndingIds.TryGetValue(key, out var id) ? id : key;
+            var E = Camp["ends"][key];
+            var frames = E["frames"].Strings().Select(EndText).ToList();
+            if (E["warm"].Exists) frames.Add(EndText(Warm ? E["warm"].Str : E["sad"].Str));
+            var pics = E["pics"].Strings();
+            ShowFrames(E["title"].Str, frames, pics, null);
+        }
+
+        private void ShowFrames(string title, List<string> frames, List<string> pics, Action choiceAt2, int i = 0)
+        {
+            var ends = Camp["ends"];
+            var sc = Talk("ending", title, null, null, frames[i]);
+            sc.Kind = "ending";
+            sc.Pic = pics[Math.Min(i, pics.Count - 1)];
+            bool last = i == frames.Count - 1 && !(choiceAt2 != null && i == 2);
+            if (last) { sc.Choices.Add(new Choice { Label = ends["again"].Str, Act = () => { GameOver = true; Phase = Phase.Ended; } }); GameOver = true; }
+            else sc.Choices.Add(new Choice { Label = ends["next"].Str, Act = () => { if (choiceAt2 != null && i == 2) choiceAt2(); else ShowFrames(title, frames, pics, choiceAt2, i + 1); } });
+            Show(sc);
+        }
+
+        /// <summary>«Своя жизнь»: три кадра, выбор, что сделать с банкой, кадр с ответом и последний — новый клерк (endFree).</summary>
+        private void EndFree()
+        {
+            _flow.Clear();
+            EndingId = "ownlife";
+            var F2 = Camp["ends"]["free"];
+            var frames = F2["frames"].Strings().Select(EndText).ToList();
+            void After(string txt) => ShowFrames(F2["title"].Str, new List<string> { txt, F2["last"].Str }, new List<string> { "street", "office" }, null);
+            void Choose()
+            {
+                var sc = Talk("ending", F2["jarTitle"].Str, null, null);
+                sc.Kind = "ending"; sc.Pic = "jar";
+                if (S.Money <= 0)
+                {
+                    sc.Pages.Add(G(F2["empty"].Str));
+                    sc.Choices.Add(new Choice { Label = F2["coin"].Str, Act = () => After(F2["coinText"].Str) });
+                }
+                else
+                {
+                    sc.Pages.Add(Txt.Fill(F2["ask"].Str, "money", Txt.Money(S.Money)));
+                    if (S.Flags.Contains("bum")) sc.Choices.Add(new Choice { Label = F2["bum"].Str, Act = () => After(F2["bumText"].Str) });
+                    sc.Choices.Add(new Choice { Label = F2["mom"].Str, Act = () => After(F2["momText"].Str) });
+                    sc.Choices.Add(new Choice { Label = F2["window"].Str, Act = () => After(F2["windowText"].Str) });
+                }
+                Show(sc);
+            }
+            ShowFrames(F2["title"].Str, frames, F2["pics"].Strings(), Choose);
+        }
+    }
+}

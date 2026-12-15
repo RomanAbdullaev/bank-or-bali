@@ -490,6 +490,72 @@ namespace BankOrBali.Core
             vip.Country = sub.Country; vip.Amount = sub.Amount; vip.Currency = sub.Currency; vip.Payout = sub.Payout; vip.CardColor = sub.CardColor;
         }
 
+        /// <summary>Особые клиенты недель 2–4 (SPECIAL в прототипе): тексты — data/story.json camp.specials.</summary>
+        public Client Special(string k)
+        {
+            var L = _c.S["camp"]["specials"][k];
+            string Line(string key, Client c) => L[key].Str == null ? null : Txt.HeroGender(Txt.Genderize(Txt.Fill(L[key].Str, "first", _s.Hero.First, "color", c?.CardColor != null ? Txt.Fill(_c.G["lines"]["color"].Str, "color", c.CardColor) : ""), _s.Hero.Gender), _s.Hero.Gender);
+            void Lines(Client c, params string[] keys) { foreach (var key in keys) { var v = Line(key, c); if (v != null) c.Lines[key == "shadow" ? "q2" : key] = v; } }
+            switch (k)
+            {
+                case "mom":
+                case "friendDebt":
+                {
+                    var c = new Client { Id = "sp_" + k + _r.Int(1000000), Name = L["name"].Str, Gender = k == "mom" ? "f" : "m", Face = k == "mom" ? "npc_mom" : "npc_friend", Service = "card", Honest = true, Authored = true };
+                    Lines(c, "hello", "ask");
+                    c.Choices = L["choices"].Items.Select(x => new UniqueChoice { Label = x["label"].Str, Reply = x["reply"].Str, Rep = x["rep"].Int, Money = x["money"].Int }).ToList();
+                    return c;
+                }
+                case "classmate":
+                case "beard":
+                {
+                    var c = Make(new Spec { Svc = "transfer", Fraud = "limit", Name = L["name"].Str, Gender = "m", Face = k == "classmate" ? "npc_classmate" : null, Hello = "" });
+                    c.Amount = int.Parse(L["amount"].Str);
+                    c.Doc(DocKind.Form)["amount"] = Txt.Money(c.Amount);
+                    c.Expected["amount"] = Txt.Money(c.Amount);
+                    c.Tag = k; c.FakeOffer = k == "classmate"; c.Authored = true;
+                    Lines(c, "hello", "ask", "shadow", "ok", "no", "err");
+                    return c;
+                }
+                case "courseAuthor":
+                {
+                    var c = Make(new Spec { Svc = "transfer", Fraud = "photo", Name = L["name"].Str, Gender = "m", Hello = "" });
+                    c.Authored = true; Lines(c, "hello", "ask");
+                    return c;
+                }
+                case "atmGuy":
+                {
+                    var c = Make(new Spec { Svc = "card" });
+                    c.Lines["hello"] = Line("hello", c);
+                    return c;
+                }
+                case "bumHint": return Make(new Spec { Svc = "card", Fraud = "photo" });
+                case "granny":
+                {
+                    var c = Make(new Spec { Svc = "card", Name = L["name"].Str, Gender = "f", Face = "granny", Hello = "" });
+                    c.Lines["hello"] = Line("hello", c); c.Authored = true; c.Patience = 35;
+                    return c;
+                }
+                case "yhat":
+                {
+                    var c = Make(new Spec { Svc = "card", Name = L["name"].Str, Gender = "f", Face = "c_granny", Hello = "" });
+                    c.Honest = false; c.Fraud = "other"; c.Tag = k; c.Authored = true;
+                    Lines(c, "hello", "ask");
+                    return c;
+                }
+                case "bcap":
+                {
+                    var c = Make(new Spec { Svc = "card", Name = L["name"].Str, Gender = "m", Hello = "" });
+                    var f = c.Doc(DocKind.Form);
+                    if (f != null) f.Sig = (c.Passport.Sig + 1 + _r.Int(Signatures - 1)) % Signatures;
+                    c.Honest = true; c.Tag = k; c.Authored = true;
+                    Lines(c, "hello", "ask", "no");
+                    return c;
+                }
+            }
+            return null;
+        }
+
         public Client Grey() => new Client { Id = "grey", Name = "Человек в сером", Face = "grey", Grey = true, Gender = "m", Patience = 100, Service = "card" };
     }
 }

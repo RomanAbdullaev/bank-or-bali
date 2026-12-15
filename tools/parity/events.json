@@ -1,0 +1,10 @@
+{
+  "about": "Сверка событий обеда и вечера (data/story.json lunch, evening): каждое событие × состояние × случайность. Прототип — events_trace.js, Unity — тест EventParityTests.",
+  "day": 12,
+  "rands": [0.2, 0.8],
+  "states": [
+    { "gender": "m", "money": 0, "rep": 50, "flags": [], "good": false },
+    { "gender": "f", "money": 60, "rep": 30, "flags": ["greetedBoss", "swiper", "neighbor"], "good": false },
+    { "gender": "m", "money": 2500, "rep": 85, "flags": ["bum"], "good": true }
+  ]
+}

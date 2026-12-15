@@ -474,7 +474,7 @@ namespace BankOrBali.View
                 bool bribeStage = c.Asked >= 2 || !g.AskOn;
                 string label = bribeStage ? U("bribe") : c.Asked == 1 ? U("ask2") : U("ask");
                 Ui.SetLabel(_bAsk, label);
-                if (bribeStage) _ui.SetButton(_bAsk, normal && g.BribeOn && c.Deal == 0, "amber");
+                if (bribeStage) _ui.SetButton(_bAsk, normal && g.BribeOn && !c.Dealt, "amber");
                 else _ui.SetButton(_bAsk, normal, "blue");
             }
             Ui.Show(_bribeBox, g.Mode == Mode.Bribe);
@@ -566,7 +566,7 @@ namespace BankOrBali.View
             Color sc = Ui.Red;
             if (_toastT > 0 && !string.IsNullOrEmpty(g.Toast)) { status = "▶ " + g.Toast; sc = g.ToastBad ? Ui.Red : Ui.Lamp; }
             else if (has && refuse) { status = g.Refusal != null ? Txt.Fill(U("reason"), "reason", g.Refusal.Label) : U("refuseHint"); sc = g.Refusal != null ? Ui.Red : Ui.Lamp; }
-            else if (has && c.Deal > 0) { status = Txt.Fill(U("deal"), "n", c.Deal); sc = Ui.Gold; }
+            else if (has && c.Dealt) { status = Txt.Fill(U("deal"), "n", c.Deal); sc = Ui.Gold; }
             else if (has && !c.Vip && c.Bills.Count > 0 && g.BillsChecked < c.Bills.Count) { status = Txt.Fill(U("uvChecked"), "n", g.BillsChecked, "m", c.Bills.Count) + "\n" + U("dragBill"); sc = Ui.Lamp; }
             else if (has && g.Op == null) { status = "Выберите операцию на вкладке."; sc = Ui.PhosDim; }
             else if (has && g.NeedField != null) status = Content.Msg("fillAll");

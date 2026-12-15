@@ -96,6 +96,8 @@ namespace BankOrBali.Core
         /// <summary>Сумма договорённости о «благодарности»; 0 — нет.</summary>
         public int Deal;
         public int DealTier = -1;
+        /// <summary>Договорённость есть (у одноклассника — «деньги потом», сумма 0).</summary>
+        public bool Dealt => DealTier >= 0;
         /// <summary>Безымянный «человек с папкой»: стоит в очереди, к окну не подходит.</summary>
         public bool Grey;
         public bool Vip, Chair;
@@ -108,11 +110,23 @@ namespace BankOrBali.Core
         /// <summary>Ячейка: опись (индексы предметов) и что лежит в коробке.</summary>
         public List<int> Inventory, BoxItems;
         public double Served;
+        /// <summary>Особый клиент недель 2–4 (мама, друг): вместо документов — выбор ответа.</summary>
+        public List<UniqueChoice> Choices;
+        /// <summary>Метка сюжетного клиента: beard (подставной ЦБ), bcap (сын председателя), classmate.</summary>
+        public string Tag;
+        /// <summary>«Деньги потом»: договорённость без денег (одноклассник).</summary>
+        public bool FakeOffer;
 
         public Doc Passport => Docs.Find(d => d.Kind == DocKind.Passport);
         public Doc Doc(DocKind k) => Docs.Find(d => d.Kind == k);
         public string Line(string key) => Lines.TryGetValue(key, out var v) ? v : "";
         public bool Fraudulent => !Honest;
+    }
+
+    public sealed class UniqueChoice
+    {
+        public string Label, Reply;
+        public int Rep, Money;
     }
 
     /// <summary>Строка итога дня.</summary>

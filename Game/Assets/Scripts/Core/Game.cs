@@ -69,7 +69,7 @@ namespace BankOrBali.Core
         public bool AwaitClick { get; private set; }
         private double _busyT;
         private List<string> _endLines;
-        private bool _bribedThisHalf;
+        private bool _greyNow;
         public bool GreyToday { get; private set; }
         public bool PatienceOn => Day >= C.N["patience"]["fromDay"].Int && !InLesson;
 
@@ -127,8 +127,8 @@ namespace BankOrBali.Core
             _queue.AddRange(_later.Take(n));
             _later.RemoveRange(0, n);
             if (GreyToday && _queue.Count > 0) _queue.Insert(_queue.Count / 2 + 1 > _queue.Count ? _queue.Count : _queue.Count / 2 + 1, F.Grey());
-            _bribedThisHalf = false;
             Phase = Phase.Shift;
+            if (!W1) CampHalf(h);
             if (h == 1 && _vipPending != null)
             {
                 _queue.Insert(0, _vipPending);
@@ -143,8 +143,12 @@ namespace BankOrBali.Core
         {
             ResetDesk();
             _queue.Clear();
-            if (!W1 && !_bribedThisHalf) S.Exposure = Math.Max(0, S.Exposure - C.N["exposureCool"].Int);
-            if (Half == 0) AfterMorning(); else AfterShift();
+            if (W1) { if (Half == 0) AfterMorning(); else AfterShift(); return; }
+            HeatHalfEnd();
+            if (Half == 1) { AfterShift(); return; }
+            _flow.Clear();
+            Then(() => StartHalf(1));
+            CampLunch();
         }
 
         // ================= Очередь =================
@@ -160,12 +164,15 @@ namespace BankOrBali.Core
             {
                 // Человек в сером: постоял, посмотрел, ушёл. Ни услуги, ни результата.
                 ResetDesk(keepClient: true);
-                SetSpeech(C.G["lines"]["greyMan"].Str + " " + C.G["lines"]["greyThought"].Str);
+                var mo = C.S["camp"]["morning"];
+                SetSpeech("«" + mo["signals"][1].Str + "» " + G(mo["watcherThought"].Str));
+                _greyNow = true;
                 Busy = true;
                 AwaitClick = true;
                 return;
             }
             ResetDesk(keepClient: true);
+            if (c.Choices != null) { UniqueTalk(c); return; }
             SetSpeech(c.Line("hello"));
             Hints = c.Hints;
             HintIndex = 0;
@@ -217,7 +224,7 @@ namespace BankOrBali.Core
             if (!PatienceOn) return;
             if (Mini == Mini.Inventory) return; // опись — очередь на паузе
             var pn = C.N["patience"];
-            double mult = S.Coffee ? D(pn["coffee"]) : 1;
+            double mult = (S.Coffee ? D(pn["coffee"]) : 1) * (W1 ? 1 : Fx.PatMul * (EventType == "boss" ? 1.5 : 1) * (Fx.Calm ? 1 / 1.2 : 1));
             if (Current != null && !Busy && !Current.Grey)
             {
                 double serve = 100.0 / pn["serveSeconds"].Int * mult * dt * (Current.Vip ? D(pn["vip"]) : 1);
@@ -306,6 +313,7 @@ namespace BankOrBali.Core
             if (Mode == Mode.Refuse) { LoupeBill(b); return; }
             if (Mode != Mode.Normal || !Current.Bills.Contains(b)) return;
             if (!Gate("bill")) return;
+            if (LightOut) return; // свет отключили — лампа не работает
             b.Scanned = true;
             CheckLesson();
         }
@@ -325,7 +333,7 @@ namespace BankOrBali.Core
             if (empty != null) { Say(C.Msg("fillAll"), true); return; }
             if (c.Vip) { if (CheckTerminal(c) != null) { Finish(c, Outcome.Error, c.Line("err"), Stamp.None); return; } VipStep(c); return; }
             // Ошибка в полях губит операцию честного и договорённость; хулиган «проходит» и с ошибкой — он проведён
-            if ((c.Honest || c.Deal > 0) && CheckTerminal(c) != null) { Finish(c, Outcome.Error, c.Line("err"), Stamp.None); return; }
+            if ((c.Honest || c.Dealt) && CheckTerminal(c) != null) { Finish(c, Outcome.Error, c.Line("err"), Stamp.None); return; }
             StartMini(c);
         }
 
@@ -503,7 +511,7 @@ namespace BankOrBali.Core
         {
             Mode = Mode.Normal;
             Mini = Mini.None;
-            if (c.Deal > 0) { if (fail) Finish(c, Outcome.Error, c.Line("err"), Stamp.None); else Finish(c, Outcome.Shadow, c.Line("ok"), Stamp.Done); return; }
+            if (c.Dealt) { if (fail) Finish(c, Outcome.Error, c.Line("err"), Stamp.None); else Finish(c, Outcome.Shadow, c.Line("ok"), Stamp.Done); return; }
             if (!c.Honest) { Finish(c, Outcome.Fooled, c.Line("ok"), Stamp.Done); return; }
             if (fail) { Finish(c, Outcome.Error, c.Line("err"), Stamp.None); return; }
             if (colorWrong) { _colorWrong = true; Finish(c, Outcome.Ok, Txt.Fill(C.G["lines"]["colorWrong"].Str, "color", c.CardColor), Stamp.Done); return; }
@@ -550,7 +558,7 @@ namespace BankOrBali.Core
         public void BribeOpen()
         {
             var c = Current;
-            if (c == null || Busy || !BribeOn || Mode != Mode.Normal || c.Deal > 0 || (AskOn && c.Asked < 2 && !c.Vip) || !Gate("bribe")) return;
+            if (c == null || Busy || !BribeOn || Mode != Mode.Normal || c.Dealt || (AskOn && c.Asked < 2 && !c.Vip) || !Gate("bribe")) return;
             Mode = Mode.Bribe;
         }
 
@@ -559,9 +567,10 @@ namespace BankOrBali.Core
         public int BribeSum(int tier, Client c)
         {
             if (W1) return C.N["bribeW1"][c.Honest ? "honest" : "fraud"][tier].Int;
+            if (c.FakeOffer) return 0;
             var range = C.N["bribeBase"][Week.ToString()][c.Honest ? "honest" : "fraud"];
             int baseSum = range[0].Int + (int)((range[1].Int - range[0].Int) * (c.Id.GetHashCode() & 0xff) / 255.0);
-            double v = baseSum * D(C.N["bribeMult"][tier]) * (c.Vip ? 2 : 1);
+            double v = baseSum * D(C.N["bribeMult"][tier]) * (c.Vip ? 2 : 1) * Fx.BribeX;
             return (int)Math.Round(v / 5) * 5;
         }
 
@@ -595,7 +604,7 @@ namespace BankOrBali.Core
             c.Deal = BribeSum(tier, c);
             c.DealTier = tier;
             SetSpeech(Txt.Genderize(_r.Pick((c.Honest ? L["dealSoft"] : L["dealFraud"]).Strings()), c.Gender));
-            Say(Txt.Fill(C.Msg("bribeDeal"), "n", c.Deal), false);
+            Say(c.FakeOffer ? C.Msg("dealFake") : Txt.Fill(C.Msg("bribeDeal"), "n", c.Deal), false);
             CheckLesson();
         }
 
@@ -749,9 +758,11 @@ namespace BankOrBali.Core
             if (outcome == Outcome.Shadow)
             {
                 bribe = c.Deal;
-                S.Money += bribe;
-                Say(Txt.Fill(C.Msg("bribeGot"), "n", bribe), false);
-                if (!lesson) TakeBribe(c, bribe);
+                bool repDone = false;
+                Say(c.FakeOffer ? C.Msg("dealFakeLost") : Txt.Fill(C.Msg("bribeGot"), "n", bribe), c.FakeOffer);
+                if (!lesson && !W1) bribe = CampShadow(c, bribe, out repDone);
+                S.Money = Math.Max(0, S.Money + bribe);
+                if (!lesson) TakeBribe(c, bribe, repDone);
             }
             if (!lesson) AddResult(c, outcome, bribe);
             SetSpeech(Txt.Genderize(line, c.Gender));
@@ -768,14 +779,11 @@ namespace BankOrBali.Core
             }
         }
 
-        private void TakeBribe(Client c, int sum)
+        private void TakeBribe(Client c, int sum, bool repDone)
         {
-            _bribedThisHalf = true;
-            S.Bribes.Add(new BribeRecord { Day = Day, Sum = sum, Name = c.Name, Service = c.Service, Fraud = !c.Honest });
-            S.BribesSinceCheck++;
-            if (W1) return;
-            S.Exposure = Math.Min(100, S.Exposure + C.N["exposureAdd"][c.DealTier].Int * (c.Vip ? 2 : 1));
-            AddRep(C.N["rep"]["bribe"].Int + (c.Honest ? 0 : C.N["rep"]["fooled"].Int));
+            if (sum != 0) S.Bribes.Add(new BribeRecord { Day = Day, Sum = sum, Name = c.Name, Service = c.Service, Fraud = !c.Honest });
+            if (W1) { S.BribesSinceCheck++; return; }
+            if (!repDone) ResultRep(C.N["rep"]["bribe"].Int + (c.Honest ? 0 : C.N["rep"]["fooled"].Int));
         }
 
         private void AddResult(Client c, Outcome o, int bribe = 0)
@@ -783,24 +791,32 @@ namespace BankOrBali.Core
             Results.Add(new Result { Name = c.Name, Service = c.Vip ? "vip" : c.Service, Outcome = o, Fraud = c.Vip ? c.Fraud : c.Fraud, Bribe = bribe, Vip = c.Vip, Seconds = c.Served });
             if (W1) return;
             var rp = C.N["rep"];
+            if (o != Outcome.Left) S.LastOp = o == Outcome.Shadow ? "shadow" : "honest";
+            if (c.Tag == "beard" && o != Outcome.Left) AddRep(o == Outcome.Caught ? 6 : -8);
+            if (c.Tag == "bcap") AddRep(o == Outcome.Ok ? 6 : o == Outcome.Refused ? -4 : 0);
             if (c.Vip)
             {
+                var cg = C.G["camp"];
+                if (c.Chair) S.ChairRes = o == Outcome.Ok || o == Outcome.Caught ? "good" : "bad";
+                if (o == Outcome.Caught) _dayNotes.Add(cg["vipCaught"].Str);
+                if (o == Outcome.Left) _dayNotes.Add(cg["vipLost"].Str);
+                if (o == Outcome.Shadow) return;
                 int d = o == Outcome.Ok ? rp["vipOk"].Int : o == Outcome.Caught ? rp["vipCaught"].Int : o == Outcome.Left ? rp["vipLeft"].Int : o == Outcome.Refused ? rp["vipRefused"].Int : rp["vipError"].Int;
-                AddRep(d);
-                if (c.Chair && o == Outcome.Ok) S.Flags.Add("chairOk");
+                if (o == Outcome.Left) AddRep(d); else ResultRep(d);
                 return;
             }
             bool colorWrong = _colorWrong; _colorWrong = false;
             switch (o)
             {
-                case Outcome.Ok: AddRep(colorWrong ? Math.Max(0, rp["ok"].Int - 1) : rp["ok"].Int); break;
-                case Outcome.Sting: AddRep(rp["sting"].Int); break;
-                case Outcome.Caught: AddRep(rp["caught"].Int); break;
-                case Outcome.Error: AddRep(rp["error"].Int); break;
-                case Outcome.Refused: AddRep(rp["refused"].Int); break;
-                case Outcome.Fooled: case Outcome.Wrong: AddRep(rp["fooled"].Int); break;
-                case Outcome.Left: case Outcome.Offended: AddRep(rp["left"].Int); break;
-                case Outcome.Angry: AddRep(rp["angry"].Int); break;
+                case Outcome.Ok: ResultRep(colorWrong ? Math.Max(0, rp["ok"].Int - 1) : rp["ok"].Int); break;
+                case Outcome.Sting: ResultRep(rp["sting"].Int); break;
+                case Outcome.Caught: ResultRep(rp["caught"].Int); break;
+                case Outcome.Error: ResultRep(rp["error"].Int); break;
+                case Outcome.Refused: ResultRep(rp["refused"].Int); break;
+                case Outcome.Fooled: case Outcome.Wrong: ResultRep(rp["fooled"].Int); break;
+                case Outcome.Left: AddRep(rp["left"].Int); break;
+                case Outcome.Offended: ResultRep(rp["left"].Int); break;
+                case Outcome.Angry: ResultRep(rp["angry"].Int); break;
             }
         }
 
@@ -822,8 +838,10 @@ namespace BankOrBali.Core
                 return;
             }
             _endLines = null;
+            bool grey = _greyNow; _greyNow = false;
             ResetDesk();
             SetSpeech("");
+            if (!grey && AfterClientEvent()) return;
             if (QueueEmpty) { EndHalf(); return; }
             AutoLesson();
         }
@@ -887,7 +905,7 @@ namespace BankOrBali.Core
             if (u == "billsAny") return c.Bills.Any(b => b.Scanned);
             if (u == "billsAll") return c.Bills.All(b => b.Scanned);
             if (u.StartsWith("asked:")) return c.Asked >= int.Parse(u.Substring(6));
-            if (u == "deal") return c.Deal > 0;
+            if (u == "deal") return c.Dealt;
             return false;
         }
 

@@ -55,15 +55,27 @@ namespace BankOrBali.Core
             if (sc.Title.StartsWith("ВЕЧЕР ·") && sc.Choices.Count == 4)
             {
                 // Выбор места вечера
-                bool goOut = _style == Style.Walker || (_style != Style.Thai && _style != Style.Greedy && _r.Chance(0.5));
-                var outs = en.Where(x => x.i > 0).ToList();
+                // Вчерашнее место — нельзя (кнопка вернёт на тот же выбор)
+                int ban = new[] { "home", "cinema", "cafe", "friends" }.ToList().IndexOf(_g.S.LastEvening);
+                bool goOut = ban == 0 || _style == Style.Walker || (_style != Style.Thai && _style != Style.Greedy && _r.Chance(0.5));
+                var outs = en.Where(x => x.i > 0 && x.i != ban && !_tried.Contains(x.i)).ToList();
                 pick = goOut && outs.Count > 0 ? outs[_r.Int(outs.Count)].i : 0;
+                _tried.Add(pick);
+                if (_tried.Count > 4) _tried.Clear();
             }
             else if (sc.Title.Contains("ЗВОНОК")) pick = _style == Style.Thai ? 0 : 1;
-            else if (sc.Title.Contains("КАБИНЕТ ПАЛЫЧА")) pick = _style == Style.Walker && sc.Choices.Count > 1 ? 1 : 0;
+            else if (sc.Title.Contains("КАБИНЕТ ПАЛЫЧА"))
+            {
+                // Финал: «Ходок» увольняется ради своей жизни, жадный и «тайский» — летят, если хватает
+                int bali = sc.Choices.FindIndex(x => x.Label.Contains("Бали"));
+                pick = _style == Style.Walker ? sc.Choices.Count - 1 : (_style == Style.Greedy || _style == Style.Thai) && bali >= 0 ? bali : 0;
+            }
             else if (en.Count > 1) pick = en[_r.Int(en.Count)].i;
+            if (!sc.Title.StartsWith("ВЕЧЕР · ДЕНЬ")) _tried.Clear();
             _g.Choose(pick);
         }
+
+        private readonly HashSet<int> _tried = new HashSet<int>();
 
         private static void Check(string text)
         {
@@ -132,9 +144,9 @@ namespace BankOrBali.Core
             if (_g.AskOn && c.Asked == 0 && _r.Chance(0.5)) _g.Ask();
 
             bool greedy = _style == Style.Greedy || _style == Style.Thai || _style == Style.Spam;
-            if (greedy && _g.BribeOn && c.Deal == 0 && !c.Grey)
+            if (greedy && _g.BribeOn && !c.Dealt && !c.Grey)
             {
-                bool want = _style == Style.Spam || (!c.Honest || c.Corrupt) && _g.S.Exposure < 45;
+                bool want = _style == Style.Spam || (!c.Honest || c.Corrupt) && _g.S.Heat < 45;
                 if (want)
                 {
                     // «Благодарность» открывается после двух вопросов
@@ -143,7 +155,7 @@ namespace BankOrBali.Core
                     if (_g.Busy || _g.Current != c) return;
                 }
             }
-            bool catchIt = !c.Honest && c.Deal == 0 && (Skilled ? _r.Chance(0.95) : _r.Chance(0.5));
+            bool catchIt = !c.Honest && !c.Dealt && (Skilled ? _r.Chance(0.95) : _r.Chance(0.5));
             if (catchIt && c.Service != "deposit") { if (Refuse(c)) return; }
             if (_style == Style.Sloppy && c.Honest && _r.Chance(0.1)) { _g.ToggleRefuse(); _g.ClickClient(); _g.ConfirmRefuse(); return; }
             Fill(c);
@@ -222,7 +234,7 @@ namespace BankOrBali.Core
                     for (int i = 0; i < c.Stacks.Count; i++) _g.CounterFeed(i);
                     if (_g.CounterWaiting)
                     {
-                        if (c.Deal == 0 && Skilled) { _g.ToggleRefuse(); _g.ClickBill(c.Ejected); _g.ConfirmRefuse(); }
+                        if (!c.Dealt && Skilled) { _g.ToggleRefuse(); _g.ClickBill(c.Ejected); _g.ConfirmRefuse(); }
                         else _g.CounterFinish();
                     }
                     break;
