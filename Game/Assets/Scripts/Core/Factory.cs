@@ -167,7 +167,7 @@ namespace BankOrBali.Core
                     var colors = _c.G["cardColors"].Strings().Where(x => x != Rules.BannedColor).ToList();
                     c.CardColor = sp.Color ?? _r.Pick(colors);
                     var f = new Doc(DocKind.Form, "ЗАЯВЛЕНИЕ", "на открытие карты").Add("name", "ФИО", passName);
-                    if (Rules.Day > 5) f.Add("color", "Цвет карты", c.CardColor);
+                    f.Add("color", "Цвет карты", c.CardColor);
                     c.Docs.Add(Signed(f, pass));
                     break;
                 }
@@ -176,7 +176,7 @@ namespace BankOrBali.Core
                     c.Currency = sp.Cur ?? _r.Pick(_c.G["currencies"].Strings());
                     c.Amount = sp.Amount > 0 ? sp.Amount : Round(100 + _r.Int(week == 1 ? 400 : 900), 50);
                     var cash = new Doc(DocKind.Cash, "КУПЮРЫ", "бланк обмена").Add("currency", "Валюта", c.Currency).Add("amount", "Сумма", Txt.Money(c.Amount));
-                    c.Docs.Add(cash);
+                    c.Docs.Add(Signed(cash, pass));
                     int left = c.Amount;
                     foreach (var den in new[] { 100, 50 })
                         while (left >= den) { c.Bills.Add(new Bill { Denom = den, Currency = c.Currency }); left -= den; }
@@ -191,8 +191,10 @@ namespace BankOrBali.Core
                 }
                 case "transfer":
                 {
-                    var ok = _c.Countries.Where(x => !Rules.Stop.Contains(x.Id)).ToList();
-                    var country = _r.Pick(ok);
+                    // Честный перевод — в настоящую страну; иногда (15%) — в вымышленную, которой сегодня нет в стоп-листе
+                    var real = _c.Countries.Where(x => !x.StopCapable).ToList();
+                    var fictOk = _c.Countries.Where(x => x.StopCapable && !Rules.Stop.Contains(x.Id)).ToList();
+                    var country = sp.Hints == null && fictOk.Count > 0 && _r.Chance(0.15) ? _r.Pick(fictOk) : _r.Pick(real);
                     c.Country = country.Id;
                     c.Amount = Round(1000 + _r.Int(Math.Max(1, Rules.Limit - 1000)), 500);
                     var f = new Doc(DocKind.Form, "ЗАЯВЛЕНИЕ", "на перевод за рубеж").Add("name", "ФИО", passName).Add("amount", "Сумма", Txt.Money(c.Amount)).Add("country", "Страна", country.Name);
@@ -204,7 +206,7 @@ namespace BankOrBali.Core
                 case "close":
                 {
                     var st = new Doc(DocKind.Statement, "ЗАЯВЛЕНИЕ", "на закрытие счёта").Add("name", "Владелец", passName).Add("account", "Счёт", Account()).Add("balance", "Остаток", Txt.Money(_r.Int(50) * 1000 + _r.Int(10) * 100));
-                    c.Docs.Add(st);
+                    c.Docs.Add(Signed(st, pass));
                     c.Expected["account"] = st["account"];
                     if (Rules.Day > 5 && sp.Fraud == null && _r.Chance(0.25)) AddProxy(c, st, false);
                     c.Expected["name"] = st["name"];
@@ -256,7 +258,7 @@ namespace BankOrBali.Core
 
             // Реплики
             var L = _c.G["lines"];
-            string hello = sp.Hello ?? _r.Pick(L["hello"][sp.Svc].Strings());
+            string hello = Txt.HeroGender(sp.Hello ?? _r.Pick(L["hello"][sp.Svc].Strings()), _s.Hero.Gender);
             if (sp.Svc == "card" && sp.Lesson == null && Rules.Day <= 5)
             {
                 var hint = L["colorHint"][c.CardColor].Str;
@@ -265,7 +267,7 @@ namespace BankOrBali.Core
             c.Lines["hello"] = hello;
             c.Lines["ask"] = sp.Ask ?? (c.Honest ? _r.Pick(_c.G["smooth"].Strings()) : _c.G["seams"][c.Fraud].Str ?? _c.G["seams"]["other"].Str);
             c.Corrupt = sp.Corrupt ?? (c.Honest && _r.Chance(_c.N["corruptShare"].Raw is double d ? d : 0.3));
-            c.Lines["q2"] = sp.Q2 ?? (!c.Honest ? _c.G["q2"]["fraud"].Str : c.Corrupt ? _c.G["q2"]["corrupt"].Str : _c.G["q2"]["strict"].Str);
+            c.Lines["q2"] = sp.Q2 ?? _r.Pick(_c.G["q2"][!c.Honest ? "fraud" : c.Corrupt ? "corrupt" : "strict"].Strings());
             c.Lines["ok"] = _r.Pick(L["ok"].Strings());
             c.Lines["no"] = _r.Pick(L["no"].Strings());
             c.Lines["err"] = _r.Pick(L["err"].Strings());
@@ -472,7 +474,7 @@ namespace BankOrBali.Core
             if (!vip.Honest) vip.Fraud = o["trick"].Str;
             vip.Lines["hello"] = o["hello"].Str;
             vip.Lines["ask"] = vip.Honest ? _r.Pick(_c.G["smooth"].Strings()) : _c.G["seams"][vip.Fraud].Str;
-            vip.Lines["q2"] = vip.Honest ? _c.G["q2"]["strict"].Str : _c.G["lines"]["vipBribe"].Str;
+            vip.Lines["q2"] = vip.Honest ? _r.Pick(_c.G["q2"]["strict"].Strings()) : _c.G["lines"]["vipBribe"].Str;
             vip.Lines["ok"] = _r.Pick(_c.G["lines"]["ok"].Strings());
             vip.Lines["no"] = _r.Pick(_c.G["lines"]["no"].Strings());
             vip.Lines["err"] = _r.Pick(_c.G["lines"]["err"].Strings());

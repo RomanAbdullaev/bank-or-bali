@@ -31,17 +31,12 @@ def counter_bg():
     # Стена слева: панели
     for x in range(0, 198, 14):
         im.vline(x, 0, 97, 'slate1'); im.vline(x + 1, 0, 97, 'slate3')
-    # Окно (стекло прозрачное — под ним слой погоды 54×32)
-    im.rect(1, 1, 60, 39, 'woodd'); im.rect(2, 2, 58, 37, 'wood')
-    im.rect(4, 4, 54, 32, None)
-    im.rect(30, 4, 2, 32, 'wood'); im.hline(4, 57, 19, 'wood')
-    im.hline(4, 57, 4, 'woodl')
-    im.rect(0, 39, 63, 3, 'woodl'); im.hline(0, 62, 39, 'gold'); im.hline(0, 62, 41, 'woodd')
-    # Пробковая доска под памятку
-    im.rect(3, 45, 57, 51, 'woodd'); im.rect(4, 46, 55, 49, 'woodl')
+    # Пробковая доска во всю левую колонку — под памятку дня (листок кладёт игра, его высота — по тексту)
+    im.rect(1, 1, 60, 95, 'woodd'); im.rect(2, 2, 58, 93, 'woodl')
+    im.hline(2, 59, 2, 'brass'); im.vline(2, 2, 94, 'brass')
     rng = random.Random(7)
-    for _ in range(300):
-        im.set(4 + rng.randrange(55), 46 + rng.randrange(49), rng.choice(['brass', 'wood']))
+    for _ in range(700):
+        im.set(3 + rng.randrange(56), 3 + rng.randrange(91), rng.choice(['brass', 'wood', 'wood']))
     # ЭЛТ-монитор терминала
     im.rect(62, 1, 136, 96, 'ink')
     im.rect(63, 2, 134, 94, 'papers')
@@ -61,11 +56,12 @@ def counter_bg():
     # Окошко кассы: зал за стеклом
     im.rect(197, 0, 123, 98, 'woodd')
     im.rect(200, 0, 120, 82, 'slate1')
+    # Арочные окна зала: стекло прозрачное — под ним слой погоды (sky-N 120×60 за всем залом)
     for ax in (212, 252, 292):
         im.rect(ax, 18, 22, 40, 'slate3'); im.ellipse(ax + 11, 18, 11, 8, 'slate3')
-        im.rect(ax + 2, 18, 18, 38, 'slate4'); im.ellipse(ax + 11, 18, 9, 6, 'slate4')
+        im.rect(ax + 2, 18, 18, 38, None); im.ellipse(ax + 11, 18, 9, 6, None)
         im.vline(ax + 11, 12, 56, 'slate3'); im.hline(ax + 2, ax + 19, 36, 'slate3')
-        im.dither_rect(ax + 3, 19, 7, 15, 'mist', 4)
+        im.hline(ax, ax + 21, 57, 'slate4'); im.hline(ax - 1, ax + 22, 58, 'fog')
     im.rect(200, 60, 120, 22, 'slate2')
     for x in range(200, 320, 10):
         im.vline(x, 60, 81, 'slate1')
@@ -127,30 +123,30 @@ def counter_front():
 def sky(state):
     tops = [('cyan', 'fog'), ('slate4', 'mist'), ('slate3', 'slate4'), ('slate2', 'slate3'), ('slate1', 'slate2')]
     a, b = tops[state]
-    W_, H_ = 54, 32
+    W_, H_ = 120, 60
     im = Img(W_, H_, a)
-    for y in range(16, H_):
+    for y in range(30, H_):
         for x in range(W_):
             if (x + y) % 2 == 0 or y > 24:
                 im.set(x, y, b)
     rng = random.Random(11)
     if state == 0:
-        im.ellipse(44, 7, 4, 4, 'yellow'); im.ellipse(44, 7, 2, 2, 'lamp')
+        im.ellipse(103, 22, 5, 5, 'yellow'); im.ellipse(103, 22, 3, 3, 'lamp')
     elif state == 1:
-        for cx in (12, 36):
-            im.ellipse(cx, 7, 6, 2, 'fog'); im.ellipse(cx + 4, 5, 4, 2, 'white')
+        for cx in (20, 60, 100):
+            im.ellipse(cx, 20, 7, 2, 'fog'); im.ellipse(cx + 4, 18, 4, 2, 'white')
     elif state == 2:
-        im.rect(0, 3, W_, 6, 'mist')
+        im.rect(0, 16, W_, 8, 'mist')
     elif state >= 3:
-        im.rect(0, 0, W_, 8, 'slate2' if state == 3 else 'slate1')
+        im.rect(0, 0, W_, 24, 'slate2' if state == 3 else 'slate1')
     x = 0
     while x < W_:
-        w, h = rng.randrange(5, 11), rng.randrange(8, 19)
+        w, h = rng.randrange(6, 14), rng.randrange(14, 30)
         im.rect(x, H_ - h, w, h, 'slate2' if state < 3 else 'slate1')
         x += w + rng.randrange(0, 3)
     x = 0
     while x < W_:
-        w, h = rng.randrange(4, 9), rng.randrange(4, 11)
+        w, h = rng.randrange(5, 11), rng.randrange(8, 20)
         im.rect(x, H_ - h, w, h, 'night')
         for wy in range(H_ - h + 2, H_ - 1, 3):
             for wx in range(x + 1, x + w - 1, 2):
@@ -158,18 +154,18 @@ def sky(state):
                     im.set(wx, wy, 'gold')
         x += w + rng.randrange(0, 2)
     if state == 4:
-        im.line(22, 0, 19, 6, 'white'); im.line(19, 6, 23, 7, 'white'); im.line(23, 7, 20, 14, 'white')
+        im.line(64, 10, 61, 18, 'white'); im.line(61, 18, 65, 19, 'white'); im.line(65, 19, 62, 28, 'white')
     return im
 
 
 def rain(frame, heavy):
-    im = Img(54, 32)
+    im = Img(120, 60)
     rng = random.Random(5)
-    n = 46 if heavy else 22
+    n = 150 if heavy else 70
     for i in range(n):
-        x, y = rng.randrange(54), rng.randrange(32)
-        y = (y + frame * 8) % 32
-        x = (x + frame * 2) % 54
+        x, y = rng.randrange(120), rng.randrange(60)
+        y = (y + frame * 14) % 60
+        x = (x + frame * 2) % 120
         for k in range(4):
             im.set(x - k // 3, y + k, 'mist' if heavy else 'slate4')
     return im
@@ -439,39 +435,144 @@ def cards():
         save(im, 'card-%d' % i)
 
 
+# Флаги 24×16 — как в прототипе (index.html, drawFlag): настоящие страны и вымышленные из стоп-листа.
+# Цвета прототипа приведены к палитре игры.
 FLAGS = {
-    'star': ('uv', 'night', 'uv', 'star'), 'kaifman': ('cyan', 'yellow', 'cyan', 'palm'), 'burl': ('woodl', 'redd', 'woodl', 'sun'),
-    'offsh': ('green', 'gold', 'green', 'coin'), 'nalog': ('white', 'blue', 'white', 'cross'), 'kaifland': ('redl', 'paper', 'redl', 'leaf'),
-    'velm': ('redd', 'paper', 'redd', 'star'), 'nord': ('blue', 'white', 'slate1', 'nordic'), 'alt': ('yellow', 'green', 'yellow', 'sun'),
-    'mir': ('violet', 'white', 'violet', 'coin'), 'lug': ('green', 'green', 'phos', 'leaf'), 'kedr': ('greend', 'white', 'greend', 'tree'),
+    'fr': ('v', 'blue', 'white', 'red'), 'de': ('h', 'ink', 'red', 'yellow'), 'it': ('v', 'green', 'white', 'red'),
+    'es': ('h3', 'red', 'yellow', 'red'), 'pt': ('v2', 'greend', 'red'), 'lv': ('h3', 'redd', 'white', 'redd'),
+    'eg': ('h', 'red', 'white', 'ink'), 'tj': ('h3', 'red', 'white', 'green'), 'in': ('h', 'gold', 'white', 'green', 'dot'),
+    'mx': ('v', 'green', 'white', 'red'), 'ar': ('h', 'cyan', 'white', 'cyan'), 'jp': ('disc', 'white', 'red'),
+    'cn': ('star', 'red', 'yellow'), 'tr': ('moon', 'red', 'white'), 'kg': ('sun', 'red', 'yellow'), 'kz': ('sun', 'cyan', 'yellow'),
+    'ge': ('cross', 'white', 'red'), 'gb': ('uk', 'blue', 'white', 'red'), 'au': ('au', 'blue', 'white', 'red'),
+    'us': ('us', 'red', 'white', 'blue'), 'ca': ('ca', 'red', 'white'), 'br': ('br', 'green', 'yellow', 'blue'),
+    'ae': ('ae', 'green', 'white', 'ink', 'red'), 'kr': ('kr', 'white', 'red', 'blue'), 'cz': ('cz', 'white', 'red', 'blue'),
+    # Вымышленные
+    'star': ('star', 'ink', 'yellow'), 'kaifman': ('h3', 'cyan', 'yellow', 'cyan'), 'burl': ('v', 'woodl', 'yellow', 'woodl'),
+    'offsh': ('disc', 'green', 'yellow'), 'nalog': ('cross', 'yellow', 'greend'), 'kaifland': ('sun', 'redl', 'white'),
 }
 
 
+def flag(spec):
+    im = Img(24, 16)
+    W_, H_ = 24, 16
+    t, a = spec[0], spec[1]
+    b = spec[2] if len(spec) > 2 else None
+    c = spec[3] if len(spec) > 3 else None
+    d = spec[4] if len(spec) > 4 else None
+
+    def P(col, x, y, w=1, h=1):
+        im.rect(int(x), int(y), int(w), int(h), col)
+    if t == 'v':
+        P(a, 0, 0, 8, H_); P(b, 8, 0, 8, H_); P(c, 16, 0, 8, H_)
+    elif t == 'v2':
+        P(a, 0, 0, 10, H_); P(b, 10, 0, 14, H_); P('yellow', 8, 6, 4, 4)
+    elif t == 'h':
+        P(a, 0, 0, W_, 6); P(b, 0, 5, W_, 6); P(c, 0, 11, W_, 5)
+        if d == 'dot':
+            P('blue', 11, 7, 2, 2)
+    elif t == 'h3':
+        P(a, 0, 0, W_, 4); P(b, 0, 4, W_, 8); P(c, 0, 12, W_, 4)
+    elif t == 'disc':
+        P(a, 0, 0, W_, H_); P(b, 9, 5, 6, 6); P(b, 10, 4, 4, 8); P(b, 8, 6, 8, 4)
+    elif t == 'star':
+        P(a, 0, 0, W_, H_); P(b, 3, 3, 3, 3); P(b, 4, 2, 1, 5); P(b, 2, 4, 5, 1); P(b, 8, 2); P(b, 9, 4); P(b, 9, 7); P(b, 8, 9)
+    elif t == 'moon':
+        P(a, 0, 0, W_, H_)
+
+        def disc(cx, cy, r, col):
+            for y in range(-r, r + 1):
+                hw = round((r * r - y * y) ** 0.5)
+                P(col, cx - hw, cy + y, hw * 2, 1)
+        disc(9, 8, 5, b); disc(11, 8, 4, a); P(b, 15, 7, 3, 2); P(b, 16, 6, 1, 4)
+    elif t == 'sun':
+        P(a, 0, 0, W_, H_); P(b, 9, 5, 6, 6); P(b, 11, 3, 2, 10); P(b, 7, 7, 10, 2)
+        if a == 'cyan':
+            P(b, 1, 1, 1, 14)
+    elif t == 'cross':
+        P(a, 0, 0, W_, H_); P(b, 10, 0, 4, H_); P(b, 0, 6, W_, 4)
+        for (x, y) in ((4, 3), (18, 3), (4, 12), (18, 12)):
+            P(b, x - 1, y, 3, 1); P(b, x, y - 1, 1, 3)
+    elif t in ('uk', 'au'):
+        cw, ch = (12, 8) if t == 'au' else (W_, H_)
+        P(a, 0, 0, W_, H_)
+        for i in range(cw):
+            y = round(i * ch / cw)
+            P(b, i, y, 1, 2); P(b, i, ch - 1 - y, 1, 2); P(c, i, y, 1, 1); P(c, i, ch - 1 - y, 1, 1)
+        P(b, cw // 2 - 2, 0, 4, ch); P(b, 0, ch // 2 - 2, cw, 4); P(c, cw // 2 - 1, 0, 2, ch); P(c, 0, ch // 2 - 1, cw, 2)
+        if t == 'au':
+            P(b, 5, 11, 2, 2); P(b, 18, 3); P(b, 20, 7); P(b, 17, 10); P(b, 19, 13)
+    elif t == 'us':
+        for i in range(8):
+            P(b if i % 2 else a, 0, i * 2, W_, 2)
+        P(c, 0, 0, 10, 8)
+        for y in range(1, 8, 2):
+            for x in range(1, 10, 2):
+                P(b, x, y)
+    elif t == 'ca':
+        P(a, 0, 0, 6, H_); P(b, 6, 0, 12, H_); P(a, 18, 0, 6, H_); P(a, 10, 4, 4, 7); P(a, 8, 6, 8, 3); P(a, 11, 11, 2, 2)
+    elif t == 'br':
+        P(a, 0, 0, W_, H_)
+        for y in range(1, 15):
+            hw = round(10 - abs(y - 7.5) * 1.35)
+            P(b, 12 - hw, y, hw * 2, 1)
+        P(c, 9, 5, 6, 6); P(c, 8, 6, 8, 4); P('white', 8, 8, 8, 1)
+    elif t == 'ae':
+        P(a, 6, 0, 18, 5); P(b, 6, 5, 18, 6); P(c, 6, 11, 18, 5); P(d, 0, 0, 6, H_)
+    elif t == 'kr':
+        P(a, 0, 0, W_, H_); P(b, 9, 4, 6, 4); P(c, 9, 8, 6, 4)
+        for (x, y) in ((2, 2), (19, 2), (2, 13), (19, 13)):
+            P('ink', x, y, 3, 1)
+    elif t == 'cz':
+        P(a, 0, 0, W_, 8); P(b, 0, 8, W_, 8)
+        for x in range(12):
+            m = round(x * 8 / 12)
+            P(c, x, m, 1, H_ - 2 * m)
+    im.frame(0, 0, 24, 16, 'ink')
+    return im
+
+
 def flags():
-    for fid, (a, b, c, emb) in FLAGS.items():
-        im = Img(24, 16)
-        im.rect(0, 0, 24, 5, a); im.rect(0, 5, 24, 6, b); im.rect(0, 11, 24, 5, c)
-        if emb == 'star':
-            for (x, y) in ((12, 5), (11, 7), (12, 7), (13, 7), (10, 8), (14, 8), (12, 9), (11, 10), (13, 10)):
-                im.set(x, y, 'yellow')
-        elif emb == 'palm':
-            im.vline(12, 6, 10, 'woodd'); im.hline(9, 15, 6, 'green'); im.set(9, 7, 'green'); im.set(15, 7, 'green')
-        elif emb == 'coin':
-            im.ellipse(12, 8, 3, 3, 'lamp'); im.set(12, 8, 'brass')
-        elif emb == 'cross':
-            # Вымышленный: белое поле, синий ромб с белой точкой
-            im.rect(0, 0, 24, 16, 'white'); im.poly([(12, 2), (19, 8), (12, 14), (5, 8)], 'blue'); im.rect(11, 7, 2, 2, 'white')
-        elif emb == 'nordic':
-            # Вымышленный: две вертикальные половины и жёлтое кольцо
-            im.rect(0, 0, 12, 16, a); im.rect(12, 0, 12, 16, c); im.ellipse(12, 8, 4, 4, 'yellow'); im.ellipse(12, 8, 2, 2, b)
-        elif emb == 'sun':
-            im.ellipse(12, 8, 3, 3, 'redl')
-        elif emb == 'leaf':
-            im.ellipse(12, 8, 4, 2, 'yellow')
-        elif emb == 'tree':
-            im.poly([(12, 5), (8, 11), (16, 11)], 'greend'); im.vline(12, 11, 12, 'woodd')
-        im.frame(0, 0, 24, 16, 'ink')
-        save(im, 'flag-' + fid)
+    for fid, spec in FLAGS.items():
+        save(flag(spec), 'flag-' + fid)
+
+
+# Мелкие буквы 4×5 для надписей на предметах («НА БАЛИ» на банке)
+TINY = {
+    'Н': ['1001', '1001', '1111', '1001', '1001'], 'А': ['0110', '1001', '1111', '1001', '1001'], 'Б': ['1111', '1000', '1110', '1001', '1110'],
+    'Л': ['0111', '0101', '0101', '0101', '1101'], 'И': ['1001', '1011', '1101', '1001', '1001'], ' ': ['00', '00', '00', '00', '00'],
+}
+
+
+def tiny_text(im, text, x, y, c):
+    for ch in text:
+        g = TINY[ch]
+        for gy, row in enumerate(g):
+            for gx, v in enumerate(row):
+                if v == '1':
+                    im.set(x + gx, y + gy, c)
+        x += len(g[0]) + 1
+
+
+def cursors():
+    """Курсоры 1:1 (рисуются игрой поверх всего): стрелка, рука над кликабельным, кулак при перетаскивании."""
+    a = Img(12, 16)
+    pts = [(0, 0), (0, 12), (3, 9), (5, 14), (7, 13), (5, 8), (9, 8)]
+    a.poly(pts, 'white'); a.set(1, 2, 'fog'); a.set(1, 3, 'fog')
+    a.outline('ink')
+    save(a, 'cursor')
+    h = Img(16, 16)
+    h.rect(5, 1, 3, 8, 'white')                      # указательный палец
+    h.rect(8, 5, 2, 5, 'white'); h.rect(10, 6, 2, 5, 'white'); h.rect(12, 7, 2, 5, 'white')
+    h.rect(3, 9, 11, 5, 'white'); h.rect(2, 8, 3, 3, 'white'); h.rect(4, 13, 9, 2, 'white')
+    h.vline(8, 6, 9, 'fog'); h.vline(10, 7, 10, 'fog'); h.vline(12, 8, 11, 'fog')
+    h.outline('ink')
+    save(h, 'cursor-hand')
+    g = Img(16, 16)
+    g.rect(3, 4, 11, 4, 'white'); g.rect(2, 7, 13, 6, 'white'); g.rect(4, 13, 9, 2, 'white')
+    for x in (5, 8, 11):
+        g.vline(x, 4, 6, 'fog')
+    g.outline('ink')
+    save(g, 'cursor-grab')
 
 
 def bills():
@@ -603,15 +704,17 @@ def items():
 
 
 def props():
-    # Банка «НА БАЛИ» (полуразрешение → ×2): 4 уровня денег
+    # Банка «НА БАЛИ» на столе (1:1): 4 уровня денег, бумажная наклейка с надписью
     for lvl in range(4):
-        im = Img(18, 24)
-        im.rect(2, 4, 14, 19, 'fog'); im.rect(3, 5, 12, 17, 'slate4')
-        im.rect(1, 1, 16, 4, 'woodl'); im.hline(1, 16, 1, 'gold')
-        for k in range(lvl * 3):
-            im.rect(4 + (k * 3) % 10, 19 - (k // 4) * 3, 4, 2, 'phos' if k % 2 else 'gold')
-        im.rect(3, 9, 12, 6, 'paper')
-        im.vline(3, 6, 20, 'white')
+        im = Img(32, 46)
+        im.rect(3, 7, 26, 38, 'fog'); im.rect(5, 9, 22, 34, 'slate4'); im.rect(6, 10, 20, 32, 'slate3')
+        im.rect(1, 1, 30, 7, 'woodl'); im.hline(1, 30, 1, 'gold'); im.hline(1, 30, 7, 'wood')
+        for k in range(lvl * 5):
+            x, y = 7 + (k * 5) % 17, 38 - (k // 4) * 4
+            im.rect(x, y, 6, 3, 'phos' if k % 2 else 'gold'); im.hline(x, x + 5, y, 'lamp' if k % 2 == 0 else 'white')
+        im.rect(5, 13, 22, 15, 'paper'); im.hline(5, 26, 27, 'papers')
+        tiny_text(im, 'НА', 11, 15, 'red'); tiny_text(im, 'БАЛИ', 7, 21, 'red')
+        im.vline(4, 9, 40, 'white'); im.vline(5, 30, 38, 'white')
         im.outline('ink')
         save(im, 'jar-%d' % lvl)
     # Кошелёк (учебная неделя, полуразрешение → ×2)
@@ -697,7 +800,7 @@ if __name__ == '__main__':
     for f in range(3):
         save(rain(f, False), 'rain-%d' % f)
         save(rain(f, True), 'rainh-%d' % f)
-    ui(); docs(); signatures(); cards(); flags(); bills(); memory(); items(); props()
+    ui(); docs(); signatures(); cards(); flags(); bills(); memory(); items(); props(); cursors()
     all_faces()
     for f in range(4):
         scenes.FRAME = f

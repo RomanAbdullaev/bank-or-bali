@@ -228,7 +228,8 @@ namespace BankOrBali.Core
             // Проверка ЦБ: пока засветка ниже второго сигнала — проверок нет (docs/economy.md).
             double ex = S.Exposure;
             int min = Week >= 3 ? Signals[1] : C.N["checkMinExposure"].Int;
-            bool check = ex >= min && _r.Chance(D(C.N["checkMaxChance"]) * (ex - min) / Math.Max(1, 100 - min));
+            bool check = S.ForceCheck || (ex >= min && _r.Chance(D(C.N["checkMaxChance"]) * (ex - min) / Math.Max(1, 100 - min)));
+            S.ForceCheck = false;
             if (check)
             {
                 int pct = SeizurePct(S.BribesSinceCheck);
@@ -300,7 +301,9 @@ namespace BankOrBali.Core
         {
             if (W1)
             {
-                var sc = Talk("canteen", "СТОЛОВАЯ", C.G["hero"]["valyaName"].Str, "valya", St["w1Lunch"][Day.ToString()].Str);
+                var l = St["w1Lunch"][Day.ToString()];
+                string who = l["who"].Str;
+                var sc = Talk("canteen", "ОБЕД · СТОЛОВАЯ", who == "ilya" ? C.G["hero"]["ilyaName"].Str + " из соседнего окна" : NpcName(who), NpcFace(who), l["line"].Str);
                 sc.Choices.Add(new Choice { Label = C.Ui("afterLunch") });
                 Show(sc);
                 return;
@@ -417,20 +420,23 @@ namespace BankOrBali.Core
             var w = St["week"];
             var pages = new List<string>();
             var weekBribes = S.Bribes.Where(b => (b.Day - 1) / 5 + 1 == Week).ToList();
+            string w1Title = null;
             if (W1)
             {
                 int n = weekBribes.Count;
+                var ck = St["check"];
                 if (n >= 2)
                 {
                     int pct = SeizurePct(n);
                     int lost = S.Money * pct / 100;
                     S.Money -= lost; S.Seized += lost;
                     S.BribesSinceCheck = 0;
-                    pages.Add(Txt.Fill(St["check"]["text"].Str, "pct", pct) + " " + Txt.Fill(St["check"]["lost"].Str, "n", Txt.Money(lost)));
-                    pages.Add(St["check"]["w1"].Str + (pct >= 70 ? " " + St["check"]["w1Hard"].Str : ""));
+                    pages.Add(Txt.Fill(ck["w1Found"].Str, "n", n) + " " + Txt.Fill(ck["w1Lost"].Str, "money", Txt.Money(lost), "share", ck["w1Share"][pct.ToString()].Str));
+                    pages.Add(ck["w1"].Str + (pct >= 70 ? " " + ck["w1Hard"].Str : ""));
                     _w1Seized = lost;
+                    w1Title = ck["w1Title"].Str;
                 }
-                else pages.Add(St["check"]["w1Clean"].Str);
+                else { pages.Add(ck["w1Clean"].Str); pages.Add(ck["w1Closed"].Str); w1Title = ck["w1CleanTitle"].Str; }
             }
             else
             {
@@ -444,8 +450,8 @@ namespace BankOrBali.Core
             }
             bool best = weekBribes.Count == 0 && S.WeekErrors <= 2;
             S.PortraitUp = best && Day < 20;
-            if (best) pages.Add(w["best"].Str);
-            var sc = Talk("boss", w["title"].Str, C.G["hero"]["bossName"].Str, "palych", pages.ToArray());
+            if (best) pages.Add(W1 ? St["check"]["w1Best"].Str : w["best"].Str);
+            var sc = Talk("boss", w1Title ?? w["title"].Str, C.G["hero"]["bossName"].Str, "palych", pages.ToArray());
             Show(sc);
             _w1Best = best;
         }
@@ -539,11 +545,20 @@ namespace BankOrBali.Core
         private void W1Friday()
         {
             var e = St["w1End"];
-            var bali = e["bali"].Strings();
-            var sc = Talk("home", "ВЕЧЕР · КВАРТИРА", null, null, bali[0], Txt.Fill(bali[1], "money", Txt.Money(S.Money)));
+            var ad = e["ad"].Strings();
+            var sc = Talk("home", "ПЯТНИЦА · КВАРТИРА", null, null, ad[0], Txt.Fill(ad[1], "price", Txt.Money(Price)));
             sc.Pic = "ad";
+            sc.Choices.Add(new Choice { Label = e["openWallet"].Str });
             Show(sc);
-            Then(() => { var j = Talk("home", "", null, null, bali[2]); j.Pic = "jar"; Show(j); });
+            Then(() =>
+            {
+                int lack = Math.Max(0, Price - S.Money);
+                string l = lack > 0 ? Txt.Fill(e["lack"].Str, "n", Txt.Money(lack)) : e["enough"].Str;
+                var wsc = Talk("home", "ПЯТНИЦА · КВАРТИРА", null, null, Txt.Fill(e["wallet"].Str, "money", Txt.Money(S.Money), "lack", l), e["think"].Str);
+
+                Show(wsc);
+            });
+            Then(() => { var j = Talk("home", "ПЯТНИЦА · КВАРТИРА", null, null, e["jar"].Str); j.Pic = "jar"; j.Choices.Add(new Choice { Label = e["endWeek"].Str }); Show(j); });
             Then(() =>
             {
                 var w = new Scene { Kind = "summary", Bg = "office", Title = e["title"].Str };

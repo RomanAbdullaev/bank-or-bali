@@ -117,9 +117,10 @@ namespace BankOrBali.View
             return _probe;
         }
 
-        public float Measure(string text, float w, bool bold = false)
+        public float Measure(string text, float w, bool bold = false, float lineSpacing = 1f)
         {
             var t = Probe(bold);
+            t.lineSpacing = lineSpacing;
             t.horizontalOverflow = HorizontalWrapMode.Wrap;
             var settings = t.GetGenerationSettings(new Vector2(w, 1000));
             settings.scaleFactor = 1;
@@ -129,6 +130,7 @@ namespace BankOrBali.View
         public float Width(string text, bool bold = false)
         {
             var t = Probe(bold);
+            t.lineSpacing = 1f;
             t.horizontalOverflow = HorizontalWrapMode.Overflow;
             var settings = t.GetGenerationSettings(new Vector2(2000, 100));
             settings.scaleFactor = 1;
@@ -194,7 +196,7 @@ namespace BankOrBali.View
     }
 
     /// <summary>Нажатие кнопки: спрайт «вдавлен», надпись ниже на 2 px.</summary>
-    public sealed class PressFx : MonoBehaviour, IPointerDownHandler, IPointerUpHandler, IPointerExitHandler
+    public sealed class PressFx : MonoBehaviour, IPointerDownHandler, IPointerUpHandler, IPointerEnterHandler, IPointerExitHandler
     {
         public Ui Ui;
         public string Color;
@@ -202,13 +204,14 @@ namespace BankOrBali.View
         public string Custom;
         public Text Label;
         public bool Enabled = true;
-        private bool _down;
+        private bool _down, _over;
         private float _labelY = float.NaN;
 
         public void OnPointerDown(PointerEventData e) { if (Enabled && e.button == PointerEventData.InputButton.Left) { _down = true; Apply(); } }
         public void OnPointerUp(PointerEventData e) { _down = false; Apply(); }
-        public void OnPointerExit(PointerEventData e) { if (_down) { _down = false; Apply(); } }
-        private void OnDisable() { _down = false; Apply(); }
+        public void OnPointerEnter(PointerEventData e) { _over = true; Apply(); }
+        public void OnPointerExit(PointerEventData e) { _over = false; _down = false; Apply(); }
+        private void OnDisable() { _down = false; _over = false; Apply(); }
 
         public void Apply()
         {
@@ -218,7 +221,7 @@ namespace BankOrBali.View
             else Ui.SetSprite(img, "btn-" + (Enabled ? Color : "grey") + (_down ? "-p" : "") + "_b4");
             if (Label == null) return;
             if (float.IsNaN(_labelY)) _labelY = Ui.Pos(Label).y;
-            Ui.Move(Label, Ui.Pos(Label).x, _labelY + (_down ? 2 : 0));
+            Ui.Move(Label, Ui.Pos(Label).x, _labelY + (_down ? 2 : _over && Enabled ? -1 : 0));
         }
     }
 
@@ -229,14 +232,30 @@ namespace BankOrBali.View
         public void OnPointerClick(PointerEventData e) { if (e.button == PointerEventData.InputButton.Left && !e.dragging) OnClick?.Invoke(); }
     }
 
-    /// <summary>Курсор над кликабельным (для подсветки строк и списков).</summary>
+    /// <summary>Курсор над кликабельным (для подсветки строк и списков и курсора-руки).</summary>
     public sealed class Hover : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler
     {
         public static int Over;
+        private static readonly HashSet<Hover> Hovered = new HashSet<Hover>();
         public bool In { get; private set; }
-        public void OnPointerEnter(PointerEventData e) { if (!In) { In = true; Over++; } }
-        public void OnPointerExit(PointerEventData e) { if (In) { In = false; Over--; } }
-        private void OnDisable() { if (In) { In = false; Over--; } }
+        public void OnPointerEnter(PointerEventData e) { if (!In) { In = true; Over++; Hovered.Add(this); } }
+        public void OnPointerExit(PointerEventData e) { if (In) { In = false; Over--; Hovered.Remove(this); } }
+        private void OnDisable() { if (In) { In = false; Over--; Hovered.Remove(this); } }
+
+        /// <summary>Под курсором есть то, что сейчас можно нажать (недоступная кнопка — не считается).</summary>
+        public static bool AnyClickable
+        {
+            get
+            {
+                foreach (var h in Hovered)
+                {
+                    if (h == null) continue;
+                    var b = h.GetComponent<Button>();
+                    if (b == null || b.interactable) return true;
+                }
+                return false;
+            }
+        }
     }
 
     /// <summary>Перетаскивание мышью (купюры под лампу). Координаты — в пикселях экрана 640×360.</summary>
@@ -246,12 +265,16 @@ namespace BankOrBali.View
         public Func<bool> CanDrag;
         public Action<Vector2> OnDrop;
         public bool Dragging { get; private set; }
+        /// <summary>Что-то сейчас тащат (курсор-кулак).</summary>
+        public static bool Active;
         private Vector2 _grab;
 
         public void OnBeginDrag(PointerEventData e)
         {
             if (CanDrag != null && !CanDrag()) { e.pointerDrag = null; return; }
             Dragging = true;
+            Active = true;
+            Root.Sound("grab");
             _grab = Root.ScreenToUi(e.position) - Ui.Pos(this);
             transform.SetAsLastSibling();
         }
@@ -263,10 +286,13 @@ namespace BankOrBali.View
             Ui.Move(this, p.x, p.y);
         }
 
+        private void OnDisable() { if (Dragging) { Dragging = false; Active = false; } }
+
         public void OnEndDrag(PointerEventData e)
         {
             if (!Dragging) return;
             Dragging = false;
+            Active = false;
             OnDrop?.Invoke(Root.ScreenToUi(e.position));
         }
     }

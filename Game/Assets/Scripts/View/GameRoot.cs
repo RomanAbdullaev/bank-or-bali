@@ -66,6 +66,7 @@ namespace BankOrBali.View
         }
 
         private string U(string key) => Content.Ui(key);
+        public void Sound(string name) => _sfx.Play(name);
 
         /// <summary>Допечатать текст и доиграть анимации сразу (самопроверка снимает экран без ожидания).</summary>
         public void FinishTyping()
@@ -76,8 +77,11 @@ namespace BankOrBali.View
                 _sceneTyper.Set(Game.Scene.Pages[_page]);
                 _sceneTyper.Finish();
             }
-            _speech.Finish();
+            if (Game.Current != null) { _clientShown = Game.Current.Id; _clientFace = Game.Current.Face; _approach = 3; _leaving = false; _approachT = 0; }
+            if (Game.SpeechSeq != _speechSeen) { _speechSeen = Game.SpeechSeq; Paginate(Unquote(Game.Speech)); }
             _speechPage = Mathf.Max(0, _speechPages.Count - 1);
+            if (_speechPages.Count > 0) _speech.Set(_speechPages[_speechPage]);
+            _speech.Finish();
             _tw.Finish();
             _fadeT = 0;
             Ui.Show(_fade, false);
@@ -108,6 +112,9 @@ namespace BankOrBali.View
             BuildTitle();
             BuildMenu();
             _fade = _ui.Image("Fade", _screen, "pixel", 0, 0, W, H, Ui.Ink);
+            // Свой пиксельный курсор поверх всего (системный скрыт): стрелка, рука, кулак, лупа
+            _cursorLayer = Ui.Rect("CursorLayer", crt, 0, 0, W, H);
+            _cursor = _ui.Image1("Cursor", _cursorLayer, "cursor", 0, 0);
             ShowTitle();
         }
 
@@ -143,7 +150,8 @@ namespace BankOrBali.View
             Ui.Show(_createRoot, create);
             Ui.Show(_sceneRoot, scene && !create);
             Ui.Show(_counterRoot, shift);
-            _sfx.Ambience(shift && !_menuOpen);
+            _sfx.Ambience(shift && !_menuOpen, Game.Weather);
+            _sfx.Music(!shift && !_menuOpen);
             if (scene && !create) RefreshScene(dt);
             if (create) RefreshCreate();
             if (shift) RefreshCounter(dt);
@@ -153,10 +161,44 @@ namespace BankOrBali.View
             _tw.Step(dt);
             StepFade(dt);
             StepShake(dt);
+            StepCursor();
         }
 
         private bool? _lastWasScene;
         private string _lastBg;
+
+        // ================= Курсор =================
+        private RectTransform _cursorLayer;
+        private Image _cursor;
+
+        private void StepCursor()
+        {
+            var m = Mouse.current;
+            bool inside = m != null && Application.isFocused;
+            if (inside)
+            {
+                var sp = m.position.ReadValue();
+                inside = sp.x >= 0 && sp.y >= 0 && sp.x <= Screen.width && sp.y <= Screen.height;
+            }
+            Cursor.visible = !inside;
+            Ui.Show(_cursor, inside);
+            if (!inside) return;
+            string sprite; Vector2 hot;
+            bool loupe = Game.Phase == Phase.Shift && Game.Mode == Mode.Refuse && !_menuOpen && !_memoOpen;
+            if (Drag.Active) { sprite = "cursor-grab"; hot = new Vector2(8, 8); }
+            else if (loupe) { sprite = "loupe"; hot = new Vector2(6, 6); }
+            else if (Hover.AnyClickable) { sprite = "cursor-hand"; hot = new Vector2(6, 1); }
+            else { sprite = "cursor"; hot = Vector2.zero; }
+            if (_cursor.sprite == null || _cursor.sprite.name != sprite)
+            {
+                _ui.SetSprite(_cursor, sprite);
+                if (_cursor.sprite != null) _cursor.rectTransform.sizeDelta = _cursor.sprite.rect.size;
+            }
+            var world = _cam.ScreenToWorldPoint(new Vector3(m.position.ReadValue().x, m.position.ReadValue().y, 10));
+            var local = _cursorLayer.InverseTransformPoint(world);
+            Ui.Move(_cursor, Mathf.Floor(local.x - hot.x), Mathf.Floor(-local.y - hot.y));
+            _cursorLayer.SetAsLastSibling();
+        }
 
         // ================= Переходы и тряска =================
         private Image _fade;
@@ -422,11 +464,14 @@ namespace BankOrBali.View
         private int _sceneSeen = -1, _page;
         private string _scenePicName, _sceneFaceName;
         private readonly Typer _sceneTyper = new Typer();
-        private readonly List<MenuRow> _choiceRows = new List<MenuRow>();
+        private readonly List<Button> _choiceBtns = new List<Button>();
+        private Text _choiceCursor;
         private Button _sheetBtn;
         private int _choiceSel;
 
-        private const float BoxX = 8, BoxY = 262, BoxW = 624, BoxH = 92;
+        // Окно текста — низкое, чтобы не закрывать картинку; кнопки выбора — внутри окна, справа внизу
+        private const float BoxX = 8, BoxW = 624, BoxBaseH = 70;
+        private float _boxH = BoxBaseH, _boxY = H - 6 - BoxBaseH;
 
         private void BuildScene()
         {
@@ -435,15 +480,15 @@ namespace BankOrBali.View
             _scenePic.gameObject.AddComponent<ClickRelay>().OnClick = SceneClick;
             _sceneTitleBg = _ui.Image("TitleBg", _sceneRoot, "tag_b3", 8, 8, 200, 18);
             _sceneTitle = _ui.Label("Title", _sceneTitleBg.transform, "", 6, 2, 300, 14, Ui.Ink, TextAnchor.UpperLeft, true);
-            _sceneBox = _ui.Image("Box", _sceneRoot, "dlg_b4", BoxX, BoxY, BoxW, BoxH, null, true);
+            _sceneBox = _ui.Image("Box", _sceneRoot, "dlg_b4", BoxX, _boxY, BoxW, _boxH, null, true);
             _sceneBox.gameObject.AddComponent<ClickRelay>().OnClick = SceneClick;
             _sceneFaceBg = _ui.Image("FaceBg", _sceneBox.transform, "panel_b3", 8, 10, 50, 58);
             _sceneFace = _ui.Image("Face", _sceneFaceBg.transform, null, 5, 5, 40, 48);
-            _whoTag = _ui.Image("WhoTag", _sceneRoot, "tag_b3", BoxX + 64, BoxY - 12, 100, 16);
+            _whoTag = _ui.Image("WhoTag", _sceneRoot, "tag_b3", BoxX + 64, _boxY - 12, 100, 16);
             _sceneWho = _ui.Label("Who", _whoTag.transform, "", 6, 1, 300, 14, Ui.Ink, TextAnchor.UpperLeft, true);
-            _sceneText = _ui.Label("Text", _sceneBox.transform, "", 66, 10, 548, 74, Ui.Paper);
-            _sceneMore = _ui.Label("More", _sceneBox.transform, "▾", 606, 76, 12, 12, Ui.Gold);
-            _choiceBox = Ui.Rect("Choices", _sceneRoot, 0, 0, W, H);
+            _sceneText = _ui.Label("Text", _sceneBox.transform, "", 66, 10, 548, 50, Ui.Paper);
+            _sceneMore = _ui.Label("More", _sceneBox.transform, "▾", BoxW - 18, BoxBaseH - 16, 12, 12, Ui.Gold);
+            _choiceBox = Ui.Rect("Choices", _sceneBox.transform, 0, 0, BoxW, BoxBaseH);
             _targets["scene"] = (RectTransform)_sceneBox.transform;
 
             _sceneSheet = Ui.Rect("Sheet", _sceneRoot, 0, 0, W, H);
@@ -462,7 +507,7 @@ namespace BankOrBali.View
         {
             if (!_sceneTyper.Done) { _sceneTyper.Finish(); return; }
             var sc = Game.Scene;
-            if (sc != null && _page < sc.Pages.Count - 1) { _page++; _sceneTyper.Set(sc.Pages[_page]); }
+            if (sc != null && _page < sc.Pages.Count - 1) { _page++; _sceneTyper.Set(sc.Pages[_page]); _sfx.Play("page"); }
         }
 
         private static string Pic(Scene sc, Game g)
@@ -478,7 +523,7 @@ namespace BankOrBali.View
             bool sheet = sc.Kind == "summary";
             Ui.Show(_sceneSheet, sheet);
             Ui.Show(_sceneBox, !sheet); Ui.Show(_sceneTitleBg, !sheet && !string.IsNullOrEmpty(sc.Title));
-            if (sheet) { Ui.Show(_choiceBox, false); Ui.Show(_whoTag, false); }
+            if (sheet) Ui.Show(_whoTag, false);
             if (sc.Seq != _sceneSeen)
             {
                 _sceneSeen = sc.Seq;
@@ -486,27 +531,40 @@ namespace BankOrBali.View
                 _choiceSel = 0;
                 _sceneTyper.Set(sc.Pages.Count > 0 ? sc.Pages[0] : "");
                 _sceneTyper.Shown = 0;
-                if (sheet) BuildSheet(sc);
-                else BuildChoices(sc);
                 _scenePicName = Pic(sc, Game);
                 _sceneFaceName = sc.Face == "hero" ? Game.S.Hero.Face : sc.Face;
                 bool face = _sceneFaceName != null;
                 Ui.Show(_sceneFaceBg, face);
-                float tx = face ? 66 : 12;
-                Ui.Place(_sceneText.rectTransform, tx, sc.Who != null ? 12 : 10, BoxW - tx - 18, 74);
-                Ui.Show(_whoTag, sc.Who != null);
+                float tx = face ? 66 : 14;
+                float tw = BoxW - tx - 16;
+                if (sheet) BuildSheet(sc);
+                else
+                {
+                    // Высота окна — по самой длинной странице и рядам кнопок
+                    float textH = 13;
+                    foreach (var pg in sc.Pages) textH = Mathf.Max(textH, _ui.Measure(pg, tw));
+                    float rowsH = BuildChoices(sc, tx);
+                    _boxH = Mathf.Max(face ? 72 : BoxBaseH, 10 + textH + 8 + rowsH + 6);
+                    _boxY = H - 6 - _boxH;
+                    _sceneBox.rectTransform.sizeDelta = new Vector2(BoxW, _boxH);
+                    Ui.Place(_choiceBox, 0, _boxH - 6 - rowsH, BoxW, rowsH);
+                    Ui.Place(_sceneText.rectTransform, tx, 10, tw, textH + 2);
+                    _tw.Move(_sceneBox, new Vector2(BoxX, H), new Vector2(BoxX, _boxY), 0.22f);
+                }
+                Ui.Show(_whoTag, sc.Who != null && !sheet);
                 if (sc.Who != null)
                 {
                     Ui.SetText(_sceneWho, sc.Who);
-                    Ui.Place(_whoTag.rectTransform, BoxX + tx - 4, BoxY - 12, _ui.Width(sc.Who, true) + 14, 16);
+                    Ui.Place(_whoTag.rectTransform, BoxX + tx - 4, _boxY - 12, _ui.Width(sc.Who, true) + 14, 16);
                 }
                 string title = sc.Title ?? "";
                 Ui.SetText(_sceneTitle, title);
                 Ui.Place(_sceneTitleBg.rectTransform, 8, 8, _ui.Width(title, true) + 14, 18);
-                // Окно диалога выезжает снизу
-                if (!sheet) _tw.Move(_sceneBox, new Vector2(BoxX, H), new Vector2(BoxX, BoxY), 0.25f);
+                if (!string.IsNullOrEmpty(title)) _tw.Move(_sceneTitleBg, new Vector2(-_sceneTitleBg.rectTransform.sizeDelta.x, 8), new Vector2(8, 8), 0.25f, 0.08f);
             }
             if (sheet) return;
+            // Ярлык с именем едет вместе с окном
+            if (sc.Who != null) Ui.Move(_whoTag, Ui.Pos(_whoTag).x, Ui.Pos(_sceneBox).y - 12);
             string pic = _scenePicName + "_" + Frame;
             _ui.SetSprite(_scenePic, _ui.Has(pic) ? pic : _scenePicName + "_0");
             string shown = _sceneTyper.Step(dt, () => _sfx.Play("type"));
@@ -515,20 +573,24 @@ namespace BankOrBali.View
             bool last = _page >= sc.Pages.Count - 1;
             bool ready = last && _sceneTyper.Done;
             Ui.Show(_sceneMore, !ready && _sceneTyper.Done);
-            Ui.Move(_sceneMore, 606, 76 + (int)(Time.unscaledTime * 3) % 2);
+            Ui.Move(_sceneMore, BoxW - 18, _boxH - 18 + (int)(Time.unscaledTime * 3) % 2);
+            if (ready && !_choiceBox.gameObject.activeSelf) { _sfx.Play("pop"); _tw.Move(_choiceBox, new Vector2(12, _boxH - 6 - _choiceBox.sizeDelta.y), new Vector2(0, _boxH - 6 - _choiceBox.sizeDelta.y), 0.15f); }
             Ui.Show(_choiceBox, ready);
-            for (int i = 0; i < _choiceRows.Count; i++)
+            for (int i = 0; i < _choiceBtns.Count; i++)
+                if (_choiceBtns[i].GetComponent<Hover>().In) _choiceSel = i;
+            if (_choiceBtns.Count > 0 && _choiceSel < _choiceBtns.Count)
             {
-                if (_choiceRows[i].Hover.In) _choiceSel = i;
-                PaintRow(_choiceRows[i], i == _choiceSel);
+                var sel = (RectTransform)_choiceBtns[_choiceSel].transform;
+                Ui.Show(_choiceCursor, ready && _choiceBtns.Count > 1);
+                Ui.Move(_choiceCursor, sel.anchoredPosition.x - 10 - ((int)(Time.unscaledTime * 3) % 2), -sel.anchoredPosition.y + 4);
             }
             var kb = Keyboard.current;
             if (kb != null && !_menuOpen)
             {
-                if (ready && _choiceRows.Count > 0)
+                if (ready && _choiceBtns.Count > 0)
                 {
-                    if (kb.downArrowKey.wasPressedThisFrame) _choiceSel = (_choiceSel + 1) % _choiceRows.Count;
-                    if (kb.upArrowKey.wasPressedThisFrame) _choiceSel = (_choiceSel + _choiceRows.Count - 1) % _choiceRows.Count;
+                    if (kb.rightArrowKey.wasPressedThisFrame || kb.downArrowKey.wasPressedThisFrame) _choiceSel = (_choiceSel + 1) % _choiceBtns.Count;
+                    if (kb.leftArrowKey.wasPressedThisFrame || kb.upArrowKey.wasPressedThisFrame) _choiceSel = (_choiceSel + _choiceBtns.Count - 1) % _choiceBtns.Count;
                 }
                 if (kb.spaceKey.wasPressedThisFrame || kb.enterKey.wasPressedThisFrame)
                 {
@@ -538,27 +600,44 @@ namespace BankOrBali.View
             }
         }
 
-        /// <summary>Выборы — список с курсором ▸ над окном диалога, справа.</summary>
-        private void BuildChoices(Scene sc)
+        /// <summary>Кнопки выбора внутри окна текста, справа внизу; не влезают в ряд — переносятся вверх. Возвращает высоту рядов.</summary>
+        private float BuildChoices(Scene sc, float leftEdge)
         {
             Ui.Clear(_choiceBox);
-            _choiceRows.Clear();
+            _choiceBtns.Clear();
             int n = sc.Choices.Count;
-            if (n == 0) return;
-            const float w = 300;
-            var labels = sc.Choices.Select(ch => ch.Label + (ch.Note != null ? " <color=#" + Ui.Hex(Ui.Mist) + ">· " + ch.Note + "</color>" : "")).ToList();
-            float total = labels.Sum(l => Mathf.Max(14, _ui.Measure(l, w - 34) + 4)) + 16;
-            var panel = _ui.Image("Panel", _choiceBox, "dlg_b4", BoxX + BoxW - w, BoxY - 8 - total, w, total, null, true);
-            float y = 8;
+            _choiceCursor = _ui.Label("Cursor", _choiceBox, "▸", 0, 0, 10, 12, Ui.Gold);
+            if (n == 0) return 0;
+            var labels = sc.Choices.Select(ch => ch.Label + (ch.Note != null ? " · " + ch.Note : "")).ToList();
+            var widths = labels.Select(l => Mathf.Max(72, _ui.Width(l) + 20)).ToList();
+            float maxRow = BoxW - leftEdge - 12;
+            var rows = new List<List<int>>();
+            var row = new List<int>(); float rw = 0;
             for (int i = 0; i < n; i++)
             {
-                int k = i;
-                var row = Row(panel.transform, "choice" + i, labels[i], 10, y, w - 20, () => Game.Choose(k));
-                row.Enabled = sc.Choices[i].Enabled;
-                _choiceRows.Add(row);
-                y += row.Rt.sizeDelta.y;
+                if (row.Count > 0 && rw + 14 + widths[i] > maxRow) { rows.Add(row); row = new List<int>(); rw = 0; }
+                rw += (row.Count > 0 ? 14 : 0) + widths[i];
+                row.Add(i);
             }
-            _tw.Move(panel, new Vector2(W, BoxY - 8 - total), new Vector2(BoxX + BoxW - w, BoxY - 8 - total), 0.2f);
+            rows.Add(row);
+            for (int r = 0; r < rows.Count; r++)
+            {
+                float x = BoxW - 12;
+                for (int k = rows[r].Count - 1; k >= 0; k--)
+                {
+                    int i = rows[r][k];
+                    x -= widths[i];
+                    int idx = i;
+                    var b = _ui.Button("Choice" + i, _choiceBox, "amber", labels[i], x, r * 24, widths[i], 20, Ui.Ink, () => Game.Choose(idx));
+                    _ui.SetButton(b, sc.Choices[i].Enabled, "amber");
+                    _choiceBtns.Add(b);
+                    _targets["choice" + i] = (RectTransform)b.transform;
+                    x -= 14;
+                }
+            }
+            _choiceBtns.Sort((a, b) => string.CompareOrdinal(a.name, b.name));
+            _choiceCursor.transform.SetAsLastSibling();
+            return rows.Count * 24 - 4;
         }
 
         private void BuildSheet(Scene sc)

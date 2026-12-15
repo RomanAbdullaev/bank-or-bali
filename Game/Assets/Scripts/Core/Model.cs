@@ -8,7 +8,7 @@ namespace BankOrBali.Core
     /// <summary>Отметка лупы на поле документа.</summary>
     public enum Mark { None, Ok, Bad, Pick }
 
-    public enum Outcome { Ok, Caught, Fooled, Refused, Error, Wrong, Left }
+    public enum Outcome { Ok, Caught, Fooled, Refused, Error, Wrong, Left, Angry, Offended }
 
     public enum Stamp { None, Done, Refused }
 
@@ -122,7 +122,7 @@ namespace BankOrBali.Core
         public bool Vip;
         public double Seconds;
         public bool Good => Outcome == Outcome.Ok || Outcome == Outcome.Caught;
-        public bool IsError => Outcome == Outcome.Error || Outcome == Outcome.Refused || Outcome == Outcome.Fooled || Outcome == Outcome.Wrong;
+        public bool IsError => Outcome == Outcome.Error || Outcome == Outcome.Refused || Outcome == Outcome.Fooled || Outcome == Outcome.Wrong || Outcome == Outcome.Angry || Outcome == Outcome.Offended;
     }
 
     /// <summary>Запись о взятой «благодарности» — для итогов недели.</summary>

@@ -107,6 +107,8 @@ namespace BankOrBali.Core
         public List<int> Denoms => C.N["denoms"].Items.Select(x => x.Int).ToList();
         public bool QuizCity { get; private set; }
         public readonly List<string> QuizOptions = new List<string>();
+        /// <summary>Подписи вариантов викторины: столицы (город) или названия стран (флаг).</summary>
+        public readonly List<string> QuizLabels = new List<string>();
         public readonly List<int> MemoryCards = new List<int>();
         public readonly HashSet<int> MemoryOpen = new HashSet<int>(), MemoryDone = new HashSet<int>();
         private double _memoryT;
@@ -189,7 +191,7 @@ namespace BankOrBali.Core
             Busy = false;
             AwaitClick = false;
             CashTray.Clear();
-            QuizOptions.Clear();
+            QuizOptions.Clear(); QuizLabels.Clear();
             MemoryCards.Clear(); MemoryOpen.Clear(); MemoryDone.Clear();
             CounterSum = 0; CounterWaiting = false;
             SafeTray.Clear(); SafeLine = null;
@@ -366,11 +368,19 @@ namespace BankOrBali.Core
                 case "transfer":
                 {
                     Mini = Mini.Quiz;
+                    // 50% — «В какой город перевести?» (столица + 2 чужие столицы + 1 абсурдный город), 50% — флаг из 4
                     QuizCity = _r.Chance(0.5);
-                    var opts = C.Countries.Where(x => x.Id != c.Country).Select(x => x.Id).ToList();
-                    _r.Shuffle(opts);
-                    QuizOptions.AddRange(opts.Take(3));
-                    QuizOptions.Insert(_r.Int(4), c.Country);
+                    var right = C.Country(c.Country);
+                    var others = C.Countries.Where(x => x.Id != c.Country && (!QuizCity || !x.StopCapable)).ToList();
+                    _r.Shuffle(others);
+                    if (QuizCity)
+                    {
+                        foreach (var o in others.Take(2)) { QuizOptions.Add(o.Id); QuizLabels.Add(o.Capital); }
+                        QuizOptions.Add(""); QuizLabels.Add(_r.Pick(C.G["absurdCities"].Strings().Where(x => x != right.Capital).ToList()));
+                    }
+                    else foreach (var o in others.Take(3)) { QuizOptions.Add(o.Id); QuizLabels.Add(o.Name); }
+                    int at = _r.Int(4);
+                    QuizOptions.Insert(at, c.Country); QuizLabels.Insert(at, QuizCity ? right.Capital : right.Name);
                     break;
                 }
                 case "close":
@@ -391,7 +401,7 @@ namespace BankOrBali.Core
 
         private void ResetMinis()
         {
-            CashTray.Clear(); QuizOptions.Clear(); MemoryCards.Clear(); MemoryOpen.Clear(); MemoryDone.Clear();
+            CashTray.Clear(); QuizOptions.Clear(); QuizLabels.Clear(); MemoryCards.Clear(); MemoryOpen.Clear(); MemoryDone.Clear();
             CounterSum = 0; CounterWaiting = false; SafeTray.Clear(); SafeLine = null; _memoryT = 0;
         }
 
@@ -500,10 +510,15 @@ namespace BankOrBali.Core
         public void Ask()
         {
             var c = Current;
-            if (c == null || Busy || !AskOn || Mode != Mode.Normal || c.Asked >= 2 || !Gate(c.Asked == 0 ? "ask" : "ask2")) return;
+            if (c == null || Busy || !AskOn || Mode != Mode.Normal || c.Asked >= 2 || !Gate("ask")) return;
             var pn = C.N["patience"]["ask"];
             if (c.Asked == 0) { SetSpeech(c.Line("ask")); Patience(c, pn[0].Int); }
-            else { SetSpeech(c.Line("q2")); Patience(c, pn[1].Int); }
+            else
+            {
+                SetSpeech((c.Lesson == null ? C.G["irritated"].Str : "") + c.Line("q2"));
+                Patience(c, pn[1].Int);
+                if (c.Honest && !c.Corrupt && !W1 && !c.Vip) AddRep(C.N["rep"]["strictHint"].Int);
+            }
             c.Asked++;
             CheckLesson();
         }
@@ -511,7 +526,7 @@ namespace BankOrBali.Core
         public void BribeOpen()
         {
             var c = Current;
-            if (c == null || Busy || !BribeOn || Mode != Mode.Normal || c.Deal > 0 || !Gate("bribe")) return;
+            if (c == null || Busy || !BribeOn || Mode != Mode.Normal || c.Deal > 0 || (AskOn && c.Asked < 2 && !c.Vip) || !Gate("bribe")) return;
             Mode = Mode.Bribe;
         }
 
@@ -531,16 +546,22 @@ namespace BankOrBali.Core
             var c = Current;
             if (c == null || Busy || Mode != Mode.Bribe || tier < 0 || tier > 2 || !Gate("tier")) return;
             Mode = Mode.Normal;
-            bool accept = !c.Honest || c.Corrupt;
-            if (!accept)
+            // Согласие (docs/stoika.md «Благодарность»): хулиган — 100/85/60%, подкупный честный — 90/60/30%, строгий — никогда.
+            // Наставник и хулиган-VIP соглашаются всегда.
+            var acc = C.N["bribeAccept"];
+            double chance = c.Lesson != null || (c.Vip && !c.Honest) ? 1 : !c.Honest ? D(acc["fraud"][tier]) : c.Corrupt ? D(acc["corrupt"][tier]) : 0;
+            var L = C.G["lines"];
+            if (!(chance >= 1 || _r.Chance(chance)))
             {
-                SetSpeech(Txt.Genderize(C.G["lines"]["bribeNo"].Str, c.Gender));
-                if (!W1) AddRep(C.N["rep"]["strictHint"].Int);
+                if (!c.Honest) { Finish(c, Outcome.Offended, L["bribeOffended"].Str, Stamp.None); return; }
+                bool complaint = !W1 && _r.Chance(D(C.N["complaintChance"]));
+                if (complaint) S.ForceCheck = true;
+                Finish(c, Outcome.Angry, complaint ? L["bribeComplaint"].Str : L["bribeAngry"].Str, Stamp.None);
                 return;
             }
             c.Deal = BribeSum(tier, c);
             c.DealTier = tier;
-            SetSpeech(Txt.Genderize(C.G["lines"]["bribeYes"].Str, c.Gender));
+            SetSpeech(Txt.Genderize(_r.Pick((c.Honest ? L["dealSoft"] : L["dealFraud"]).Strings()), c.Gender));
             Say(Txt.Fill(C.Msg("bribeDeal"), "n", c.Deal), false);
             CheckLesson();
         }
@@ -748,7 +769,8 @@ namespace BankOrBali.Core
                 case Outcome.Error: AddRep(rp["error"].Int); break;
                 case Outcome.Refused: AddRep(rp["refused"].Int); break;
                 case Outcome.Fooled: case Outcome.Wrong: AddRep(rp["fooled"].Int); break;
-                case Outcome.Left: AddRep(rp["left"].Int); break;
+                case Outcome.Left: case Outcome.Offended: AddRep(rp["left"].Int); break;
+                case Outcome.Angry: AddRep(rp["angry"].Int); break;
             }
         }
 

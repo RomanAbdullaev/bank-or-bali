@@ -1,10 +1,10 @@
 fileFormatVersion: 2
-guid: 865f32829ff198d45a6d792c93c75a9c
+guid: 111d085dff53d9c489f4d603dbf16ffa
 TextureImporter:
   internalIDToNameTable:
   - first:
-      213: 731093194349897317
-    second: flag-kedr_0
+      213: -704859012266937236
+    second: flag-de_0
   externalObjects: {}
   serializedVersion: 13
   mipmaps:
@@ -115,7 +115,7 @@ TextureImporter:
     serializedVersion: 2
     sprites:
     - serializedVersion: 2
-      name: flag-kedr_0
+      name: flag-de_0
       rect:
         serializedVersion: 2
         x: 0
@@ -130,8 +130,8 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: -1
       bones: []
-      spriteID: 5666ee2036d552a00800000000000000
-      internalID: 731093194349897317
+      spriteID: c64b81d7676d736f0800000000000000
+      internalID: -704859012266937236
       vertices: []
       indices: 
       edges: []

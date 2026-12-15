@@ -1,10 +1,10 @@
 fileFormatVersion: 2
-guid: 32ee2b1a084cc4f43a3e5b5a07764c3c
+guid: 75611c677d9dd3a49ada7541620860bb
 TextureImporter:
   internalIDToNameTable:
   - first:
-      213: 4981410475244622505
-    second: flag-velm_0
+      213: -1258573223071452082
+    second: flag-cz_0
   externalObjects: {}
   serializedVersion: 13
   mipmaps:
@@ -115,7 +115,7 @@ TextureImporter:
     serializedVersion: 2
     sprites:
     - serializedVersion: 2
-      name: flag-velm_0
+      name: flag-cz_0
       rect:
         serializedVersion: 2
         x: 0
@@ -130,8 +130,8 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: -1
       bones: []
-      spriteID: 9a29d514f66812540800000000000000
-      internalID: 4981410475244622505
+      spriteID: e44f1036256a88ee0800000000000000
+      internalID: -1258573223071452082
       vertices: []
       indices: 
       edges: []

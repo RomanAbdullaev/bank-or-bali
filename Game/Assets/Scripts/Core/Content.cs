@@ -80,6 +80,13 @@ namespace BankOrBali.Core
             return text;
         }
 
+        /// <summary>«[для героя|для героини]» — по полу героя (реплики клиента о герое).</summary>
+        public static string HeroGender(string text, string gender)
+        {
+            if (string.IsNullOrEmpty(text)) return text ?? "";
+            return System.Text.RegularExpressions.Regex.Replace(text, @"\[([^|\]]*)\|([^\]]*)\]", m => gender == "f" ? m.Groups[2].Value : m.Groups[1].Value);
+        }
+
         public static string Fill(string t, params object[] kv)
         {
             t = t ?? "";

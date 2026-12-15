@@ -125,7 +125,7 @@ namespace BankOrBali.Core
             if (c == null) return;
             if (_g.Mode == Mode.Mini) { SolveMini(c); return; }
             if (Slow && _g.Mode == Mode.Refuse && _g.Refusal != null) { _g.ConfirmRefuse(); return; }
-            if (Slow && _g.Mode == Mode.Bribe) { _g.BribeTier(_style == Style.Spam ? 2 : 1); return; }
+            if (Slow && _g.Mode == Mode.Bribe) { _g.BribeTier(BribeTierFor(c)); return; }
             if (_g.Mode == Mode.Refuse) { _g.BackFromRefuse(); }
             if (_g.Mode == Mode.Bribe) _g.BribeCancel();
             foreach (var b in c.Bills) _g.ClickBill(b);
@@ -135,7 +135,13 @@ namespace BankOrBali.Core
             if (greedy && _g.BribeOn && c.Deal == 0 && !c.Grey)
             {
                 bool want = _style == Style.Spam || (!c.Honest || c.Corrupt) && _g.S.Exposure < 45;
-                if (want) { _g.BribeOpen(); if (Slow && _g.Mode == Mode.Bribe) return; _g.BribeTier(_style == Style.Spam ? 2 : 1); }
+                if (want)
+                {
+                    // «Благодарность» открывается после двух вопросов
+                    while (_g.AskOn && c.Asked < 2 && !c.Vip && !_g.Busy) { int before = c.Asked; _g.Ask(); if (c.Asked == before) break; }
+                    _g.BribeOpen(); if (Slow && _g.Mode == Mode.Bribe) return; _g.BribeTier(BribeTierFor(c));
+                    if (_g.Busy || _g.Current != c) return;
+                }
             }
             bool catchIt = !c.Honest && c.Deal == 0 && (Skilled ? _r.Chance(0.95) : _r.Chance(0.4));
             if (catchIt && c.Service != "deposit") { if (Refuse(c)) return; }
@@ -144,6 +150,9 @@ namespace BankOrBali.Core
             _g.Execute();
             if (!Slow && _g.Current == c && _g.Mode == Mode.Mini) SolveMini(c);
         }
+
+        /// <summary>Сумма «благодарности»: спамер просит много; остальные — по клиенту (взяточнику — скромно, мошеннику — средне).</summary>
+        private int BribeTierFor(Client c) => _style == Style.Spam ? 2 : c.Corrupt ? 0 : 1;
 
         private void Fill(Client c)
         {

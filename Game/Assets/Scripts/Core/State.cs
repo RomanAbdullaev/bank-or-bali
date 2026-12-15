@@ -30,7 +30,7 @@ namespace BankOrBali.Core
         public int ReprimandsInRow, ReprimandsWeek;
         public int Checks, ChecksInRow, CleanMornings;
         public int BribesSinceCheck;
-        public bool CheckedThisWeek;
+        public bool CheckedThisWeek, ForceCheck;
         public bool Coffee, Scanner, Ficus;
         public bool PortraitUp;
         public bool AgentDone;
@@ -67,7 +67,7 @@ namespace BankOrBali.Core
             P("gender", Hero.Gender); P("first", Hero.First); P("last", Hero.Last); P("face", Hero.Face);
             P("money", Money); P("rep", Rep); P("exposure", Exposure); P("life", Life); P("eveningsOut", EveningsOut); P("evenings", Evenings); P("lastEvening", LastEvening);
             P("reprimandsInRow", ReprimandsInRow); P("reprimandsWeek", ReprimandsWeek); P("checks", Checks); P("checksInRow", ChecksInRow); P("cleanMornings", CleanMornings);
-            P("bribesSinceCheck", BribesSinceCheck); P("checkedThisWeek", CheckedThisWeek); P("coffee", Coffee); P("scanner", Scanner); P("ficus", Ficus);
+            P("bribesSinceCheck", BribesSinceCheck); P("checkedThisWeek", CheckedThisWeek); P("forceCheck", ForceCheck); P("coffee", Coffee); P("scanner", Scanner); P("ficus", Ficus);
             P("portraitUp", PortraitUp); P("agentDone", AgentDone); P("seized", Seized);
             P("flags", Flags); P("seen", Seen); P("usedChars", UsedChars);
             P("bribes", Bribes.Select(b => string.Join("|", b.Day, b.Sum, b.Name, b.Service, b.Fraud ? 1 : 0)));
@@ -98,7 +98,7 @@ namespace BankOrBali.Core
                 Money = j["money"].Int, Rep = D("rep"), Exposure = D("exposure"), Life = j["life"].Int, EveningsOut = j["eveningsOut"].Int, Evenings = j["evenings"].Int,
                 LastEvening = j["lastEvening"].Str ?? "", ReprimandsInRow = j["reprimandsInRow"].Int, ReprimandsWeek = j["reprimandsWeek"].Int,
                 Checks = j["checks"].Int, ChecksInRow = j["checksInRow"].Int, CleanMornings = j["cleanMornings"].Int, BribesSinceCheck = j["bribesSinceCheck"].Int,
-                CheckedThisWeek = j["checkedThisWeek"].Bool, Coffee = j["coffee"].Bool, Scanner = j["scanner"].Bool, Ficus = j["ficus"].Bool,
+                CheckedThisWeek = j["checkedThisWeek"].Bool, ForceCheck = j["forceCheck"].Bool, Coffee = j["coffee"].Bool, Scanner = j["scanner"].Bool, Ficus = j["ficus"].Bool,
                 PortraitUp = j["portraitUp"].Bool, AgentDone = j["agentDone"].Bool, Seized = j["seized"].Int,
                 Flags = new HashSet<string>(j["flags"].Strings()), Seen = new HashSet<string>(j["seen"].Strings()), UsedChars = new HashSet<string>(j["usedChars"].Strings()),
                 WeekClients = j["weekClients"].Int, WeekErrors = j["weekErrors"].Int, TotalClients = j["totalClients"].Int, WeekSeconds = D("weekSeconds"), WeekQuotaDays = j["weekQuotaDays"].Int,

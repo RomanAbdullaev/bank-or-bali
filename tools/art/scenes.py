@@ -71,10 +71,27 @@ def table(im, x, y, w, c='woodl', d='wood'):
 
 def jar(im, x, y, coins=1):
     im.rect(x, y + 4, 22, 28, 'fog'); im.rect(x + 2, y + 6, 18, 24, 'slate4'); im.rect(x - 1, y, 24, 5, 'woodl'); im.hline(x - 1, x + 22, y, 'gold')
-    im.rect(x + 3, y + 12, 16, 8, 'paper'); im.hline(x + 5, x + 16, y + 15, 'red'); im.hline(x + 5, x + 13, y + 17, 'red')
+    im.rect(x + 3, y + 11, 16, 9, 'paper'); tiny3(im, 'БАЛИ', x + 4, y + 13, 'red')
     for k in range(coins):
         im.ellipse(x + 6 + (k * 5) % 12, y + 27 - (k // 3) * 3, 2.5, 1.5, 'gold')
     im.vline(x + 2, y + 6, y + 28, 'white')
+
+
+TINY3 = {'Б': ['111', '100', '111', '101', '111'], 'А': ['010', '101', '111', '101', '101'], 'Л': ['011', '101', '101', '101', '101'],
+         'И': ['101', '101', '111', '111', '101'], 'Н': ['101', '101', '111', '101', '101']}
+
+
+TINY4 = {'Н': ['1001', '1001', '1111', '1001', '1001'], 'А': ['0110', '1001', '1111', '1001', '1001'], 'Б': ['1111', '1000', '1110', '1001', '1110'],
+         'Л': ['0111', '0101', '0101', '0101', '1101'], 'И': ['1001', '1011', '1101', '1001', '1001']}
+
+
+def tiny3(im, text, x, y, c):
+    for ch in text:
+        for gy, row in enumerate(TINY3[ch]):
+            for gx, v in enumerate(row):
+                if v == '1':
+                    im.set(x + gx, y + gy, c)
+        x += 4
 
 
 def rainfall(im, n=260, c='mist', seed=3):
@@ -346,30 +363,46 @@ def friends():
 
 # ================= Катсцены и концовки =================
 def ad():
+    # Реклама в телефоне — картинка целиком над окном текста (низ кадра закрыт диалогом)
     im = Img(W, H, 'slate1')
-    im.rect(60, 10, 200, 160, 'cyan')
-    sub = Img(200, 160)
-    s = Img(W, H); sea(s, 70, 110)
-    for y in range(160):
+    sub = Img(200, 128)
+    sc = Img(W, H); sea(sc, 56, 96)
+    for y in range(128):
         for x in range(200):
-            sub.px[y * 200 + x] = s.px[(y + 0) * W + x + 60]
-    im.blit(sub, 60, 10)
-    palm(im, 90, 60)
-    im.rect(136, 112, 116, 50, 'red'); im.frame(136, 112, 116, 50, 'yellow', 2)
-    word(im, 'BALI', 146, 118, 'yellow', 4)
-    word(im, '3000', 172, 146, 'white', 2)
-    im.frame(60, 10, 200, 160, 'ink')
+            sub.px[y * 200 + x] = sc.px[y * W + x + 60]
+    im.blit(sub, 60, 6)
+    palm(im, 100, 40)
+    im.rect(138, 82, 112, 46, 'red'); im.frame(138, 82, 112, 46, 'yellow', 2)
+    word(im, 'BALI', 148, 88, 'yellow', 4)
+    word(im, '3000', 172, 114, 'white', 2)
+    im.frame(60, 6, 200, 128, 'ink')
     return im
 
 
 def jar_close():
-    im = base('slate2', 'woodl', 120)
-    window(im, 200, 10, 90, 80, 3)
-    im.rect(0, 120, W, 4, 'gold')
-    big = Img(40, 60)
-    jar(big, 8, 4, 2)
-    im.blit(big.scale(2), 110, 20)
-    im.rect(84, 120, 40, 40, 'skin2'); im.rect(196, 120, 40, 40, 'skin2')
+    # Банка «НА БАЛИ» крупным планом в руках героя
+    im = base('slate2', 'woodl', 112)
+    window(im, 214, 10, 80, 70, 3)
+    im.rect(0, 112, W, 4, 'gold')
+    x, y = 122, 12
+    im.rect(x - 2, y, 80, 12, 'woodl'); im.hline(x - 2, x + 77, y, 'gold'); im.hline(x - 2, x + 77, y + 11, 'wood')
+    im.rect(x, y + 12, 76, 112, 'fog'); im.rect(x + 4, y + 16, 68, 104, 'slate4'); im.rect(x + 6, y + 18, 64, 100, 'slate3')
+    for k in range(6):
+        im.ellipse(x + 16 + (k * 13) % 44, y + 112 - (k // 3) * 6, 6, 3, 'gold'); im.ellipse(x + 16 + (k * 13) % 44, y + 111 - (k // 3) * 6, 4, 1.5, 'lamp')
+    im.rect(x + 2, y + 112, 30, 6, 'phos')
+    im.rect(x + 12, y + 34, 52, 34, 'paper'); im.hline(x + 12, x + 63, y + 67, 'papers')
+    for (t, ty) in (('НА', y + 40), ('БАЛИ', y + 54)):
+        tx = x + 38 - (len(t) * 10 - 2) // 2
+        for ch in t:
+            for gy, row in enumerate(TINY4[ch]):
+                for gx, v in enumerate(row):
+                    if v == '1':
+                        im.rect(tx + gx * 2, ty + gy * 2, 2, 2, 'red')
+            tx += 10
+    im.vline(x + 3, y + 16, y + 118, 'white'); im.vline(x + 4, y + 20, y + 60, 'white')
+    im.outline('ink')
+    im.rect(x - 26, y + 70, 30, 40, 'skin2'); im.rect(x + 72, y + 70, 30, 40, 'skin2')
+    im.rect(x - 40, y + 100, 20, 30, 'blue'); im.rect(x + 96, y + 100, 20, 30, 'blue')
     return im
 
 
