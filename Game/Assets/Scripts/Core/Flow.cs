@@ -164,24 +164,38 @@ namespace BankOrBali.Core
                 _split = am.Count;
                 return;
             }
-            var q = Quota;
-            int total = q.of;
-            var svcs = Unlocked.ToList();
-            // Новая услуга дня: первый клиент с ней — чистый, второй — с подвохом.
-            string fresh = svcs.FirstOrDefault(s => C.G["services"][s]["day"].Int == Day);
+            // Недели 2–4 (buildDay + campDay): вид клиента — обычный, пасхалка или уникальный; персонаж из data/characters.json или случайный
+            var services = Unlocked.ToList();
+            var w = C.N["kind"];
+            double wo = D(w["ordinary"]), wp = D(w["parody"]), tot = wo + wp + D(w["unique"]);
+            if (tot <= 0) tot = 1;
             var list = new List<Client>();
-            int vip = Week == 4 ? 1 : 0;
-            int n = total - vip * 2;
-            int frauds = (int)Math.Round(n * D(C.N["fraudShare"]));
-            var mix = F.GenList(n, frauds, Shuffled(svcs), true);
-            if (fresh != null)
+            var generic = new HashSet<Client>();
+            for (int i = 0; i < Quota.of; i++)
             {
-                list.Add(F.Make(new Factory.Spec { Svc = fresh }));
-                var pool = F.TrickPool(Day, fresh);
-                list.Add(F.Make(new Factory.Spec { Svc = fresh, Fraud = pool.Count > 0 ? _r.Pick(pool) : null }));
-                mix.RemoveRange(0, Math.Min(2, mix.Count));
+                double r = _r.Next() * tot;
+                string kind = r < wo ? "Обычный" : r < wo + wp ? "Пасхалка" : "Уникальный";
+                var pool = F.Avail(kind, services, Day);
+                if (kind == "Обычный" && _r.Next() < 0.5) pool.Clear();
+                if (pool.Count == 0 && kind != "Обычный") pool = F.Avail("Обычный", services, Day);
+                if (pool.Count > 0) list.Add(F.CharClient(_r.Pick(pool), services));
+                else { var g = F.Generic(_r.Pick(services)); generic.Add(g); list.Add(g); }
             }
-            list.AddRange(mix);
+            // Каждая открытая услуга — хотя бы раз
+            foreach (var svc in services)
+            {
+                if (list.Any(c => c.Service == svc && c.Choices == null)) continue;
+                int at = list.FindIndex(c => generic.Contains(c));
+                if (at >= 0) { generic.Remove(list[at]); list[at] = F.Generic(svc); generic.Add(list[at]); }
+            }
+            _r.Shuffle(list);
+            // Новая услуга дня: первый клиент с ней — чистый, второй — с подвохом
+            string fresh = services.FirstOrDefault(sv => C.G["services"][sv]["day"].Int == Day);
+            if (fresh != null && list.Count >= 2)
+            {
+                list[0] = F.Make(new Factory.Spec { Svc = fresh });
+                list[1] = F.Make(new Factory.Spec { Svc = fresh, Fraud = F.C2TrickPick(fresh) });
+            }
             _later.AddRange(list);
             _split = (_later.Count + 1) / 2;
             if (Week == 4) _vipPending = F.Vip(C.G["vip"][S.WeekDay - 1]);

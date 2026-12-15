@@ -42,9 +42,11 @@ namespace BankOrBali.Core
             }
             var stopable = _c.Countries.Where(x => x.StopCapable).Select(x => x.Id).ToList();
             _r.Shuffle(stopable);
-            r.Stop.AddRange(stopable.Take(1 + _r.Int(3)));
+            // Как makeMemo: первая памятка (день 1) — два запрета и лимит 10 000, дальше — 1–3 запрета и случайный лимит
+            bool first = day == 1;
+            r.Stop.AddRange(stopable.Take(first ? 2 : 1 + _r.Int(3)));
             var limits = n["limits"].Items.Select(x => x.Int).ToList();
-            r.Limit = day <= 5 ? 10000 : _r.Pick(limits);
+            r.Limit = first ? n["transferLimit"].Int : _r.Pick(limits);
             if (day > 5 && _r.Chance(0.4)) r.BannedColor = _r.Pick(_c.G["cardColors"].Strings());
             for (int i = 0; i < 4; i++) r.Blacklist.Add(Address());
             r.CertSum = n["depositCert"].Int;
@@ -62,15 +64,35 @@ namespace BankOrBali.Core
         private string Group() => new string(Enumerable.Range(0, 4).Select(_ => Hex[_r.Int(Hex.Length)]).ToArray());
         private string Address() => "0x" + Group() + " " + Group() + " " + Group();
 
-        /// <summary>Честный адрес, похожий на адрес из списка: те же края, другая середина.</summary>
+        /// <summary>Честный адрес, похожий на адрес из списка (lookAlike): те же края, в средней группе другие 3–4 знака.</summary>
         private string Lookalike(string bad)
         {
             var p = bad.Split(' ');
-            string mid;
-            mid = Group();
-            if (mid == p[1]) mid = new string(mid.Select(ch => Hex[(Hex.IndexOf(ch) + 1) % Hex.Length]).ToArray());
-            return p[0] + " " + mid + " " + p[2];
+            var mid = p[1].ToCharArray();
+            var idx = new List<int> { 0, 1, 2, 3 };
+            _r.Shuffle(idx);
+            foreach (int i in idx.Take(3 + _r.Int(2)))
+            {
+                char ch = mid[i];
+                for (int k = 0; k < 20 && char.ToLowerInvariant(ch) == char.ToLowerInvariant(mid[i]); k++) ch = Hex[_r.Int(Hex.Length)];
+                if (char.ToLowerInvariant(ch) == char.ToLowerInvariant(mid[i])) ch = Hex[(Hex.IndexOf(mid[i]) + 3) % Hex.Length];
+                mid[i] = ch;
+            }
+            return p[0] + " " + new string(mid) + " " + p[2];
         }
+
+        /// <summary>Услуги недель 3–4 (c2Client): вклад, крипта, ячейка.</summary>
+        public static bool IsC2(string svc) => svc == "deposit" || svc == "crypto" || svc == "safe";
+        private static readonly Dictionary<string, string[]> C2Tricks = new Dictionary<string, string[]>
+        {
+            { "deposit", new[] { "nocert", "mismatch", "fake" } }, { "crypto", new[] { "blacklist" } }, { "safe", new[] { "key", "contract", "mismatch" } },
+        };
+
+        /// <summary>Случайный клиент недель 3–4 (c2Gen): 22% — с подвохом своей услуги.</summary>
+        public string C2TrickPick(string svc) => C2Tricks.TryGetValue(svc, out var t) ? _r.Pick(t) : null;
+        public Client C2Gen(string svc) => Make(new Spec { Svc = svc, Fraud = _r.Next() < 0.22 ? _r.Pick(C2Tricks[svc]) : null });
+
+        private static int JsRound(double v) => (int)Math.Floor(v + 0.5);
 
         // ---------- Общие куски ----------
         private string RandomFace(string g, string not = null)
@@ -158,8 +180,10 @@ namespace BankOrBali.Core
             {
                 case "card":
                 {
-                    var colors = _c.G["cardColors"].Strings().Where(x => x != Rules.BannedColor).ToList();
+                    // Как genericClient + normalizeClient: цвет — любой; честному с запрещённым цветом его меняют на разрешённый
+                    var colors = _c.G["cardColors"].Strings();
                     c.CardColor = sp.Color ?? _r.Pick(colors);
+                    if (sp.Color == null && sp.Fraud == null && c.CardColor == Rules.BannedColor) c.CardColor = _r.Pick(colors.Where(x => x != Rules.BannedColor).ToList());
                     var f = new Doc(DocKind.Form, "ЗАЯВЛЕНИЕ", "на открытие карты").Add("name", "ФИО", passName);
                     f.Add("color", "Цвет карты", c.CardColor);
                     c.Docs.Add(Signed(f, pass));
@@ -208,53 +232,68 @@ namespace BankOrBali.Core
                 }
                 case "deposit":
                 {
-                    c.Amount = sp.Amount > 0 ? sp.Amount : Round(5000 + _r.Int(26000), 1000);
-                    if (sp.Fraud == "nocert" || sp.Fraud == "certname") c.Amount = Math.Max(c.Amount, Rules.CertSum + 1000 + _r.Int(10) * 1000);
-                    var f = new Doc(DocKind.Form, "ЗАЯВЛЕНИЕ", "на открытие вклада").Add("name", "ФИО", passName).Add("amount", "Сумма", Txt.Money(c.Amount)).Add("term", "Срок", (3 + _r.Int(4) * 3) + " мес.");
+                    // Как c2Client: сумма кратна 500; без справки и со справкой на чужое имя — всегда выше порога справки
+                    bool big = sp.Fraud == "nocert" || sp.Fraud == "mismatch";
+                    c.Amount = sp.Amount > 0 ? sp.Amount : (big ? 32 + _r.Int(50) : 10 + _r.Int(60)) * 500;
+                    var f = new Doc(DocKind.Form, "ЗАЯВЛЕНИЕ", "на открытие вклада").Add("name", "ФИО", passName).Add("amount", "Сумма", Txt.Money(c.Amount)).Add("term", "Срок", _r.Pick(new[] { "6 мес.", "12 мес.", "24 мес." }));
                     c.Docs.Add(Signed(f, pass));
                     if (c.Amount > Rules.CertSum && sp.Fraud != "nocert")
-                        c.Docs.Add(new Doc(DocKind.Certificate, "СПРАВКА", "о происхождении денег").Add("name", "Кому", sp.Fraud == "certname" ? OtherName(c.Gender, passName) : passName).Add("src", "Источник", _r.Pick(_c.G["camp"]["source"].Strings())));
+                        c.Docs.Add(new Doc(DocKind.Certificate, "СПРАВКА", "о происхождении денег").Add("name", "Кому", sp.Fraud == "mismatch" ? OtherName(c.Gender, passName) : passName).Add("src", "Источник", _r.Pick(_c.G["camp"]["source"].Strings())));
+                    // Пачки для счётной машинки (countMachine): 3–5 пачек, доли кратны 500, фальшивка — в одной из них
                     int stacks = 3 + _r.Int(3), rest = c.Amount;
                     for (int i = 0; i < stacks; i++)
                     {
-                        int part = i == stacks - 1 ? rest : Round(rest / (stacks - i), 1000);
+                        int part = i == stacks - 1 ? rest : Math.Max(500, JsRound(rest / (double)(stacks - i) / 500) * 500);
                         rest -= part;
                         c.Stacks.Add(new Bill { Denom = part });
                     }
+                    if (sp.Fraud == "fake") c.Stacks[_r.Int(c.Stacks.Count)].Fake = true;
                     c.Expected["amount"] = f["amount"];
                     break;
                 }
                 case "crypto":
                 {
-                    string addr = _r.Chance(0.5) ? Lookalike(_r.Pick(Rules.Blacklist)) : Address();
-                    c.Amount = Round(2000 + _r.Int(20000), 500);
-                    var w = new Doc(DocKind.Wallet, "КОШЕЛЁК", "адрес для зачисления").Add("address", "Адрес", addr).Add("amount", "Сумма", Txt.Money(c.Amount));
-                    c.Docs.Add(w);
+                    var black = Rules.Blacklist;
+                    string addr = sp.Fraud == "blacklist" && black.Count > 0 ? _r.Pick(black) : black.Count > 0 && _r.Next() < 0.4 ? Lookalike(_r.Pick(black)) : Address();
+                    c.Docs.Add(new Doc(DocKind.Wallet, "КОШЕЛЁК", "адрес для зачисления").Add("address", "Адрес", addr).Add("coin", "Монета", _r.Pick(new[] { "BTC", "ETH", "Т-Коин" })));
                     c.Expected["address"] = addr;
                     break;
                 }
                 case "safe":
                 {
-                    int box = 100 + _r.Int(899);
-                    c.Docs.Add(new Doc(DocKind.Key, "КЛЮЧ", "от ячейки").Add("box", "№", box.ToString()));
-                    c.Docs.Add(new Doc(DocKind.Contract, "ДОГОВОР", "аренды ячейки").Add("name", "Арендатор", passName).Add("box", "Ячейка №", box.ToString()).Add("expires", "Действует до", DateStr(30 + _r.Int(700))));
+                    int box = 100 + _r.Int(400);
+                    // Каждый четвёртый честный приходит по доверенности; подвох «чужие данные» — доверенность на другого
+                    bool proxy = sp.Fraud == "mismatch" || (sp.Fraud == null && _r.Next() < 0.25);
+                    string owner = proxy ? OtherName(_r.Chance(0.5) ? "m" : "f", passName) : passName;
+                    int keyBox = sp.Fraud == "key" ? (box + 1 + _r.Int(90)) % 500 + 100 : box;
+                    c.Docs.Add(new Doc(DocKind.Key, "КЛЮЧ", "от ячейки").Add("box", "№", keyBox.ToString()));
+                    c.Docs.Add(new Doc(DocKind.Contract, "ДОГОВОР", "аренды ячейки").Add("name", "Арендатор", owner).Add("box", "Ячейка №", box.ToString())
+                        .Add("expires", "Действует до", sp.Fraud == "contract" ? DateStr(-(5 + _r.Int(90))) : DateStr(30 + _r.Int(300))));
+                    if (proxy)
+                        c.Docs.Add(new Doc(DocKind.Proxy, "ДОВЕРЕННОСТЬ", "на доступ к ячейке").Add("from", "Доверитель", owner)
+                            .Add("name", "Представитель", sp.Fraud == "mismatch" ? OtherName(c.Gender, passName) : passName).Add("expires", "Действует до", DateStr(20 + _r.Int(300))));
                     c.Expected["box"] = box.ToString();
+                    // Опись: 4 предмета клиента; в ячейке — они и ещё 8 чужих
                     var all = Enumerable.Range(0, _c.G["safeItems"].Count).ToList();
                     _r.Shuffle(all);
                     c.Inventory = all.Take(4).ToList();
-                    c.BoxItems = all.Take(12).ToList();
+                    var others = all.Skip(4).ToList();
+                    _r.Shuffle(others);
+                    c.BoxItems = c.Inventory.Concat(others.Take(8)).ToList();
                     _r.Shuffle(c.BoxItems);
                     break;
                 }
             }
 
-            if (sp.Fraud != null) ApplyFraud(c, sp.Fraud);
+            if (sp.Fraud != null && IsC2(sp.Svc)) { c.Honest = false; c.Fraud = sp.Fraud; }
+            else if (sp.Fraud != null) ApplyFraud(c, sp.Fraud);
 
             // Реплики — как genericClient / w1c в прототипе
             var L = _c.G["lines"];
             string colorLine = c.CardColor != null ? Txt.Fill(L["color"].Str, "color", c.CardColor) : "";
             string hello;
             if (sp.Hello != null) hello = sp.Hello + (sp.Svc == "card" && sp.Lesson == null ? " " + colorLine : "");
+            else if (IsC2(sp.Svc)) hello = _r.Pick(_c.G["camp"]["hello"][sp.Svc].Strings()).Replace("{amount}", sp.Svc == "deposit" ? Txt.Money(c.Amount) : "");
             else hello = Txt.Fill(_r.Pick(L["hello"][sp.Svc].Strings()), "color", colorLine, "amount", c.Amount.ToString(), "cur", c.Currency ?? "", "country", c.Country != null ? _c.Country(c.Country).Name : "");
             c.Lines["hello"] = Txt.HeroGender(hello, _s.Hero.Gender);
             c.Authored = sp.Hello != null;
@@ -368,8 +407,7 @@ namespace BankOrBali.Core
                 string svc = svcs[i % svcs.Count];
                 var pool = TrickPool(Rules.Day, svc);
                 string trick = order[i] && pool.Count > 0 ? _r.Pick(pool) : null;
-                Client c = useChars && _r.Chance(0.35) ? FromCharacter(svc, trick) : null;
-                list.Add(c ?? Make(new Spec { Svc = svc, Fraud = trick }));
+                list.Add(Make(new Spec { Svc = svc, Fraud = trick }));
             }
             _r.Shuffle(list);
             return list;
@@ -377,52 +415,127 @@ namespace BankOrBali.Core
 
         private static readonly Dictionary<string, string> CharTrick = new Dictionary<string, string>
         {
-            { "просроченный паспорт", "expired" }, { "чужой паспорт", "photo" }, { "превышен лимит", "limit" }, { "стоп-лист", "stoplist" },
-            { "фальшивые купюры", "fake" }, { "просроченная доверенность", "poa" },
+            { "стоп-лист", "stoplist" }, { "чужой паспорт", "mismatch" }, { "чужое фото", "photo" }, { "просроченный паспорт", "expired" },
+            { "превышен лимит", "limit" }, { "фальшивые купюры", "fake" }, { "просроченная доверенность", "poa" },
         };
 
         private static readonly Dictionary<string, string> CharSvc = new Dictionary<string, string>
         {
-            { "Открыть карту", "card" }, { "Обмен валюты", "exchange" }, { "Перевод за рубеж", "transfer" }, { "Закрыть счёт", "close" },
+            { "Открыть карту", "card" }, { "Перевод за рубеж", "transfer" }, { "Обмен валюты", "exchange" }, { "Закрыть счёт", "close" },
+            { "Открыть вклад", "deposit" }, { "Крипто-обмен", "crypto" }, { "Доступ к ячейке", "safe" },
         };
 
-        /// <summary>Авторский клиент из data/characters.json (обычный или пасхалка), подходящий по услуге и честности; не повторяется.</summary>
-        private Client FromCharacter(string svc, string trick)
+        private static readonly Dictionary<string, string[]> TrickPoolChar = new Dictionary<string, string[]>
         {
-            if (!_c.C.Exists) return null;
-            var cands = _c.C["chars"].Items.Where(x =>
-            {
-                var kind = x["kind"].Str;
-                if (kind != "Обычный" && kind != "Пасхалка") return false;
-                if (x["enabled"].Raw is bool b && !b) return false;
-                if (!CharSvc.TryGetValue(x["service"].Str ?? "", out var s) || s != svc) return false;
-                if (_s.UsedChars.Contains(x["id"].Str)) return false;
-                bool fraud = x["honesty"].Str == "Хулиган";
-                if (fraud != (trick != null)) return false;
-                if (fraud) { if (!CharTrick.TryGetValue(x["trick"].Str ?? "", out var t) || !TrickPool(Rules.Day, svc).Contains(t)) return false; }
-                return true;
-            }).ToList();
-            if (cands.Count == 0) return null;
-            var ch = _r.Pick(cands);
+            { "card", new[] { "mismatch", "expired", "photo" } }, { "transfer", new[] { "mismatch", "expired", "photo", "stoplist", "limit" } },
+            { "exchange", new[] { "mismatch", "expired", "photo", "fake" } }, { "close", new[] { "mismatch", "expired", "photo" } },
+        };
+
+        private static readonly Dictionary<string, string> TemperRu = new Dictionary<string, string> { { "спокойный", "calm" }, { "обычный", "normal" }, { "нервный", "nervous" } };
+
+        /// <summary>Персонажи вида kind, доступные сегодня (avail в buildDay): включены, не были, с нужного дня, услуга уже открыта.</summary>
+        public List<JNode> Avail(string kind, IList<string> services, int day)
+        {
+            if (!_c.C.Exists) return new List<JNode>();
+            return _c.C["chars"].Items.Where(x => x["enabled"].Raw is bool b && b && x["kind"].Str == kind && !_s.UsedChars.Contains(x["id"].Str)
+                && (x["firstDay"].Int > 0 ? x["firstDay"].Int : 1) <= day && CondOk(x)
+                && ((kind == "Уникальный" && x["unique"]["mode"].Str == "choice") || string.IsNullOrEmpty(x["service"].Str) || (CharSvc.TryGetValue(x["service"].Str, out var sv) && services.Contains(sv)))).ToList();
+        }
+
+        private bool CondOk(JNode ch)
+        {
+            string cond = ch["unique"]["condition"].Str;
+            if (string.IsNullOrEmpty(cond) || cond == "нет") return true;
+            if (cond == "после звонка начальника") return _s.Flags.Contains("bossCalled");
+            if (cond == "копилка больше") return _s.Money > ch["unique"]["condValue"].Int;
+            if (cond == "повторное прохождение") return false;
+            return true;
+        }
+
+        /// <summary>Клиент из data/characters.json (clientFromChar): честность, подвох, реплики, темперамент и терпение — из карточки.</summary>
+        public Client CharClient(JNode ch, IList<string> services)
+        {
             _s.UsedChars.Add(ch["id"].Str);
-            string fr = ch["honesty"].Str == "Хулиган" ? CharTrick[ch["trick"].Str] : null;
+            string kind = ch["kind"].Str ?? "Обычный";
+            string svc = CharSvc.TryGetValue(ch["service"].Str ?? "", out var sv) ? sv : _r.Pick(services.ToList());
+            string hon = ch["honesty"].Str;
+            bool honest = hon == "Хулиган" ? false : hon == "Хороший" || kind == "Уникальный" ? true : _r.Next() >= 0.5;
+            string tr = ch["trick"].Str;
+            string trick = string.IsNullOrEmpty(tr) ? (honest || !TrickPoolChar.ContainsKey(svc) ? null : _r.Pick(TrickPoolChar[svc])) : CharTrick.TryGetValue(tr, out var t) ? t : null;
+            string name = ch["name"].Str ?? "";
+            if (kind != "Уникальный") { var parts = name.Trim().Split(' '); if (parts.Length > 1) name = string.Join(" ", parts.Skip(1)) + " " + parts[0]; }
+            string g = ch["gender"].Str == "ж" ? "f" : ch["gender"].Str == "м" ? "m" : null;
+            string Line(string k) => string.IsNullOrEmpty(ch[k].Str) ? null : ch[k].Str;
+            if (kind == "Уникальный" && ch["unique"]["mode"].Str == "choice")
+            {
+                var u = Make(new Spec { Svc = "card", Name = name, Gender = g, Face = "c_" + ch["id"].Str, Hello = Line("hello") ?? "", Corrupt = false });
+                u.Choices = ch["unique"]["choices"].Items.Where(x => !string.IsNullOrEmpty(x["label"].Str))
+                    .Select(x => new UniqueChoice { Label = x["label"].Str, Reply = Txt.Genderize(x["reply"].Str ?? "", u.Gender), Rep = x["rep"].Int, Money = x["bali"].Int }).ToList();
+                return u;
+            }
+            if (!honest && trick == null) trick = "other";
             var colors = _c.G["cardColors"].Strings();
-            string color = colors.Contains(ch["cardColor"].Str ?? "") && ch["cardColor"].Str != Rules.BannedColor ? ch["cardColor"].Str : null;
-            string cur = _c.G["currencies"].Strings().Contains(ch["currency"].Str ?? "") ? ch["currency"].Str : null;
             var c = Make(new Spec
             {
-                Svc = svc, Fraud = fr, Name = ch["name"].Str, Face = "c_" + ch["id"].Str, Hello = "«" + ch["hello"].Str + "»", Color = color, Cur = svc == "exchange" ? cur : null,
-                Ask = string.IsNullOrEmpty(ch["ask"].Str) ? null : "«" + ch["ask"].Str + "»",
-                Q2 = fr != null && !string.IsNullOrEmpty(ch["bribeLine"].Str) ? "«" + ch["bribeLine"].Str + "»" : null,
+                Svc = svc, Fraud = honest ? null : trick, Name = name, Gender = g, Face = "c_" + ch["id"].Str, Hello = Line("hello"),
+                Color = colors.Contains(ch["cardColor"].Str ?? "") ? ch["cardColor"].Str : null,
+                Cur = svc == "exchange" && _c.G["currencies"].Strings().Contains(ch["currency"].Str ?? "") ? ch["currency"].Str : null,
+                Ask = Line("ask"),
             });
-            if (!string.IsNullOrEmpty(ch["ok"].Str)) c.Lines["ok"] = "«" + ch["ok"].Str + "»";
-            if (!string.IsNullOrEmpty(ch["no"].Str)) c.Lines["no"] = "«" + ch["no"].Str + "»";
+            if (Line("ok") != null) c.Lines["ok"] = Txt.Genderize(Line("ok"), c.Gender);
+            if (Line("no") != null) c.Lines["no"] = Txt.Genderize(Line("no"), c.Gender);
+            if (Line("bribeLine") != null) c.Lines["shadow"] = Txt.Genderize(Line("bribeLine"), c.Gender);
+            if (TemperRu.TryGetValue(ch["temper"].Str ?? "", out var tm)) c.Temper = tm;
+            if (ch["patience"].Int > 0) c.Patience0 = Math.Max(20, Math.Min(100, ch["patience"].Int));
+            if (honest) Complication(c, true);
             return c;
+        }
+
+        /// <summary>Обычный случайный клиент недель 2–4 (genericClient + normalizeClient): осложнение и нарушения памятки.</summary>
+        public Client Generic(string svc)
+        {
+            if (IsC2(svc)) return C2Gen(svc);
+            var c = Make(new Spec { Svc = svc });
+            Complication(c, false);
+            if (!c.Honest) return c;
+            // Нарушения памятки (normalizeClient): стоп-лист и лимит у переводов, запрещённый цвет у карт, фальшивка в обмене
+            string oldCountry = c.Country != null ? _c.Country(c.Country).Name : null, oldAmount = c.Amount.ToString(), oldColor = c.CardColor;
+            if (svc == "transfer")
+            {
+                double r = _r.Next();
+                if (r < 0.10) ApplyFraud(c, "stoplist");
+                else if (r < 0.20) ApplyFraud(c, "limit");
+            }
+            if (svc == "card" && Rules.BannedColor != null && _r.Next() < 0.3) ApplyFraud(c, "color");
+            if (svc == "exchange" && _r.Next() < 0.12) ApplyFraud(c, "fake");
+            // Реплика следует за документом, как setCountry/setAmount/setColor
+            string h = c.Line("hello");
+            if (oldCountry != null && c.Country != null) h = h.Replace(oldCountry, _c.Country(c.Country).Name);
+            if (svc == "transfer" && c.Amount.ToString() != oldAmount) h = h.Replace(oldAmount, c.Amount.ToString());
+            if (oldColor != null && c.CardColor != oldColor) h = h.Replace(oldColor, c.CardColor);
+            c.Lines["hello"] = h;
+            return c;
+        }
+
+        /// <summary>Осложнение (applyComplication): в 60% случаев проверка подписи или фото; из них 30% — подделка.</summary>
+        private double Num(string k, double def) => _c.N[k].Raw is double d ? d : def;
+
+        private void Complication(Client c, bool featured)
+        {
+            if (_r.Next() > Num("compChance", 0.6)) return;
+            var opts = new List<string>();
+            if (!featured) opts.Add("photo");
+            if (c.Doc(DocKind.Form) != null) opts.Add("signature");
+            if (opts.Count == 0) return;
+            string k = _r.Pick(opts);
+            bool fraud = !featured && _r.Next() < Num("compFraud", 0.3);
+            if (fraud) ApplyFraud(c, k);
         }
 
         /// <summary>Заданный клиент недели 1 или сюжетный: из узла data/game.json.</summary>
         public Client Scripted(JNode o)
         {
+            if (o["vip"].Exists) { var v = Vip(_c.G["vip"][o["vip"].Int]); if (o["temper"].Str != null) v.Temper = o["temper"].Str; return v; }
             string who = o["who"].Str;
             var h = _c.G["hero"];
             string name = o["name"].Str, face = o["face"].Str, g = o["g"].Str;
@@ -436,6 +549,7 @@ namespace BankOrBali.Core
             };
             if (o["corrupt"].Raw is bool b) sp.Corrupt = b;
             var c = Make(sp);
+            c.Temper = o["temper"].Str;
             if (c.Lesson != null) c.AnyColor = true;
             return c;
         }
@@ -444,7 +558,7 @@ namespace BankOrBali.Core
         public Client Vip(JNode o)
         {
             string g = o["g"].Str ?? "m";
-            var vip = new Client { Id = "vip" + _r.Int(int.MaxValue), Name = o["name"].Str, Gender = g, Face = o["face"].Str, Vip = true, Chair = o["chair"].Bool, Honest = o["honest"].Bool };
+            var vip = new Client { Id = "vip" + _r.Int(int.MaxValue), Name = o["name"].Str, Gender = g, Face = o["face"].Str, Vip = true, Chair = o["chair"].Bool, Honest = o["honest"].Bool, Temper = "normal", Patience0 = 55, Authored = true };
             var ops = o["ops"].Strings();
             int trickOp = o["trickOp"].Int;
             Doc pass = null;
@@ -452,6 +566,13 @@ namespace BankOrBali.Core
             {
                 string fraud = !vip.Honest && i == trickOp ? o["trick"].Str : null;
                 var sub = Make(new Spec { Svc = ops[i], Fraud = fraud, Name = vip.Chair ? _c.G["camp"]["chairPassport"].Str : vip.Name, Gender = g, Face = vip.Face, Hello = "", Corrupt = false, Amount = o["amounts"][i].Int });
+                // Честный кошелёк VIP всегда похож на адрес из чёрного списка (vipClient)
+                if (ops[i] == "crypto" && fraud == null && Rules.Blacklist.Count > 0)
+                {
+                    var wd = sub.Doc(DocKind.Wallet);
+                    wd["address"] = Lookalike(_r.Pick(Rules.Blacklist));
+                    sub.Expected["address"] = wd["address"];
+                }
                 if (pass == null) pass = sub.Passport;
                 else
                 {
@@ -533,7 +654,7 @@ namespace BankOrBali.Core
                 case "granny":
                 {
                     var c = Make(new Spec { Svc = "card", Name = L["name"].Str, Gender = "f", Face = "granny", Hello = "" });
-                    c.Lines["hello"] = Line("hello", c); c.Authored = true; c.Patience = 35;
+                    c.Lines["hello"] = Line("hello", c); c.Authored = true; c.Patience0 = 35; c.ShortPatience = true;
                     return c;
                 }
                 case "yhat":

@@ -191,10 +191,14 @@ namespace BankOrBali.Core
                 case "signature": _g.ClickField(p, "sig"); _g.ClickField(Other("sig"), "sig"); break;
                 case "photo": _g.ClickField(p, "photo"); break;
                 case "expired": _g.ClickField(p, "expires"); break;
-                case "mismatch": _g.ClickField(p, "name"); _g.ClickField(Other("name"), "name"); break;
+                case "mismatch":
+                {
+                    // Чужое имя — в справке, заявлении или доверенности: ищем документ, где ФИО не как в паспорте
+                    var od = c.Docs.FirstOrDefault(d => d != p && d.F("name") != null && Txt.Norm(d["name"]) != Txt.Norm(p["name"])) ?? Other("name");
+                    _g.ClickField(p, "name"); _g.ClickField(od, "name"); break;
+                }
                 case "stoplist": _g.ClickField(c.Doc(DocKind.Form), "country"); break;
                 case "limit": case "nocert": _g.ClickField(c.Doc(DocKind.Form), "amount"); break;
-                case "certname": _g.ClickField(p, "name"); _g.ClickField(c.Doc(DocKind.Certificate), "name"); break;
                 case "blacklist": _g.ClickField(c.Doc(DocKind.Wallet), "address"); break;
                 case "key": _g.ClickField(c.Doc(DocKind.Key), "box"); _g.ClickField(c.Doc(DocKind.Contract), "box"); break;
                 case "contract": _g.ClickField(c.Doc(DocKind.Contract), "expires"); break;

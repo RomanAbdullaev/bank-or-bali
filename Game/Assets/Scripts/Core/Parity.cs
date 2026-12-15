@@ -72,6 +72,7 @@ namespace BankOrBali.Core
                     case "fill": Op = c.Service; Inputs.Clear(); foreach (var kv in c.Expected) Inputs[kv.Key] = kv.Value; break;
                     case "op": Op = arg; break;
                     case "input": { var p = arg.Split('='); Inputs[p[0]] = p[1]; break; }
+                    case "wait": Tick(double.Parse(arg, CultureInfo.InvariantCulture)); break;
                     case "uv": foreach (var b in c.Bills) b.Scanned = true; break;
                     case "do": Execute(); break;
                     default: throw new ArgumentException("действие? " + a);
@@ -86,6 +87,52 @@ namespace BankOrBali.Core
             t.Done = DoneToday;
             t.Audit = S.ForceCheck;
             return t;
+        }
+
+        /// <summary>
+        /// Доли очереди недели 2–4 (как tools/parity/day_stats.js): клиентов в день, хулиганов, персонажей, услуг и подвохов.
+        /// Каждый день собирается заново, персонажи не исчерпываются.
+        /// </summary>
+        public Dictionary<string, double> DayStats(int week, int runs, int seed)
+        {
+            var n = new Dictionary<string, double>();
+            void Add(string k, double v = 1) { n.TryGetValue(k, out var x); n[k] = x + v; }
+            S = new State { Seed = seed, Rep = 50, Day = 6 };
+            S.Hero = new Hero { Gender = "m", First = "Тест", Last = "Тестов", Face = "m00" };
+            _r = new Rng(seed);
+            F = new Factory(C, _r, S);
+            for (int d = week * 5 - 4; d <= week * 5; d++)
+                for (int i = 0; i < runs; i++)
+                {
+                    S.Day = d; S.UsedChars.Clear();
+                    Rules = F.MakeRules(d);
+                    _later.Clear(); _vipPending = null;
+                    BuildClients();
+                    var list = _later.ToList();
+                    if (_vipPending != null) list.Add(_vipPending);
+                    Add("days");
+                    foreach (var c in list)
+                    {
+                        string svc = c.Choices != null ? "unique" : c.Service;
+                        Add("clients"); Add("svc." + svc);
+                        if (!c.Honest) { Add("fraud"); Add("fraud." + svc); Add("trick." + (c.Fraud ?? "other")); }
+                        if (c.Face != null && c.Face.StartsWith("c_")) Add("chars");
+                        if (c.Vip) Add("vip");
+                    }
+                }
+            var r = new Dictionary<string, double>();
+            double G(string k) => n.TryGetValue(k, out var v) ? v : 0;
+            r["perDay"] = G("clients") / G("days");
+            r["fraud"] = G("fraud") / G("clients");
+            r["chars"] = G("chars") / G("clients");
+            foreach (var k in n.Keys.Where(k => k.StartsWith("svc.")).ToList())
+            {
+                string s = k.Substring(4);
+                r["share." + s] = n[k] / G("clients");
+                r["fraudOf." + s] = G("fraud." + s) / n[k];
+            }
+            foreach (var k in n.Keys.Where(k => k.StartsWith("trick.")).ToList()) r[k] = n[k] / Math.Max(1, G("fraud"));
+            return r;
         }
 
         /// <summary>Код итога — как res в прототипе.</summary>
@@ -113,6 +160,7 @@ namespace BankOrBali.Core
         {
             if (!_miniOverride.Exists) return false;
             var m = _miniOverride;
+            if (m["refuse"].Str != null) { RefuseWith(c, m["refuse"].Str); return true; } // фальшивка из машинки — отказ после «Выполнить»
             AfterMini(c, m["fail"].Str != null, m["colorWrong"].Bool);
             return true;
         }

@@ -1,5 +1,5 @@
 {
- "about": "Сверка Core с прототипом: одинаковый сценарий → одинаковые реплики, сообщения и числа. Эталон — expected.json (node tools/parity/proto_trace.js). rand — постоянное значение Math.random. Действия: ask, bribe:N, refuse:причина, fill, op:услуга, input:поле=значение, do, uv (все купюры под лампу). mini — исход мини-игры.",
+ "about": "Сверка Core с прототипом: одинаковый сценарий → одинаковые реплики, сообщения и числа. Эталон — expected.json (node tools/parity/proto_trace.js). rand — постоянное значение Math.random. Действия: ask, bribe:N, refuse:причина, fill, op:услуга, input:поле=значение, do, uv (все купюры под лампу), wait:N (N секунд у стойки). mini — исход мини-игры. Недели 2–4: client.svc deposit/crypto/safe — клиент c2Client (trick, amount, temper), client.vip — VIP по номеру из data/game.json vip; mini.refuse — отказ из мини-игры (фальшивка в пачке).",
  "scenarios": [
   {
    "id": "w1-card-ok",
@@ -411,6 +411,539 @@
    },
    "actions": [
     "do"
+   ]
+  },
+  {
+   "id": "w2-fraud-deal-t0",
+   "day": 7,
+   "client": {
+    "svc": "card",
+    "name": "Эдуард Пыжиков",
+    "g": "m",
+    "trick": "photo",
+    "hello": "«Мне карточку»"
+   },
+   "actions": [
+    "ask",
+    "ask",
+    "bribe:0",
+    "fill",
+    "do"
+   ]
+  },
+  {
+   "id": "w2-corrupt-deal-t1",
+   "day": 8,
+   "rand": 0.5,
+   "client": {
+    "svc": "close",
+    "name": "Геннадий Уходящий",
+    "g": "m",
+    "corrupt": true,
+    "hello": "«Хочу закрыть счёт»"
+   },
+   "actions": [
+    "ask",
+    "ask",
+    "bribe:1",
+    "fill",
+    "do"
+   ]
+  },
+  {
+   "id": "w3-sting",
+   "day": 12,
+   "rand": 0.1,
+   "client": {
+    "svc": "card",
+    "name": "Эдуард Пыжиков",
+    "g": "m",
+    "trick": "photo",
+    "hello": "«Мне карточку»"
+   },
+   "actions": [
+    "ask",
+    "ask",
+    "bribe:2"
+   ]
+  },
+  {
+   "id": "w4-angry-complaint",
+   "day": 17,
+   "rand": 0.1,
+   "client": {
+    "svc": "card",
+    "name": "Ангелина Строгова",
+    "g": "f",
+    "corrupt": false,
+    "hello": "«Карту, пожалуйста»"
+   },
+   "actions": [
+    "ask",
+    "ask",
+    "bribe:0"
+   ]
+  },
+  {
+   "id": "w4-fraud-deal-t2",
+   "day": 18,
+   "rand": 0.5,
+   "client": {
+    "svc": "card",
+    "name": "Эдуард Пыжиков",
+    "g": "m",
+    "trick": "photo",
+    "hello": "«Мне карточку»"
+   },
+   "actions": [
+    "ask",
+    "ask",
+    "bribe:2",
+    "fill",
+    "do"
+   ]
+  },
+  {
+   "id": "w2-ask-nervous-strict",
+   "day": 7,
+   "rand": 0.5,
+   "client": {
+    "svc": "card",
+    "name": "Ангелина Строгова",
+    "g": "f",
+    "corrupt": false,
+    "temper": "nervous",
+    "hello": "«Карту, пожалуйста»"
+   },
+   "actions": [
+    "ask",
+    "ask"
+   ]
+  },
+  {
+   "id": "w2-ask-calm-lie",
+   "day": 7,
+   "rand": 0.1,
+   "client": {
+    "svc": "card",
+    "name": "Эдуард Пыжиков",
+    "g": "m",
+    "trick": "photo",
+    "temper": "calm",
+    "hello": "«Мне карточку»",
+    "ask": "«На фото я… в молодости»"
+   },
+   "actions": [
+    "ask",
+    "ask"
+   ]
+  },
+  {
+   "id": "dep-ok",
+   "day": 11,
+   "client": {
+    "svc": "deposit",
+    "g": "m",
+    "amount": 12000
+   },
+   "actions": [
+    "fill",
+    "do"
+   ]
+  },
+  {
+   "id": "dep-nocert-caught",
+   "day": 11,
+   "client": {
+    "svc": "deposit",
+    "g": "f",
+    "trick": "nocert"
+   },
+   "actions": [
+    "refuse:nocert"
+   ]
+  },
+  {
+   "id": "dep-nocert-fooled",
+   "day": 11,
+   "client": {
+    "svc": "deposit",
+    "g": "m",
+    "trick": "nocert"
+   },
+   "actions": [
+    "fill",
+    "do"
+   ]
+  },
+  {
+   "id": "dep-mismatch-photo",
+   "day": 12,
+   "client": {
+    "svc": "deposit",
+    "g": "m",
+    "trick": "mismatch"
+   },
+   "actions": [
+    "refuse:photo"
+   ]
+  },
+  {
+   "id": "dep-fake-refuse-after",
+   "day": 12,
+   "client": {
+    "svc": "deposit",
+    "g": "f",
+    "trick": "fake",
+    "amount": 9000
+   },
+   "actions": [
+    "fill",
+    "do"
+   ],
+   "mini": {
+    "refuse": "fake"
+   }
+  },
+  {
+   "id": "dep-fake-proceed",
+   "day": 12,
+   "client": {
+    "svc": "deposit",
+    "g": "f",
+    "trick": "fake",
+    "amount": 9000
+   },
+   "actions": [
+    "fill",
+    "do"
+   ]
+  },
+  {
+   "id": "dep-honest-refused",
+   "day": 11,
+   "client": {
+    "svc": "deposit",
+    "g": "m",
+    "amount": 12000
+   },
+   "actions": [
+    "refuse:nocert"
+   ]
+  },
+  {
+   "id": "dep-corrupt-deal",
+   "day": 13,
+   "rand": 0.5,
+   "client": {
+    "svc": "deposit",
+    "g": "m",
+    "amount": 20000,
+    "corrupt": true
+   },
+   "actions": [
+    "ask",
+    "ask",
+    "bribe:0",
+    "fill",
+    "do"
+   ]
+  },
+  {
+   "id": "crypto-ok",
+   "day": 13,
+   "client": {
+    "svc": "crypto",
+    "g": "m"
+   },
+   "actions": [
+    "fill",
+    "do"
+   ]
+  },
+  {
+   "id": "crypto-blacklist-caught",
+   "day": 13,
+   "client": {
+    "svc": "crypto",
+    "g": "f",
+    "trick": "blacklist"
+   },
+   "actions": [
+    "refuse:blacklist"
+   ]
+  },
+  {
+   "id": "crypto-blacklist-wrong",
+   "day": 14,
+   "client": {
+    "svc": "crypto",
+    "g": "m",
+    "trick": "blacklist"
+   },
+   "actions": [
+    "refuse:key"
+   ]
+  },
+  {
+   "id": "crypto-honest-refused",
+   "day": 14,
+   "client": {
+    "svc": "crypto",
+    "g": "m"
+   },
+   "actions": [
+    "refuse:blacklist"
+   ]
+  },
+  {
+   "id": "safe-ok",
+   "day": 16,
+   "client": {
+    "svc": "safe",
+    "g": "f"
+   },
+   "actions": [
+    "fill",
+    "do"
+   ]
+  },
+  {
+   "id": "safe-key-caught",
+   "day": 16,
+   "client": {
+    "svc": "safe",
+    "g": "m",
+    "trick": "key"
+   },
+   "actions": [
+    "refuse:key"
+   ]
+  },
+  {
+   "id": "safe-contract-caught",
+   "day": 17,
+   "client": {
+    "svc": "safe",
+    "g": "m",
+    "trick": "contract"
+   },
+   "actions": [
+    "refuse:contract"
+   ]
+  },
+  {
+   "id": "safe-mismatch-caught",
+   "day": 17,
+   "client": {
+    "svc": "safe",
+    "g": "f",
+    "trick": "mismatch"
+   },
+   "actions": [
+    "refuse:mismatch"
+   ]
+  },
+  {
+   "id": "safe-contract-fooled",
+   "day": 18,
+   "client": {
+    "svc": "safe",
+    "g": "m",
+    "trick": "contract"
+   },
+   "actions": [
+    "fill",
+    "do"
+   ]
+  },
+  {
+   "id": "vip-honest-ok",
+   "day": 16,
+   "client": {
+    "vip": 0
+   },
+   "actions": [
+    "fill",
+    "do",
+    "fill",
+    "do"
+   ]
+  },
+  {
+   "id": "vip-fraud-fooled",
+   "day": 17,
+   "client": {
+    "vip": 1
+   },
+   "actions": [
+    "fill",
+    "do",
+    "fill",
+    "do"
+   ]
+  },
+  {
+   "id": "vip-fraud-caught-early",
+   "day": 17,
+   "client": {
+    "vip": 1
+   },
+   "actions": [
+    "refuse:stoplist"
+   ]
+  },
+  {
+   "id": "vip-honest-refused",
+   "day": 18,
+   "client": {
+    "vip": 2
+   },
+   "actions": [
+    "fill",
+    "do",
+    "refuse:other"
+   ]
+  },
+  {
+   "id": "vip-error",
+   "day": 18,
+   "client": {
+    "vip": 2
+   },
+   "actions": [
+    "fill",
+    "do",
+    "fill",
+    "input:name=Инна",
+    "do"
+   ]
+  },
+  {
+   "id": "vip-ask",
+   "day": 19,
+   "rand": 0.5,
+   "client": {
+    "vip": 3
+   },
+   "actions": [
+    "ask",
+    "ask"
+   ]
+  },
+  {
+   "id": "vip-fraud-deal",
+   "day": 19,
+   "client": {
+    "vip": 3
+   },
+   "actions": [
+    "ask",
+    "ask",
+    "bribe:1",
+    "fill",
+    "do",
+    "fill",
+    "do",
+    "fill",
+    "do"
+   ]
+  },
+  {
+   "id": "vip-chair-ok",
+   "day": 20,
+   "client": {
+    "vip": 4
+   },
+   "actions": [
+    "fill",
+    "do",
+    "fill",
+    "do",
+    "fill",
+    "do"
+   ]
+  },
+  {
+   "id": "w2-wait-nervous",
+   "day": 7,
+   "client": {
+    "svc": "card",
+    "name": "Нина",
+    "g": "f",
+    "temper": "nervous",
+    "hello": "«Карту»"
+   },
+   "actions": [
+    "wait:30"
+   ]
+  },
+  {
+   "id": "w2-wait-calm",
+   "day": 7,
+   "client": {
+    "svc": "card",
+    "name": "Нина",
+    "g": "f",
+    "temper": "calm",
+    "hello": "«Карту»"
+   },
+   "actions": [
+    "wait:30",
+    "ask"
+   ]
+  },
+  {
+   "id": "w2-nervous-scandal",
+   "day": 8,
+   "client": {
+    "svc": "transfer",
+    "name": "Пётр Дачников",
+    "g": "m",
+    "temper": "nervous",
+    "hello": "«Перевод»"
+   },
+   "actions": [
+    "wait:200"
+   ]
+  },
+  {
+   "id": "w2-normal-left",
+   "day": 8,
+   "client": {
+    "svc": "transfer",
+    "name": "Пётр Дачников",
+    "g": "m",
+    "temper": "normal",
+    "hello": "«Перевод»"
+   },
+   "actions": [
+    "wait:300"
+   ]
+  },
+  {
+   "id": "w1-wait",
+   "day": 3,
+   "client": {
+    "svc": "card",
+    "name": "Нина",
+    "g": "f",
+    "hello": "«Карту»"
+   },
+   "actions": [
+    "wait:24"
+   ]
+  },
+  {
+   "id": "vip-left",
+   "day": 19,
+   "client": {
+    "vip": 2
+   },
+   "actions": [
+    "fill",
+    "do",
+    "wait:300"
    ]
   }
  ]

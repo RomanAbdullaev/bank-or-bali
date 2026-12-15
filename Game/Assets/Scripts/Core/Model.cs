@@ -92,6 +92,13 @@ namespace BankOrBali.Core
         public List<string> Hints;
         public bool AnyColor;
         public double Patience = 100;
+        /// <summary>Темперамент (setTemper): calm, normal, nervous — множитель терпения; нервный при уходе устраивает скандал.</summary>
+        public string Temper;
+        /// <summary>Своё стартовое терпение (VIP — 55, бабушка — 35); 0 — обычное 80–100.</summary>
+        public double Patience0;
+        public bool ShortPatience;
+        /// <summary>База «благодарности» недель 2–4 (shadowBase): выбирается один раз на клиента.</summary>
+        public int BribeBase = -1;
         public int Asked;
         /// <summary>Сумма договорённости о «благодарности»; 0 — нет.</summary>
         public int Deal;

@@ -129,11 +129,20 @@ namespace BankOrBali.Core
             if (GreyToday && _queue.Count > 0) _queue.Insert(_queue.Count / 2 + 1 > _queue.Count ? _queue.Count : _queue.Count / 2 + 1, F.Grey());
             Phase = Phase.Shift;
             if (!W1) CampHalf(h);
+            foreach (var q in _queue) q.Patience = q.Patience0 > 0 ? q.Patience0 : 80 + _r.Int(21);
             if (h == 1 && _vipPending != null)
             {
+                foreach (var q in _queue) q.Patience -= 10; // VIP — первым после обеда, без очереди
+                _vipPending.Patience = _vipPending.Patience0;
                 _queue.Insert(0, _vipPending);
                 _vipPending = null;
             }
+            foreach (var q in _queue)
+                if (q.Temper == null)
+                {
+                    double t = W1 ? 0.5 : _r.Next();
+                    q.Temper = q.ShortPatience ? "nervous" : t < 0.3 ? "calm" : t < 0.8 ? "normal" : "nervous";
+                }
             AutoLesson();
         }
 
@@ -224,17 +233,50 @@ namespace BankOrBali.Core
             if (!PatienceOn) return;
             if (Mini == Mini.Inventory) return; // опись — очередь на паузе
             var pn = C.N["patience"];
-            double mult = (S.Coffee ? D(pn["coffee"]) : 1) * (W1 ? 1 : Fx.PatMul * (EventType == "boss" ? 1.5 : 1) * (Fx.Calm ? 1 / 1.2 : 1));
+            double k = (S.Coffee ? D(pn["coffee"]) : 1) * (W1 ? 1 : Fx.PatMul * (EventType == "boss" ? 1.5 : 1) * (Fx.Calm ? 1 / 1.2 : 1));
+            double wait = 100.0 / pn["waitSeconds"].Int * k, serve = 100.0 / pn["serveSeconds"].Int * k;
+            for (int i = _queue.Count - 1; i >= 0; i--)
+            {
+                var q = _queue[i];
+                if (q.Grey) continue;
+                q.Patience -= wait * dt * TemperK(q);
+                if (q.Patience <= 0)
+                {
+                    _queue.RemoveAt(i);
+                    bool sc = q.Temper == "nervous";
+                    if (sc) Scandal(q);
+                    AddResult(q, Outcome.Left);
+                    if (!sc) Say(C.Msg("left"), true);
+                    AfterClientEvent();
+                    return;
+                }
+            }
             if (Current != null && !Busy && !Current.Grey)
             {
-                double serve = 100.0 / pn["serveSeconds"].Int * mult * dt * (Current.Vip ? D(pn["vip"]) : 1);
-                Current.Patience -= serve;
-                if (Current.Patience <= 0) { Say(C.Msg("left"), true); Finish(Current, Outcome.Left, "", Stamp.None); return; }
+                Current.Patience -= serve * dt * TemperK(Current);
+                if (Current.Patience <= 0)
+                {
+                    bool sc = Current.Temper == "nervous";
+                    if (sc) Scandal(Current); else Say(C.Msg("left"), true);
+                    Finish(Current, Outcome.Left, "", Stamp.None);
+                    return;
+                }
             }
 
         }
 
         private static double D(JNode n) => n.Raw is double d ? d : 0;
+
+        /// <summary>Множитель терпения по темпераменту (TEMPER): спокойный 0.6, обычный 1, нервный 1.6.</summary>
+        private double TemperK(Client c) => c?.Temper != null && C.N["patience"]["temper"][c.Temper].Raw is double t ? t : 1;
+
+        /// <summary>Нервный клиент уходит со скандалом: −3 к репутации, остальным в очереди −10 терпения.</summary>
+        private void Scandal(Client c)
+        {
+            if (!W1) AddRep(-3);
+            foreach (var q in _queue) q.Patience -= 10;
+            Say(Txt.Fill(C.Msg("scandal"), "name", c.Name), true);
+        }
 
         private void Patience(Client c, double minus)
         {
@@ -352,14 +394,18 @@ namespace BankOrBali.Core
 
         private void VipStep(Client vip)
         {
-            var op = vip.Ops[vip.OpIndex];
-            if (op.Sub.Fraudulent) { Finish(vip, Outcome.Fooled, vip.Line("ok"), Stamp.Done); return; }
             vip.OpIndex++;
-            if (vip.OpIndex >= vip.Ops.Count) { Finish(vip, vip.Honest ? Outcome.Ok : Outcome.Fooled, vip.Line("ok"), Stamp.Done); return; }
-            Factory.LoadVipOp(vip);
-            Op = null; Inputs.Clear(); NeedField = null; _pick = null;
-            StampSeq++;
-            Say(Txt.Fill(C.Ui("vipOp"), "i", vip.OpIndex + 1, "n", vip.Ops.Count), false);
+            if (vip.OpIndex < vip.Ops.Count)
+            {
+                Factory.LoadVipOp(vip);
+                Op = null; Inputs.Clear(); NeedField = null; _pick = null;
+                StampSeq++;
+                Say(Txt.Fill(C.Msg("vipOp"), "i", vip.OpIndex, "n", vip.Ops.Count), false);
+                SetSpeech(Txt.Genderize(_r.Pick(C.G["camp"]["vipNext"].Strings()), vip.Gender));
+                return;
+            }
+            if (vip.Dealt) { Finish(vip, Outcome.Shadow, vip.Line("ok"), Stamp.Done); return; }
+            Finish(vip, vip.Honest ? Outcome.Ok : Outcome.Fooled, vip.Line("ok"), Stamp.Done);
         }
 
         // ================= Мини-игры =================
@@ -472,8 +518,9 @@ namespace BankOrBali.Core
             st.Scanned = true;
             if (st.Fake)
             {
-                CounterSum += st.Denom - 1000;
-                Current.Ejected = new Bill { Denom = 1000, Fake = true, Scanned = true };
+                int fake = Math.Min(1000, st.Denom);
+                CounterSum += st.Denom - fake;
+                Current.Ejected = new Bill { Denom = fake, Fake = true, Scanned = true };
                 Say(C.Ui("counterFake"), true);
             }
             else CounterSum += st.Denom;
@@ -492,14 +539,14 @@ namespace BankOrBali.Core
         }
 
         public string SafeItemName(int item) => C.G["safeItems"][item][0].Str;
-        private string InventoryLine(Client c, int n) => n < c.Inventory.Count ? Txt.Fill("«Сначала — {item}». ", "item", SafeItemName(c.Inventory[n]).ToLowerInvariant()) + C.G["safeItems"][c.Inventory[n]][1].Str : "";
+        private string InventoryLine(Client c, int n) => n < c.Inventory.Count ? SafeItemName(c.Inventory[n]) + ". " + C.G["safeItems"][c.Inventory[n]][1].Str : C.G["camp"]["invDone"].Str;
 
         public void SafePick(int item)
         {
             if (!MiniOk(Mini.Inventory) || SafeTray.Contains(item)) return;
             var c = Current;
             if (SafeTray.Count >= c.Inventory.Count) return;
-            if (c.Inventory[SafeTray.Count] != item) { SetSpeech(Txt.Genderize(C.G["lines"]["safeWrong"].Str, c.Gender)); return; }
+            if (c.Inventory[SafeTray.Count] != item) { SetSpeech(Txt.Genderize(_r.Pick(C.G["camp"]["invWrong"].Strings()), c.Gender)); return; }
             SafeTray.Add(item);
             if (SafeTray.Count == c.Inventory.Count) { AfterMini(c, false); return; }
             SafeLine = InventoryLine(c, SafeTray.Count);
@@ -527,6 +574,7 @@ namespace BankOrBali.Core
             if (c == null || Busy || !AskOn || Mode != Mode.Normal || c.Asked >= 2 || !Gate("ask")) return;
             // Как ask() в прототипе: с недели 2 клиент в 20% случаев «врёт» — хулиган отвечает гладко, честный — нервно
             var pn = C.N["patience"]["ask"];
+            int mul = TemperK(c) > 1 ? 2 : 1;
             bool lie = Day >= 6 && _r.Chance(0.2);
             string line;
             if (c.Asked == 0)
@@ -534,7 +582,7 @@ namespace BankOrBali.Core
                 bool seam = !c.Honest != lie;
                 if (seam) line = c.Honest ? _r.Pick(C.G["nervHonest"].Strings()) : c.Authored ? c.Line("ask") : _r.Pick((C.G["seams"][c.Fraud ?? "other"].Exists ? C.G["seams"][c.Fraud] : C.G["seams"]["other"]).Strings());
                 else line = c.Honest && c.Authored ? c.Line("ask") : _r.Pick(C.G["smooth"].Strings());
-                Patience(c, pn[0].Int);
+                Patience(c, pn[0].Int * mul);
             }
             else
             {
@@ -542,7 +590,7 @@ namespace BankOrBali.Core
                 if (lie) t = t == "strict" ? "soft" : "strict";
                 string q2 = c.Line("q2");
                 line = q2.Length > 0 && !lie ? q2 : _r.Pick(C.G["q2"][t].Strings());
-                Patience(c, pn[1].Int);
+                Patience(c, pn[1].Int * mul);
                 if (c.Lesson == null) line = C.G["irritated"].Str + line;
                 if (t == "strict" && c.Honest && !c.Corrupt && !W1)
                 {
@@ -568,10 +616,13 @@ namespace BankOrBali.Core
         {
             if (W1) return C.N["bribeW1"][c.Honest ? "honest" : "fraud"][tier].Int;
             if (c.FakeOffer) return 0;
-            var range = C.N["bribeBase"][Week.ToString()][c.Honest ? "honest" : "fraud"];
-            int baseSum = range[0].Int + (int)((range[1].Int - range[0].Int) * (c.Id.GetHashCode() & 0xff) / 255.0);
-            double v = baseSum * D(C.N["bribeMult"][tier]) * (c.Vip ? 2 : 1) * Fx.BribeX;
-            return (int)Math.Round(v / 5) * 5;
+            if (c.BribeBase < 0)
+            {
+                // База выбирается один раз на клиента; VIP — вдвое (shadowBase)
+                var range = C.N["bribeBase"][Math.Max(2, Math.Min(4, Week)).ToString()][c.Honest ? "honest" : "fraud"];
+                c.BribeBase = (range[0].Int + _r.Int(range[1].Int - range[0].Int + 1)) * (c.Vip ? 2 : 1);
+            }
+            return JsRound(c.BribeBase * D(C.N["bribeMult"][tier]) * Fx.BribeX / 10) * 10;
         }
 
         public void BribeTier(int tier)
@@ -581,6 +632,7 @@ namespace BankOrBali.Core
             Mode = Mode.Normal;
             // Согласие (docs/stoika.md «Благодарность»): хулиган — 100/85/60%, подкупный честный — 90/60/30%, строгий — никогда.
             // Наставник и хулиган-VIP соглашаются всегда.
+            if (!c.FakeOffer) BribeSum(tier, c);
             var acc = C.N["bribeAccept"];
             double chance = c.Lesson != null || (c.Vip && !c.Honest) ? 1 : !c.Honest ? D(acc["fraud"][tier]) : c.Corrupt ? D(acc["corrupt"][tier]) : 0;
             var L = C.G["lines"];
@@ -601,7 +653,7 @@ namespace BankOrBali.Core
                 Finish(c, Outcome.Angry, complaint ? L["bribeComplaint"].Str : L["bribeAngry"].Str, Stamp.None);
                 return;
             }
-            c.Deal = BribeSum(tier, c);
+            c.Deal = c.FakeOffer ? 0 : BribeSum(tier, c);
             c.DealTier = tier;
             SetSpeech(Txt.Genderize(_r.Pick((c.Honest ? L["dealSoft"] : L["dealFraud"]).Strings()), c.Gender));
             Say(c.FakeOffer ? C.Msg("dealFake") : Txt.Fill(C.Msg("bribeDeal"), "n", c.Deal), false);
@@ -678,7 +730,7 @@ namespace BankOrBali.Core
                 if (d.MarkOf(key) == Mark.None)
                 {
                     d.SetMark(key, s.bad ? Mark.Bad : Mark.Ok);
-                    Patience(c, C.N["patience"]["loupe"].Int);
+                    Patience(c, C.N["patience"]["loupe"].Int * TemperK(c));
                 }
                 Say(s.bad ? Txt.Fill(C.Msg("mismatch"), "reason", C.ReasonText(s.reason)) : C.Msg("norm"), s.bad);
                 Select(s.reason, d, key, null);
@@ -700,10 +752,9 @@ namespace BankOrBali.Core
             var a = _pick.Value;
             _pick = null;
             bool same = grp == "sig" ? a.doc.Sig == d.Sig : Txt.Norm(a.doc[a.key]) == Txt.Norm(d[key]);
-            if (!same && grp == "name" && (a.doc.Kind == DocKind.Certificate || d.Kind == DocKind.Certificate)) reason = "certname";
             a.doc.SetMark(a.key, same ? Mark.Ok : Mark.Bad);
             d.SetMark(key, same ? Mark.Ok : Mark.Bad);
-            Patience(c, C.N["patience"]["loupe"].Int);
+            Patience(c, C.N["patience"]["loupe"].Int * TemperK(c));
             Say(same ? C.Msg("match") : Txt.Fill(C.Msg("mismatch"), "reason", grp == "sig" ? C.ReasonText("signature") : "данные"), !same);
             Select(reason, d, key, null);
             CheckLesson();
@@ -733,15 +784,18 @@ namespace BankOrBali.Core
             if (Current == null || Busy || Mode != Mode.Refuse) return;
             if (Refusal == null) return;
             if (!Gate("refuseOk")) return;
-            var c = Current;
             string reason = Refusal.Reason;
             SetMode(Mode.Normal);
+            RefuseWith(Current, reason);
+        }
+
+        /// <summary>Отказ с причиной (refuseWith): честному — зря; хулигану — пойман, если причина его (у «чужих данных» годится и фото).</summary>
+        private void RefuseWith(Client c, string reason)
+        {
+            Mode = Mode.Normal;
             Mini = Mini.None;
             if (c.Honest) { Finish(c, Outcome.Refused, c.Line("no"), Stamp.Refused); return; }
-            string fraud = c.Vip ? c.Ops[c.OpIndex].Sub.Fraud ?? "none" : c.Fraud;
-            bool ok = reason == fraud
-                      || (fraud == "mismatch" && (reason == "photo" || reason == "mismatch"))
-                      || (fraud == "certname" && reason == "mismatch");
+            bool ok = reason == c.Fraud || (c.Fraud == "mismatch" && (reason == "photo" || reason == "mismatch"));
             if (ok) Finish(c, Outcome.Caught, c.Line("no"), Stamp.Refused);
             else Finish(c, Outcome.Wrong, C.G["lines"]["wrongRefusal"].Str, Stamp.Refused);
         }
