@@ -4,6 +4,8 @@ from pix import Img
 from faces import face, NAMED
 
 W, H = 320, 180
+# Номер кадра анимации (0–3): make_art рисует каждую сцену 4 раза, игра крутит кадры 4 раза в секунду
+FRAME = 0
 
 
 def base(top, bottom, horizon=120):
@@ -28,24 +30,33 @@ def window(im, x, y, w, h, state=3, frame='woodd'):
         im.rect(bx, y + h - bh, min(bw, x + w - bx), bh, 'night')
         for wy in range(y + h - bh + 2, y + h - 1, 3):
             for wx in range(bx + 1, min(bx + bw - 1, x + w - 1), 2):
-                if rng.random() < .3:
+                lit = rng.random() < .3
+                if (wx * 7 + wy * 13) % 29 == FRAME * 7:
+                    lit = not lit
+                if lit:
                     im.set(wx, wy, 'gold')
         bx += bw + 1
     if state >= 3:
         for i in range(w * h // 40):
-            rx, ry = x + rng.randrange(w), y + rng.randrange(h)
-            im.set(rx, ry, 'mist'); im.set(rx, ry + 1, 'mist')
+            rx, ry = x + rng.randrange(w), y + (rng.randrange(h) + FRAME * (h // 4)) % h
+            im.set(rx, ry, 'mist')
+            if ry + 1 < y + h: im.set(rx, ry + 1, 'mist')
     im.vline(x + w // 2, y, y + h - 1, frame)
     im.hline(x, x + w - 1, y + h // 2, frame)
 
 
 def person(im, key, x, y, flip=False):
-    f = face(NAMED[key]) if isinstance(key, str) else face(key)
+    lk = dict(NAMED[key]) if isinstance(key, str) else dict(key)
+    # Моргают в разных кадрах, чтобы сцена не «мигала» целиком
+    if FRAME == (x // 7) % 4 and (x + y) % 3 != 0:
+        lk['blink'] = True
+    f = face(lk)
     im.blit(f, x, y, flip)
 
 
 def figure(im, x, y, body='slate3', hair='woodl', h=60):
     """Герой со спины / силуэт (лицо героя выбирается в игре — в иллюстрациях его не рисуем)."""
+    y += 1 if FRAME in (1, 2) else 0  # дыхание
     im.ellipse(x, y + 10, 9, 10, hair)
     im.ellipse(x, y + 13, 7, 6, 'skin2')
     im.ellipse(x, y + 10, 9, 8, hair)
@@ -69,7 +80,7 @@ def jar(im, x, y, coins=1):
 def rainfall(im, n=260, c='mist', seed=3):
     rng = random.Random(seed)
     for _ in range(n):
-        x, y = rng.randrange(W), rng.randrange(H)
+        x, y = rng.randrange(W), (rng.randrange(H) + FRAME * (H // 4)) % H
         im.line(x, y, x - 1, y + 4, c)
 
 
@@ -84,7 +95,7 @@ def sea(im, horizon=95, sand=135, sunset=False):
         im.dither_rect(0, 15, W, 25, 'blue', 2)
     im.rect(0, horizon, W, sand - horizon, 'blue' if not sunset else 'uv')
     for y in range(horizon + 3, sand, 6):
-        for x in range((y * 7) % 13, W, 13):
+        for x in range((y * 7 + FRAME * 3) % 13 - 13, W, 13):
             im.hline(x, x + 4, y, 'cyan' if not sunset else 'redl')
     im.rect(0, sand, W, H - sand, 'lamp')
     im.dither_rect(0, sand, W, H - sand, 'gold', 3)
@@ -97,7 +108,9 @@ def sea(im, horizon=95, sand=135, sunset=False):
 def palm(im, x, y):
     for k in range(60):
         im.rect(x + k // 6, y + k, 4, 1, 'woodl')
+    sway = (0, 1, 2, 1)[FRAME]
     for dx, dy in ((-24, 6), (22, 4), (-16, -6), (18, -8), (0, -12)):
+        dx += sway; dy += sway // 2
         im.line(x, y, x + dx, y + dy, 'green'); im.line(x, y + 1, x + dx, y + dy + 2, 'greend')
         im.ellipse(x + dx, y + dy + 2, 5, 2, 'green')
     im.ellipse(x + 2, y + 4, 3, 3, 'woodd'); im.ellipse(x - 3, y + 5, 3, 3, 'woodd')
@@ -211,7 +224,8 @@ def canteen():
     im.rect(150, 60, 170, 64, 'fog'); im.rect(150, 60, 170, 6, 'white')
     for x in (170, 210, 250, 290):
         im.ellipse(x, 58, 14, 6, 'slate4'); im.ellipse(x, 56, 12, 4, 'mist')
-        im.line(x - 4, 50, x - 2, 40, 'white')
+        s = (FRAME + x // 40) % 4
+        im.line(x - 4 + s % 2, 50 - s, x - 2 + (s + 1) % 2, 40 - s, 'white')
     person(im, 'valya', 200, 22)
     im.rect(150, 66, 170, 58, 'mist'); im.rect(150, 66, 170, 4, 'white')
     # Меню на стене
@@ -233,7 +247,8 @@ def smoke():
     person(im, 'npc_tolik', 90, 76)
     im.rect(130, 100, 10, 2, 'white'); im.set(141, 100, 'redl')
     for k in range(6):
-        im.set(141 + k, 96 - k * 3, 'fog'); im.set(142 + k, 95 - k * 3, 'fog')
+        wob = 1 if (k + FRAME) % 4 in (1, 2) else 0
+        im.set(141 + k + wob, 96 - k * 3, 'fog'); im.set(142 + k + wob, 95 - k * 3, 'fog')
     rainfall(im, 200, 'slate4')
     return im
 
@@ -296,7 +311,8 @@ def cinema():
     im.rect(40, 10, 240, 100, 'fog'); im.dither_rect(40, 10, 240, 100, 'white', 2)
     im.rect(40, 10, 240, 100, None)
     im.rect(40, 10, 240, 100, 'slate4')
-    im.ellipse(160, 60, 40, 30, 'redl'); im.ellipse(160, 60, 24, 18, 'lamp')
+    cx = 140 + FRAME * 14
+    im.ellipse(cx, 60, 40, 30, ['redl', 'cyan', 'phos', 'violet'][FRAME]); im.ellipse(cx, 60, 24, 18, 'lamp')
     im.rect(30, 6, 14, 110, 'redd'); im.rect(276, 6, 14, 110, 'redd')
     for row, y in enumerate((130, 150, 170)):
         for x in range(10 - row * 6, W, 22):
@@ -370,6 +386,8 @@ def plane():
     for x in range(80, 240, 12):
         im.rect(x, 104, 6, 4, 'cyan')
     im.ellipse(30, 30, 10, 10, 'paper')
+    if FRAME % 2 == 0:
+        im.rect(292, 72, 3, 3, 'redl'); im.rect(156, 148, 3, 3, 'phos')
     return im
 
 
@@ -392,7 +410,8 @@ def show():
     im.rect(0, 120, W, 60, 'woodd')
     im.rect(0, 0, 40, 130, 'redd'); im.rect(280, 0, 40, 130, 'redd')
     for x in (100, 160, 220):
-        im.poly([(x - 20, 0), (x + 20, 0), (x + 40, 120), (x - 40, 120)], 'violet')
+        sh = (FRAME * 6 + x) % 24 - 12
+        im.poly([(x - 20, 0), (x + 20, 0), (x + 40 + sh, 120), (x - 40 + sh, 120)], 'violet')
         figure(im, x, 64, 'redl', 'gold', 56)
     for x in range(10, W, 20):
         im.ellipse(x, 170, 8, 8, 'ink')
@@ -457,7 +476,7 @@ def party(boss=True):
     im.rect(146, 96, 28, 24, 'white'); im.frame(146, 96, 28, 24, 'ink'); im.rect(174, 102, 6, 10, 'white'); im.hline(150, 170, 106, 'red' if boss else 'blue')
     for k in range(50):
         r = random.Random(k)
-        im.rect(r.randrange(W), r.randrange(100), 2, 2, r.choice(['redl', 'yellow', 'cyan', 'phos', 'violet']))
+        im.rect(r.randrange(W), (r.randrange(100) + FRAME * 6) % 110, 2, 2, r.choice(['redl', 'yellow', 'cyan', 'phos', 'violet']))
     return im
 
 

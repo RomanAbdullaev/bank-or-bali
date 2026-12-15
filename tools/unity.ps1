@@ -6,7 +6,7 @@
 #   build-web   — веб-сборка в play/
 #   screenshot  — кадр стойки 640×480 в Game/Builds/Screens/counter.png
 #   selfcheck   — в собранной игре (build-win) бот проходит всю кампанию: скриншоты и проверка кликов
-#                 в Game/Builds/Screens/auto (окно 1280×960) и auto-wide (1500×1000, с рамкой)
+#                 в Game/Builds/Screens/auto (окно 1280×720, ×2) и auto-wide (1500×1000, с рамкой)
 param([Parameter(Mandatory = $true)][ValidateSet('setup', 'test', 'build-win', 'build-web', 'screenshot', 'selfcheck')][string]$Command)
 
 $ErrorActionPreference = 'Stop'
@@ -23,7 +23,7 @@ if ($Command -eq 'selfcheck') {
     $exe = "$game\Builds\Windows\BankOrBali.exe"
     if (-not (Test-Path $exe)) { throw 'Нет сборки — сначала build-win.' }
     $fail = 0
-    foreach ($run in @(@('auto', 1280, 960), @('auto-wide', 1500, 1000))) {
+    foreach ($run in @(@('auto', 1280, 720), @('auto-wide', 1500, 1000))) {
         $dir = "$game\Builds\Screens\$($run[0])"
         if (Test-Path $dir) { Remove-Item -Recurse -Force $dir }
         $p = Start-Process -FilePath $exe -ArgumentList @('-screen-width', $run[1], '-screen-height', $run[2], '-screen-fullscreen', '0', '-bob-shots', "`"$dir`"") -PassThru

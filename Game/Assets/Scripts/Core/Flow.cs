@@ -75,7 +75,7 @@ namespace BankOrBali.Core
             Scene = null;
             _flow.Clear();
             ResetDesk();
-            Queue.Clear();
+            _queue.Clear();
         }
 
         // ================= Механика сцен =================

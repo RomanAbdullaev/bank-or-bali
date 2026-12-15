@@ -31,7 +31,7 @@ namespace BankOrBali.Core
                 if (_g.Phase == Phase.Ended) return _g.EndingId;
                 Step();
             }
-            throw new Exception($"Зависание: день {_g.Day}, фаза {_g.Phase}, режим {_g.Mode}/{_g.Mini}, клиент {_g.Current?.Name}, очередь {_g.Queue.Count}");
+            throw new Exception($"Зависание: день {_g.Day}, фаза {_g.Phase}, режим {_g.Mode}/{_g.Mini}, клиент {_g.Current?.Name}, ждут {_g.Waiting}");
         }
 
         /// <summary>Одно действие игрока (самопроверка сборки делает по шагу за кадр).</summary>
@@ -78,9 +78,8 @@ namespace BankOrBali.Core
             if (_g.Busy) { if (_g.AwaitClick) _g.Next(); else _g.Tick(5); return; }
             if (_g.Current == null)
             {
-                int idx = _g.Queue.FindIndex(q => !q.Grey);
-                if (idx < 0) { _g.Tick(5); return; }
-                _g.CallNext(idx);
+                if (!_g.CanCallNext) { _g.Tick(5); return; }
+                _g.NextClient();
                 if (_g.InLesson) { Lesson(); }
                 return;
             }

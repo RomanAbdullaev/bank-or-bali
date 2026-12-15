@@ -8,62 +8,66 @@ using UnityEngine.UI;
 
 namespace BankOrBali.View
 {
-    /// <summary>Экран стойки: окно с погодой, памятка, зал с очередью, терминал, стол с документами, мини-игры.</summary>
+    /// <summary>
+    /// Экран стойки 640×360 (раскладка — docs/art.md): окно с погодой и памятка слева сверху, ЭЛТ-терминал в центре,
+    /// окошко с клиентом справа (облачко реплики сверху), внизу стол: лампа, документы, кнопка «Следующий клиент», лоток, банка, штамп.
+    /// </summary>
     public sealed partial class GameRoot
     {
         private RectTransform _counterRoot;
-        private Image _sky, _rain, _lampHead, _lampPool, _coffee, _ficus, _bestFace, _jar;
-        private Text _topLeft, _topRight, _memoText, _jarText, _plate;
+        private Image _sky, _rain, _lampHead, _lampPool, _coffee, _ficus, _jar;
+        private Text _jarText, _waiting, _memoText;
 
-        // Зал
-        private RectTransform _queueRoot;
-        private string _queueKey = "";
-        private readonly List<(Client c, Image bar)> _queueUi = new List<(Client, Image)>();
-        private Image _client, _clientBar, _clientBarBg;
-        private Text _clientName, _hallHint;
+        // Окошко и клиент
+        private RectTransform _hall;
+        private Image _client, _patience;
+        private string _clientShown;
+        private bool _clientMoving;
+        private Text _hallHint;
         private RectTransform _bubble;
-        private Text _bubbleText;
+        private Image _bubbleBg, _nameTag;
+        private Text _bubbleText, _bubbleMore, _nameText;
         private Button _bNext;
         private readonly Typer _speech = new Typer();
-        private int _speechSeen = -1, _nudgeSeen;
+        private readonly List<string> _speechPages = new List<string>();
+        private int _speechSeen = -1, _speechPage, _nudgeSeen;
         private float _nudgeT;
 
         // Кнопки клиента, «благодарность», подсказка
         private Button _bAsk, _bAsk2, _bBribe;
         private RectTransform _bribeBox;
         private Image _hintBox;
-        private Text _hintText;
+        private Text _hintTitle, _hintText;
         private Button _bHint;
 
         // Терминал
-        private Text _termHeader, _termRight, _termStatus, _termEmpty;
-        private readonly Dictionary<string, Button> _tabs = new Dictionary<string, Button>();
+        private Text _termHeader, _termRight, _termStatus, _termEmpty, _termOp;
+        private readonly Dictionary<string, (Button b, Image icon)> _tabs = new Dictionary<string, (Button, Image)>();
         private RectTransform _fieldsRoot;
         private string _fieldsFor;
         private readonly List<(string f, Image box, Text val)> _fieldUi = new List<(string, Image, Text)>();
         private Button _bDo, _bRefuse, _bRefOk, _bRefBack;
         private RectTransform _miniRoot;
-        private Mini _miniBuilt = Mini.None;
         private string _miniFor;
         private readonly List<Action> _miniRefresh = new List<Action>();
         private Text _tip;
-
-        // Стол
-        private RectTransform _docsRoot, _billsRoot;
-        private string _deskKey = "";
-        private readonly List<(Doc d, string key, Image mark)> _docMarks = new List<(Doc, string, Image)>();
-        private readonly List<(Bill b, Image dot, Image mark)> _billUi = new List<(Bill, Image, Image)>();
-        private Image _stamp;
-        private Text _stampText;
-        private float _stampT;
-        private int _stampSeen;
-        private Image _toast;
-        private Text _toastText;
         private float _toastT;
         private int _toastSeen;
+
+        // Стол
+        private RectTransform _desk;
+        private Button _bCall;
+        private Text _callText;
+        private string _deskKey = "";
+        private readonly List<(Doc d, string key, Image mark)> _docMarks = new List<(Doc, string, Image)>();
+        private readonly List<(Bill b, Image img, Image dot, Image mark)> _billUi = new List<(Bill, Image, Image, Image)>();
+        private readonly Dictionary<Bill, Vector2> _billPos = new Dictionary<Bill, Vector2>();
+        private Image _stamp, _stampDoc;
+        private int _stampSeen;
         private Image _loupe;
         private readonly List<Image> _hl = new List<Image>();
-        private RectTransform _hlRoot;
+        private RectTransform _hlRoot, _floatRoot;
+        private int _moneySeen = int.MinValue;
 
         // Памятка крупно
         private RectTransform _memoRoot;
@@ -72,177 +76,197 @@ namespace BankOrBali.View
 
         private static readonly string[] DocId = { "passport", "form", "cash", "statement", "proxy", "cert", "wallet", "key", "contract" };
 
+        // Раскладка (docs/art.md «Раскладка стойки»)
+        private static readonly Rect Pool = new Rect(2, 248, 112, 104);
+        private const float DocsX = 120, DocsY = 198, DocW = 128, DocH = 156, DocGap = 4;
+        private const float TermX = 142, TermY = 18, TermW = 236;
+        private static readonly Vector2 StampRest = new Vector2(600, 246);
+        private const float BubX = 402, BubY = 12, BubW = 212, BubH = 54;
+        private static readonly Vector2 ClientRest = new Vector2(80, 68); // внутри окошка (x от 400)
+
         private void BuildCounter()
         {
-            _counterRoot = Ui.Rect("Counter", _screen, 0, 0, 640, 480);
+            _counterRoot = Ui.Rect("Counter", _screen, 0, 0, W, H);
             var r = _counterRoot;
-            _sky = _ui.Image2("Sky", r, "sky-3", 10, 30);
-            _rain = _ui.Image2("Rain", r, "rain-0", 10, 30);
+            _sky = _ui.Image2("Sky", r, "sky-3", 8, 8);
+            _rain = _ui.Image2("Rain", r, "rain-0", 8, 8);
             _ui.Image2("Bg", r, "counter-bg", 0, 0);
-            _ficus = _ui.Image2("Ficus", r, "ficus", 60, 70);
-            _coffee = _ui.Image2("Coffee", r, "coffee", 116, 78);
-            _lampPool = _ui.Image2("LampPool", r, "lamp-pool-0", -6, 352);
-            _lampHead = _ui.Image2("LampHead", r, "lamp-head-0", 8, 332);
+            _coffee = _ui.Image2("Coffee", r, "coffee", 14, 40);
+            _ficus = _ui.Image2("Ficus", r, "ficus", 80, 32);
+            _ui.Label("Plate", r, "ОКНО №3", 232, 179, 56, 12, Ui.Ink, TextAnchor.UpperCenter);
 
-            _topLeft = _ui.Label("TopLeft", r, "", 6, 3, 400, 14, Ui.Phos);
-            _topRight = _ui.Label("TopRight", r, "", 300, 3, 172, 14, Ui.Gold, TextAnchor.UpperRight, true);
-            _plate = _ui.Label("Plate", r, "ОКНО №3", 480, 10, 80, 14, Ui.Ink, TextAnchor.UpperCenter, true);
-
-            // Памятка
-            var memo = _ui.Image("Memo", r, "memo_b7", 168, 28, 178, 122, null, true);
-            memo.gameObject.AddComponent<ClickRelay>().OnClick = () => { _memoOpen = true; Ui.Show(_memoRoot, true); };
+            // Памятка: жёлтый листок на пробковой доске
+            var memo = _ui.Image("Memo", r, "note_b5", 12, 96, 102, 90, null, true);
+            memo.gameObject.AddComponent<ClickRelay>().OnClick = OpenMemo;
             memo.gameObject.AddComponent<Hover>();
-            _ui.Label("T", memo.transform, U("memoTitle"), 0, 8, 178, 14, Ui.Ink, TextAnchor.UpperCenter, true);
-            _ui.Image("L", memo.transform, "pixel", 10, 22, 158, 1, Ui.Ink);
-            _memoText = _ui.Label("Text", memo.transform, "", 8, 26, 164, 90, Ui.Ink);
+            _ui.Label("T", memo.transform, "ПАМЯТКА", 0, 5, 102, 12, Ui.Ink, TextAnchor.UpperCenter);
+            _memoText = _ui.Label("Text", memo.transform, "", 5, 17, 94, 72, Ui.Ink);
+            _memoText.lineSpacing = 0.95f;
             _targets["memo"] = (RectTransform)memo.transform;
 
-            // Лучший сотрудник
-            _ui.Image("Best", r, "frame-best", 392, 24, 52, 68);
-            _bestFace = _ui.Image("BestFace", r, "m05", 398, 30, 40, 48);
-
-            // Зал и клиент
-            _queueRoot = Ui.Rect("Queue", r, 448, 24, 190, 76);
-            _hallHint = _ui.Label("HallHint", r, "", 392, 120, 244, 40, Ui.Lamp, TextAnchor.UpperCenter, true);
-            _client = _ui.Image("Client", r, null, 470, 88, 80, 96, null, true);
-            _client.gameObject.AddComponent<ClickRelay>().OnClick = () => Game.ClickClient();
-            _targets["client"] = _client.rectTransform;
-            _clientBarBg = _ui.Image("BarBg", r, "pixel", 470, 199, 80, 3, Ui.Ink);
-            _clientBar = _ui.Image("Bar", r, "pixel", 470, 199, 80, 3, Ui.Phos);
-            _ui.Image2("Front", r, "counter-front", 386, 184);
-            _clientName = _ui.Label("Name", r, "", 392, 186, 244, 14, Ui.Lamp, TextAnchor.UpperCenter, true);
-
-            _bubble = Ui.Rect("Bubble", r, 392, 202, 244, 70);
-            _ui.Image("Bg", _bubble, "bubble_b4", 0, 0, 244, 70, null, true).gameObject.AddComponent<ClickRelay>().OnClick = () => _speech.Finish();
-            _ui.Image("Tail", _bubble, "bubble-tail", 70, -6, 10, 7);
-            _bubbleText = _ui.Label("Text", _bubble, "", 8, 6, 228, 50, Ui.Ink);
-            _bNext = _ui.Button("Next", _bubble, "btn-amber_b3", U("next"), 164, 50, 74, 16, Ui.Ink, () =>
-            {
-                if (!_speech.Done) { _speech.Finish(); return; }
-                Game.Next();
-            });
-            _targets["next"] = (RectTransform)_bNext.transform;
-
-            _bAsk = _ui.Button("Ask", r, "btn-blue_b3", U("ask"), 392, 276, 78, 18, Ui.Paper, () => Game.Ask());
-            _bAsk2 = _ui.Button("Ask2", r, "btn-blue_b3", U("ask2"), 474, 276, 70, 18, Ui.Paper, () => Game.Ask());
-            _bBribe = _ui.Button("Bribe", r, "btn-amber_b3", U("bribe"), 548, 276, 88, 18, Ui.Ink, () => Game.BribeOpen());
-            _targets["ask"] = (RectTransform)_bAsk.transform; _targets["ask2"] = (RectTransform)_bAsk2.transform; _targets["bribe"] = (RectTransform)_bBribe.transform;
-
-            _bribeBox = Ui.Rect("BribeBox", r, 392, 202, 244, 92);
-            _ui.Image("Bg", _bribeBox, "panel_b3", 0, 0, 244, 92, null, true);
-            _ui.Label("T", _bribeBox, U("bribeTitle"), 0, 8, 244, 14, Ui.Gold, TextAnchor.UpperCenter, true);
-            var tiers = Content.G["ui"]["bribeTiers"].Strings();
-            for (int i = 0; i < 3; i++)
-            {
-                int k = i;
-                var b = _ui.Button("Tier" + i, _bribeBox, "btn-amber_b3", tiers[i], 8 + i * 77, 28, 74, 22, Ui.Ink, () => Game.BribeTier(k));
-                _targets["tier" + i] = (RectTransform)b.transform;
-            }
-            _ui.Button("Cancel", _bribeBox, "btn-blue_b3", G(U("bribeCancel")), 62, 60, 120, 20, Ui.Paper, () => Game.BribeCancel());
-
-            _hintBox = _ui.Image("Hint", r, "btn-amber_b3", 392, 298, 244, 38);
-            _hintText = _ui.Label("T", _hintBox.transform, "", 6, 4, 196, 32, Ui.Ink);
-            _bHint = _ui.Button("HintNext", _hintBox.transform, "btn-paper_b3", "✓", 208, 9, 28, 20, Ui.Ink, () => Game.NextHint());
-
+            BuildHall(r);
             BuildTerminal(r);
+            BuildDesk(r);
 
-            // Стол
-            _billsRoot = Ui.Rect("Bills", r, 4, 356, 122, 122);
-            _docsRoot = Ui.Rect("Docs", r, 128, 340, 436, 140);
-            _jar = _ui.Image2("Jar", r, "jar-0", 572, 338);
-            _jarText = _ui.Label("JarText", r, "", 560, 388, 76, 14, Ui.Lamp, TextAnchor.UpperCenter, true);
-
-            _stamp = _ui.Image("Stamp", r, "stamp-ok_b4", 250, 380, 150, 34);
-            _stampText = _ui.Label("T", _stamp.transform, "", 0, 10, 150, 14, Ui.Green, TextAnchor.UpperCenter, true);
-            Ui.Show(_stamp, false);
-
-            _toast = _ui.Image("Toast", r, "toast_b3", 16, 318, 360, 18);
-            _toastText = _ui.Label("T", _toast.transform, "", 6, 2, 348, 14, Ui.Paper, TextAnchor.UpperCenter);
-            Ui.Show(_toast, false);
-
-            _hlRoot = Ui.Rect("Highlights", r, 0, 0, 640, 480);
-            _tip = _ui.Label("Tip", r, "", 0, 0, 200, 14, Ui.Lamp, TextAnchor.UpperLeft, true);
+            _hlRoot = Ui.Rect("Highlights", r, 0, 0, W, H);
+            _floatRoot = Ui.Rect("Floats", r, 0, 0, W, H);
+            _tip = _ui.Label("Tip", r, "", 0, 0, 200, 12, Ui.Lamp);
+            var outline = _tip.gameObject.AddComponent<Outline>();
+            outline.effectColor = Ui.Ink; outline.effectDistance = new Vector2(1, -1);
             Ui.Show(_tip, false);
             _loupe = _ui.Image("Loupe", r, "loupe", 0, 0, 16, 16);
             Ui.Show(_loupe, false);
 
-            // Памятка крупно
-            _memoRoot = Ui.Rect("MemoBig", r, 0, 0, 640, 480);
-            _ui.Image("Dim", _memoRoot, "pixel", 0, 0, 640, 480, new Color(0.03f, 0.03f, 0.06f, 0.75f), true).gameObject.AddComponent<ClickRelay>().OnClick = CloseMemo;
-            var big = _ui.Image("Paper", _memoRoot, "memo_b7", 150, 40, 340, 380, null, true);
-            _ui.Label("T", big.transform, U("memoTitle"), 0, 14, 340, 14, Ui.Ink, TextAnchor.UpperCenter, true);
-            _ui.Image("L", big.transform, "pixel", 16, 32, 308, 2, Ui.Ink);
-            _memoBig = _ui.Label("Text", big.transform, "", 18, 40, 304, 300, Ui.Ink);
-            _ui.Button("Close", big.transform, "btn-blue_b3", U("memoClose"), 110, 348, 120, 20, Ui.Paper, CloseMemo);
+            // Памятка крупно — лист бумаги
+            _memoRoot = Ui.Rect("MemoBig", r, 0, 0, W, H);
+            _ui.Image("Dim", _memoRoot, "pixel", 0, 0, W, H, new Color(0.03f, 0.03f, 0.06f, 0.75f), true).gameObject.AddComponent<ClickRelay>().OnClick = CloseMemo;
+            var big = _ui.Image("Paper", _memoRoot, "note_b5", 180, 30, 280, 300, null, true);
+            _ui.Label("T", big.transform, U("memoTitle"), 0, 10, 280, 14, Ui.Ink, TextAnchor.UpperCenter, true);
+            _ui.Image("L", big.transform, "pixel", 12, 27, 256, 1, Ui.Ink);
+            _memoBig = _ui.Label("Text", big.transform, "", 14, 32, 252, 230, Ui.Ink);
+            _ui.Button("Close", big.transform, "blue", U("memoClose"), 90, 270, 100, 20, Ui.Paper, CloseMemo);
             Ui.Show(_memoRoot, false);
         }
 
-        private string _stampClient;
-
-        /// <summary>Памятка на доске: строки обрезаны по ширине, не больше 7; полностью — по клику.</summary>
-        private static string MemoShort(Game g)
+        private void BuildHall(Transform r)
         {
-            const int width = 27, max = 7;
-            var lines = new List<string>();
-            foreach (var l in g.MemoLines)
-                lines.AddRange(Wrap((l.tag != "" ? l.tag + ": " : "") + l.text.Replace("\n", " "), width));
-            if (lines.Count > max) { lines = lines.Take(max - 1).ToList(); lines.Add("▸ клик — вся памятка"); }
-            return string.Join("\n", lines);
-        }
+            // Клиент за стеклом: маска, чтобы при входе и уходе он «поднимался» из-за стойки
+            _hall = Ui.Rect("Hall", r, 400, 0, 240, 188);
+            _hall.gameObject.AddComponent<RectMask2D>();
+            _client = _ui.Image("Client", _hall, null, ClientRest.x, ClientRest.y, 80, 96, null, true);
+            _client.gameObject.AddComponent<ClickRelay>().OnClick = () => Game.ClickClient();
+            _targets["client"] = _client.rectTransform;
+            _ui.Image2("Front", r, "counter-front", 394, 164);
+            _patience = _ui.Image("Patience", r, "pixel", 486, 178, 114, 4, Ui.Phos);
+            _hallHint = _ui.Label("HallHint", r, "", 402, 92, 236, 30, Ui.Lamp, TextAnchor.UpperCenter);
 
-        /// <summary>Перенос по словам для моноширинного шрифта.</summary>
-        private static List<string> Wrap(string s, int width)
-        {
-            var res = new List<string>();
-            var line = "";
-            foreach (var w in s.Split(' '))
+            // Облачко реплики — сверху, вместо очереди. Имя — ярлычок над облачком.
+            _bubble = Ui.Rect("Bubble", r, BubX, BubY, BubW, BubH + 10);
+            _bubbleBg = _ui.Image("Bg", _bubble, "bubble_b4", 0, 0, BubW, BubH, null, true);
+            _bubbleBg.gameObject.AddComponent<ClickRelay>().OnClick = BubbleClick;
+            _ui.Image1("Tail", _bubble, "bubble-tail", 112, BubH - 2);
+            _bubbleText = _ui.Label("Text", _bubble, "", 8, 7, BubW - 18, BubH - 10, Ui.Ink);
+            _bubbleMore = _ui.Label("More", _bubble, "▾", BubW - 12, BubH - 14, 10, 12, Ui.RedDark);
+            _nameTag = _ui.Image("NameTag", r, "tag_b3", BubX + 4, 2, 100, 15);
+            _nameText = _ui.Label("Name", _nameTag.transform, "", 5, 1, 300, 12, Ui.Ink);
+            _bNext = _ui.Button("Next", r, "amber", U("next"), 554, 70, 84, 20, Ui.Ink, () =>
             {
-                if (line.Length == 0) line = w;
-                else if (line.Length + 1 + w.Length <= width) line += " " + w;
-                else { res.Add(line); line = w; }
-                while (line.Length > width) { res.Add(line.Substring(0, width)); line = line.Substring(width); }
-            }
-            if (line.Length > 0) res.Add(line);
-            return res;
-        }
+                if (!SpeechDone) { BubbleClick(); return; }
+                Game.Next();
+            });
+            _targets["next"] = (RectTransform)_bNext.transform;
 
-        private void CloseMemo() { _memoOpen = false; Ui.Show(_memoRoot, false); }
+            _bAsk = _ui.Button("Ask", r, "blue", U("ask"), 554, 94, 84, 20, Ui.Paper, () => Game.Ask());
+            _bAsk2 = _ui.Button("Ask2", r, "blue", U("ask2"), 554, 116, 84, 20, Ui.Paper, () => Game.Ask());
+            _bBribe = _ui.Button("Bribe", r, "amber", U("bribe"), 554, 138, 84, 20, Ui.Ink, () => Game.BribeOpen());
+            _targets["ask"] = (RectTransform)_bAsk.transform; _targets["ask2"] = (RectTransform)_bAsk2.transform; _targets["bribe"] = (RectTransform)_bBribe.transform;
+
+            _bribeBox = Ui.Rect("BribeBox", r, BubX, 4, BubW, 62);
+            _ui.Image("Bg", _bribeBox, "dlg_b4", 0, 0, BubW, 62, null, true);
+            _ui.Label("T", _bribeBox, U("bribeTitle"), 0, 5, BubW, 12, Ui.Gold, TextAnchor.UpperCenter);
+            var tiers = Content.G["ui"]["bribeTiers"].Strings();
+            for (int i = 0; i < 3; i++)
+            {
+                int k = i;
+                var b = _ui.Button("Tier" + i, _bribeBox, "amber", tiers[i], 7 + i * 67, 19, 64, 20, Ui.Ink, () => Game.BribeTier(k));
+                _targets["tier" + i] = (RectTransform)b.transform;
+            }
+            _ui.Button("Cancel", _bribeBox, "blue", G(U("bribeCancel")), 56, 40, 100, 18, Ui.Paper, () => Game.BribeCancel());
+
+            // Подсказка — жёлтый стикер слева от клиента
+            _hintBox = _ui.Image("Hint", r, "note_b5", 400, 70, 84, 94);
+            _hintTitle = _ui.Label("T", _hintBox.transform, "", 5, 3, 50, 12, Ui.RedDark);
+            _hintText = _ui.Label("Text", _hintBox.transform, "", 5, 16, 75, 76, Ui.Ink);
+            _bHint = _ui.Button("HintNext", _hintBox.transform, "paper", "✓", 58, 2, 22, 16, Ui.Ink, () => Game.NextHint());
+        }
 
         private void BuildTerminal(Transform r)
         {
-            _termHeader = _ui.Label("Header", r, "", 22, 168, 180, 14, Ui.Phos);
-            _termRight = _ui.Label("Right", r, "", 202, 168, 168, 14, Ui.Gold, TextAnchor.UpperRight);
-            _ui.Image("Line", r, "pixel", 22, 182, 348, 1, Ui.PhosDim);
+            _termHeader = _ui.Label("Header", r, "", TermX, TermY + 1, 118, 12, Ui.Phos);
+            _termRight = _ui.Label("Right", r, "", TermX + 120, TermY + 1, TermW - 120, 12, Ui.Gold, TextAnchor.UpperRight);
+            _ui.Image("Line", r, "pixel", TermX, TermY + 13, TermW, 1, Ui.PhosDim);
             var order = Content.ServiceOrder;
             for (int i = 0; i < order.Count; i++)
             {
                 string s = order[i];
-                var b = _ui.Button("Tab-" + s, r, "tab-off_b2", Content.Tab(s), 22 + i * 50, 186, 48, 14, Ui.Phos, () => Game.SelectOp(s));
-                b.GetComponentInChildren<Text>().fontStyle = FontStyle.Normal;
-                Ui.Place(b.GetComponentInChildren<Text>().rectTransform, 1, 1, 46, 13);
-                _tabs[s] = b;
-                _targets["op:" + s] = (RectTransform)b.transform;
+                var img = _ui.Image("Tab-" + s, r, "tab-off_b2", TermX + i * 20, TermY + 16, 18, 14, null, true);
+                var b = img.gameObject.AddComponent<Button>();
+                b.transition = Selectable.Transition.None;
+                b.targetGraphic = img;
+                b.onClick.AddListener(() => { _sfx.Play("click"); Game.SelectOp(s); });
+                img.gameObject.AddComponent<Hover>();
+                var tip = img.gameObject.AddComponent<Tip>(); tip.Root = this; tip.Text = Content.Svc(s);
+                var icon = _ui.Image("Icon", img.transform, "ico-" + s + "-off", 3, 2, 12, 10);
+                _tabs[s] = (b, icon);
+                _targets["op:" + s] = img.rectTransform;
             }
-            _fieldsRoot = Ui.Rect("Fields", r, 22, 206, 348, 70);
-            _termStatus = _ui.Label("Status", r, "", 22, 274, 348, 14, Ui.Red);
-            _bDo = _ui.Button("Do", r, "btn-green_b3", U("do"), 22, 292, 168, 22, Ui.Paper, () => Game.Execute());
-            _bRefuse = _ui.Button("Refuse", r, "btn-red_b3", U("refuse"), 202, 292, 168, 22, Ui.Paper, () => Game.ToggleRefuse());
-            _bRefOk = _ui.Button("RefuseOk", r, "btn-red_b3", U("refuseOk"), 22, 292, 168, 22, Ui.Paper, () => Game.ConfirmRefuse());
-            _bRefBack = _ui.Button("RefuseBack", r, "btn-blue_b3", U("refuseBack"), 202, 292, 168, 22, Ui.Paper, () => Game.BackFromRefuse());
+            _termOp = _ui.Label("Op", r, "", TermX + order.Count * 20 + 4, TermY + 17, TermW - order.Count * 20 - 4, 12, Ui.Lamp);
+            _fieldsRoot = Ui.Rect("Fields", r, TermX, TermY + 34, TermW, 70);
+            _termStatus = _ui.Label("Status", r, "", TermX, TermY + 102, TermW, 24, Ui.Red);
+            _bDo = _ui.Button("Do", r, "green", U("do"), TermX, TermY + 128, 114, 22, Ui.Paper, () => Game.Execute());
+            _bRefuse = _ui.Button("Refuse", r, "red", U("refuse"), TermX + 122, TermY + 128, 114, 22, Ui.Paper, () => Game.ToggleRefuse());
+            _bRefOk = _ui.Button("RefuseOk", r, "red", U("refuseOk"), TermX, TermY + 128, 114, 22, Ui.Paper, () => Game.ConfirmRefuse());
+            _bRefBack = _ui.Button("RefuseBack", r, "blue", U("refuseBack"), TermX + 122, TermY + 128, 114, 22, Ui.Paper, () => Game.BackFromRefuse());
             _targets["do"] = (RectTransform)_bDo.transform; _targets["refuse"] = (RectTransform)_bRefuse.transform;
             _targets["refuseOk"] = (RectTransform)_bRefOk.transform; _targets["refuseBack"] = (RectTransform)_bRefBack.transform;
-            _termEmpty = _ui.Label("Empty", r, "", 22, 220, 348, 60, Ui.PhosDim, TextAnchor.UpperCenter, true);
-            _miniRoot = Ui.Rect("Mini", r, 16, 184, 360, 140);
+            _termEmpty = _ui.Label("Empty", r, "", TermX, TermY + 50, TermW, 60, Ui.PhosDim, TextAnchor.UpperCenter, true);
+            _miniRoot = Ui.Rect("Mini", r, TermX - 2, TermY + 15, TermW + 4, 137);
+        }
+
+        private void BuildDesk(Transform r)
+        {
+            _lampPool = _ui.Image2("LampPool", r, "lamp-pool-0", Pool.x, Pool.y);
+            _lampHead = _ui.Image2("LampHead", r, "lamp-head-0", 6, 206);
+            _bCall = _ui.Button("Call", r, "red", "", 518, 198, 120, 26, Ui.Phos, () => Game.NextClient());
+            _callText = _bCall.GetComponent<PressFx>().Label;
+            _bCall.GetComponent<PressFx>().Custom = "call-";
+            Ui.Place(_callText.rectTransform, 21, 7, 96, 12);
+            Ui.SetText(_callText, U("nextClient"));
+            _targets["call"] = (RectTransform)_bCall.transform;
+            _waiting = _ui.Label("Waiting", r, "", 520, 227, 60, 12, Ui.Fog);
+            _jarText = _ui.Label("JarText", r, "", 566, 227, 72, 12, Ui.Lamp, TextAnchor.UpperRight);
+            _jar = _ui.Image2("Jar", r, "jar-0", 524, 240);
+            _desk = Ui.Rect("Desk", r, 0, 0, W, H);
+            _stamp = _ui.Image1("Stamp", r, "stamp", StampRest.x, StampRest.y);
+        }
+
+        private void OpenMemo() { _memoOpen = true; Ui.Show(_memoRoot, true); }
+        private void CloseMemo() { _memoOpen = false; Ui.Show(_memoRoot, false); }
+
+        /// <summary>Памятка на доске: коротко, по строке на правило; цветной ярлык — что это за правило.</summary>
+        private string MemoCompact(Game g)
+        {
+            var r = g.Rules;
+            if (r == null) return "";
+            string Tag(string t, Color c) => "<color=#" + Ui.Hex(c) + ">" + t + "</color> ";
+            var l = new List<string>();
+            if (g.Day <= 5) l.Add(U("memoCheckShort"));
+            if (r.ShowRates) l.Add(Tag("КУРС", Ui.Green) + $"${r.Rates["USD"]} €{r.Rates["EUR"]} £{r.Rates["GBP"]}");
+            if (r.ShowTransfer)
+            {
+                l.Add(Tag("СТОП", Ui.RedDark) + string.Join(", ", r.Stop.Select(id => Content.Country(id).Name)));
+                l.Add(Tag("ЛИМИТ", Ui.Blue) + Txt.Money(r.Limit));
+            }
+            if (r.BannedColor != null) l.Add(Tag("НЕТ", Ui.RedDark) + "карт: " + r.BannedColor);
+            if (r.ShowDeposit) l.Add(Tag("ВКЛАД", Ui.Blue) + Txt.Fill(U("memoDepositShort"), "sum", Txt.Money(r.CertSum)));
+            if (r.ShowCrypto) l.Add(Tag("КРИПТО", Ui.RedDark) + Txt.Fill(U("memoCryptoShort"), "n", r.Blacklist.Count));
+            // Не влезает — последняя строка «клик — вся памятка»
+            const float w = 94, h = 70;
+            string text = string.Join("\n", l);
+            if (_ui.Measure(text, w) <= h) return text;
+            while (l.Count > 1 && _ui.Measure(string.Join("\n", l) + "\n" + U("memoClick"), w) > h) l.RemoveAt(l.Count - 1);
+            return string.Join("\n", l) + "\n" + U("memoClick");
         }
 
         // ================= Обновление =================
+        private string _memoKey;
+
         private void RefreshCounter(float dt)
         {
             var g = Game;
             var c = g.Current;
             var S = g.S;
 
-            // Окно и предметы
             _ui.SetSprite(_sky, "sky-" + g.Weather);
             Ui.Show(_rain, g.Weather >= 3);
             if (g.Weather >= 3) _ui.SetSprite(_rain, (g.Weather == 4 ? "rainh-" : "rain-") + ((int)(Time.time * 8) % 3));
@@ -251,69 +275,43 @@ namespace BankOrBali.View
             bool uv = c != null && (c.Bills.Count > 0 || c.Ejected != null) && !c.Vip;
             _ui.SetSprite(_lampHead, uv ? "lamp-head-1" : "lamp-head-0");
             _ui.SetSprite(_lampPool, uv ? "lamp-pool-1" : "lamp-pool-0");
-            _ui.SetSprite(_bestFace, S.PortraitUp ? S.Hero.Face : "m05");
+            // Лампа чуть мерцает
+            _lampPool.color = new Color(1, 1, 1, 0.85f + 0.15f * ((int)(Time.time * 6) % 3 == 0 ? 0 : 1));
 
-            Ui.SetText(_topLeft, $"ЧЕСТНОБАНК · {Content.Weekday(g.Day).ToUpperInvariant()} {Txt.Date(g.Today)} · ДЕНЬ {g.Day} из {Content.Days}");
-            Ui.SetText(_topRight, g.W1 ? Txt.Fill(U("wallet"), "n", Txt.Money(S.Money)) : "");
-            Ui.Show(_jar, !g.W1);
-            Ui.Show(_jarText, !g.W1);
-            if (!g.W1)
+            if (g.W1)
+            {
+                Ui.SetText(_jarText, Txt.Fill(U("wallet"), "n", Txt.Money(S.Money)));
+                _ui.SetSprite(_jar, "wallet");
+                _jar.rectTransform.sizeDelta = new Vector2(36, 28);
+                Ui.Move(_jar, 524, 256);
+            }
+            else
             {
                 int price = Content.N["baliPrice"].Int;
                 _ui.SetSprite(_jar, "jar-" + Mathf.Clamp(S.Money * 4 / Mathf.Max(1, price), 0, 3));
+                _jar.rectTransform.sizeDelta = new Vector2(36, 48);
+                Ui.Move(_jar, 524, 240);
                 Ui.SetText(_jarText, Txt.Money(S.Money));
             }
-            Ui.SetText(_memoText, MemoShort(g));
-            if (_memoOpen) Ui.SetText(_memoBig, string.Join("\n\n", g.MemoLines.Select(l => (l.tag != "" ? l.tag + ": " : "") + l.text)));
+            if (_moneySeen != int.MinValue && S.Money > _moneySeen) FloatText("+" + Txt.Money(S.Money - _moneySeen), 560, 236, Ui.Lamp);
+            _moneySeen = S.Money;
 
-            RefreshQueue();
+            string memoKey = g.Day + ":" + g.Half;
+            if (memoKey != _memoKey) { _memoKey = memoKey; Ui.SetText(_memoText, MemoCompact(g)); }
+            if (_memoOpen) Ui.SetText(_memoBig, string.Join("\n\n", g.MemoLines.Select(l => (l.tag != "" ? "<b>" + l.tag + "</b>: " : "") + l.text)));
+
             RefreshClient(dt);
-            RefreshTerminal();
-            RefreshDesk();
+            RefreshTerminal(dt);
+            RefreshDesk(dt);
             RefreshFeedback(dt);
         }
 
-        private string FaceOf(Client c) => c.Face;
-
-        private void RefreshQueue()
+        private void FloatText(string text, float x, float y, Color color)
         {
-            var g = Game;
-            string key = string.Join(",", g.Queue.Select(q => q.Id));
-            if (key != _queueKey)
-            {
-                _queueKey = key;
-                Ui.Clear(_queueRoot);
-                _queueUi.Clear();
-                int shown = Mathf.Min(g.Queue.Count, 5);
-                for (int i = 0; i < shown; i++)
-                {
-                    var q = g.Queue[i];
-                    int idx = i;
-                    float x = i * 36;
-                    var f = _ui.Image("Q" + i, _queueRoot, FaceOf(q), x, 8, 40, 48, null, true);
-                    f.gameObject.AddComponent<ClickRelay>().OnClick = () => { _sfx.Play("click"); Game.CallNext(Game.Queue.IndexOf(q)); };
-                    f.gameObject.AddComponent<Hover>();
-                    var tip = f.gameObject.AddComponent<Tip>();
-                    tip.Root = this; tip.Text = q.Grey ? U("grey") : q.Name;
-                    _targets["queue" + i] = f.rectTransform;
-                    Image bar = null;
-                    if (!q.Grey)
-                    {
-                        _ui.Image("BarBg", _queueRoot, "pixel", x + 4, 2, 32, 4, Ui.Ink);
-                        bar = _ui.Image("Bar", _queueRoot, "pixel", x + 4, 2, 32, 4, Ui.Phos);
-                    }
-                    else _ui.Label("Grey", _queueRoot, "…", x + 4, -6, 32, 14, Ui.Mist, TextAnchor.UpperCenter);
-                    _queueUi.Add((q, bar));
-                }
-                if (g.Queue.Count > shown) _ui.Label("More", _queueRoot, "+" + (g.Queue.Count - shown), 0, 58, 186, 14, Ui.Fog, TextAnchor.UpperRight, true);
-            }
-            foreach (var (q, bar) in _queueUi)
-            {
-                if (bar == null) continue;
-                Ui.Show(bar.transform.parent.Find("BarBg"), g.PatienceOn);
-                Ui.Show(bar, g.PatienceOn);
-                SetBar(bar, q.Patience, 32);
-            }
+            var t = _ui.Label("Float", _floatRoot, text, x - 40, y, 80, 12, color, TextAnchor.UpperCenter);
+            var sh = t.gameObject.AddComponent<Shadow>();
+            sh.effectColor = Ui.Ink; sh.effectDistance = new Vector2(1, -1);
+            _tw.Move(t, new Vector2(x - 40, y), new Vector2(x - 40, y - 22), 1.1f, 0, () => Destroy(t.gameObject));
         }
 
         private static void SetBar(Image bar, double p, float w)
@@ -323,32 +321,85 @@ namespace BankOrBali.View
             bar.color = v > 0.5f ? Ui.Phos : v > 0.25f ? Ui.Gold : Ui.Red;
         }
 
+        private bool SpeechDone => _speech.Done && _speechPage >= _speechPages.Count - 1;
+
+        private void BubbleClick()
+        {
+            if (!_speech.Done) { _speech.Finish(); return; }
+            if (_speechPage < _speechPages.Count - 1) { _speechPage++; _speech.Set(_speechPages[_speechPage]); }
+        }
+
+        /// <summary>Делит реплику на страницы, которые целиком влезают в облачко.</summary>
+        private void Paginate(string text)
+        {
+            _speechPages.Clear();
+            _speechPage = 0;
+            float w = BubW - 18, h = BubH - 10;
+            var words = (text ?? "").Split(' ');
+            string page = "";
+            foreach (var word in words)
+            {
+                string probe = page.Length == 0 ? word : page + " " + word;
+                if (page.Length > 0 && _ui.Measure(probe, w) > h) { _speechPages.Add(page); page = word; }
+                else page = probe;
+            }
+            _speechPages.Add(page);
+            _speech.Set(_speechPages[0]);
+            _speech.Shown = 0;
+        }
+
         private void RefreshClient(float dt)
         {
             var g = Game;
             var c = g.Current;
-            Ui.Show(_client, c != null);
-            Ui.Show(_clientName, c != null);
-            bool bar = c != null && g.PatienceOn && !g.Busy;
-            Ui.Show(_clientBar, bar); Ui.Show(_clientBarBg, bar);
-            if (bar) SetBar(_clientBar, c.Patience, 80);
-            if (c != null)
+
+            // Вход и уход: лицо уезжает вниз за стойку, новое поднимается
+            string id = c?.Id;
+            if (id != _clientShown && !_clientMoving)
             {
-                _ui.SetSprite(_client, FaceOf(c));
-                Ui.SetText(_clientName, c.Name + (c.Vip ? " · VIP" : ""));
+                var down = new Vector2(ClientRest.x, 190);
+                if (_clientShown != null)
+                {
+                    _clientMoving = true;
+                    _tw.Move(_client, Ui.Pos(_client), down, 0.25f, 0, () => { _clientMoving = false; _clientShown = null; });
+                }
+                else if (c != null)
+                {
+                    _clientShown = id;
+                    _ui.SetSprite(_client, c.Face);
+                    _tw.Move(_client, down, ClientRest, 0.35f);
+                    _sfx.Play("click");
+                }
             }
-            string hall = c == null && !g.Busy ? (g.Queue.Any(q => !q.Grey) ? U("free") + "\n" + U("invite") : U("free")) : "";
-            Ui.SetText(_hallHint, hall);
+            Ui.Show(_client, _clientShown != null || _clientMoving);
+            if (c != null && _clientShown == c.Id) _ui.SetSprite(_client, FaceFrame(c.Face, !_speech.Done, c.Id.GetHashCode() % 7));
+            // Лёгкое «дыхание»
+            if (c != null && !_tw.Busy(_client)) Ui.Move(_client, ClientRest.x, ClientRest.y + ((int)(Time.time * 1.5f) % 2));
+
+            bool bar = c != null && g.PatienceOn && !g.Busy && !c.Grey;
+            Ui.Show(_patience, bar);
+            if (bar) SetBar(_patience, c.Patience, 114);
+
+            Ui.SetText(_hallHint, c == null && !g.Busy && g.Waiting > 0 ? U("invite") + " ▾" : "");
 
             // Облачко
-            if (g.SpeechSeq != _speechSeen) { _speechSeen = g.SpeechSeq; _speech.Set(g.Speech); _speech.Shown = 0; }
-            bool hasSpeech = !string.IsNullOrEmpty(g.Speech);
+            if (g.SpeechSeq != _speechSeen) { _speechSeen = g.SpeechSeq; Paginate(g.Speech); }
+            bool hasSpeech = !string.IsNullOrEmpty(g.Speech) && c != null;
             Ui.Show(_bubble, hasSpeech && g.Mode != Mode.Bribe);
+            Ui.Show(_nameTag, hasSpeech && g.Mode != Mode.Bribe && !c.Grey);
+            if (c != null)
+            {
+                string name = c.Name + (c.Vip ? " · VIP" : "");
+                if (_nameText.text != name) { Ui.SetText(_nameText, name); Ui.Place(_nameTag.rectTransform, BubX + 4, 2, _ui.Width(name) + 10, 15); }
+            }
             Ui.SetText(_bubbleText, _speech.Step(dt, () => _sfx.Play("type")));
-            Ui.Show(_bNext, g.CanNext);
+            bool morePages = _speechPage < _speechPages.Count - 1;
+            Ui.Show(_bubbleMore, _speech.Done && morePages);
+            Ui.Move(_bubbleMore, BubW - 12, BubH - 14 + ((int)(Time.time * 3) % 2));
+            Ui.Show(_bNext, g.CanNext && hasSpeech);
             if (g.NudgeSeq != _nudgeSeen) { _nudgeSeen = g.NudgeSeq; _nudgeT = 0.3f; _sfx.Play("bad"); }
             _nudgeT -= dt;
-            _bubble.anchoredPosition = new Vector2(392 + (_nudgeT > 0 ? (Mathf.Floor(_nudgeT * 30) % 2 == 0 ? 2 : -2) : 0), -202);
+            _bubble.anchoredPosition = new Vector2(BubX + (_nudgeT > 0 ? (Mathf.Floor(_nudgeT * 30) % 2 == 0 ? 2 : -2) : 0), -BubY);
 
             bool normal = c != null && !g.Busy && g.Mode == Mode.Normal;
             Ui.Show(_bAsk, g.AskOn && c != null && !g.Busy);
@@ -356,40 +407,48 @@ namespace BankOrBali.View
             Ui.Show(_bBribe, g.BribeOn && c != null && !g.Busy);
             if (c != null)
             {
-                _ui.SetEnabled(_bAsk, normal && c.Asked == 0, "btn-blue_b3");
-                _ui.SetEnabled(_bAsk2, normal && c.Asked == 1, "btn-blue_b3");
-                _ui.SetEnabled(_bBribe, normal && c.Deal == 0, "btn-amber_b3");
+                _ui.SetButton(_bAsk, normal && c.Asked == 0);
+                _ui.SetButton(_bAsk2, normal && c.Asked == 1);
+                _ui.SetButton(_bBribe, normal && c.Deal == 0);
             }
             Ui.Show(_bribeBox, g.Mode == Mode.Bribe);
 
             string hint = g.Hint;
-            Ui.Show(_hintBox, hint != null && c != null && !g.Busy);
-            if (hint != null) Ui.SetText(_hintText, $"Подсказка {g.HintIndex + 1}/{g.Hints.Count}: {hint}");
+            bool showHint = hint != null && c != null && !g.Busy;
+            Ui.Show(_hintBox, showHint);
+            if (showHint)
+            {
+                Ui.SetText(_hintTitle, Txt.Fill(U("hintTitle"), "i", g.HintIndex + 1, "n", g.Hints.Count));
+                Ui.SetText(_hintText, hint);
+            }
         }
 
-        private void RefreshTerminal()
+        private void RefreshTerminal(float dt)
         {
             var g = Game;
             var c = g.Current;
-            string wd = Content.Weekday(g.Day).ToUpperInvariant();
-            Ui.SetText(_termHeader, Txt.Fill(U("terminal"), "wd", wd, "date", Txt.Date(g.Today)));
+            Ui.SetText(_termHeader, Content.Weekday(g.Day).ToUpperInvariant() + " " + g.Today.ToString("dd.MM") + " · ДЕНЬ " + g.Day);
             var q = g.Quota;
             string right = c != null && c.Vip ? Txt.Fill(U("vipOp"), "i", c.OpIndex + 1, "n", c.Ops.Count) : q.need > 0 ? Txt.Fill(U("quota"), "n", g.DoneToday, "m", q.need) : "";
             Ui.SetText(_termRight, right);
 
             bool mini = g.Mode == Mode.Mini;
             bool refuse = g.Mode == Mode.Refuse;
-            bool has = c != null;
+            bool has = c != null && !c.Grey;
             var unlocked = g.Unlocked;
             foreach (var kv in _tabs)
             {
                 bool vis = has && !mini && unlocked.Contains(kv.Key);
-                Ui.Show(kv.Value, vis);
+                Ui.Show(kv.Value.b, vis);
                 if (!vis) continue;
                 bool on = g.Op == kv.Key;
-                _ui.SetSprite((Image)kv.Value.targetGraphic, on ? "tab-on_b2" : "tab-off_b2");
-                kv.Value.GetComponentInChildren<Text>().color = on ? Ui.Ink : refuse ? Ui.PhosDim : Ui.Phos;
+                _ui.SetSprite((Image)kv.Value.b.targetGraphic, on ? "tab-on_b2" : "tab-off_b2");
+                _ui.SetSprite(kv.Value.icon, "ico-" + kv.Key + (on ? "-on" : "-off"));
+                kv.Value.icon.color = refuse && !on ? new Color(1, 1, 1, 0.4f) : Color.white;
             }
+            Ui.Show(_termOp, has && !mini);
+            Ui.SetText(_termOp, g.Op != null ? Content.Svc(g.Op) : "");
+
             // Поля операции
             string key = has && !mini ? g.Op ?? "" : "";
             if (key != _fieldsFor)
@@ -403,48 +462,59 @@ namespace BankOrBali.View
                     for (int i = 0; i < fields.Count; i++)
                     {
                         string f = fields[i];
-                        _ui.Label("L" + i, _fieldsRoot, Content.FieldLabel(f) + ":", 0, i * 17 + 2, 92, 14, Ui.PhosDim);
-                        var box = _ui.Image("F" + i, _fieldsRoot, "field_b2", 94, i * 17, 254, 15, null, true);
+                        _ui.Label("L" + i, _fieldsRoot, Content.FieldLabel(f), 0, i * 17 + 2, 62, 12, Ui.PhosDim);
+                        var box = _ui.Image("F" + i, _fieldsRoot, "field_b2", 64, i * 17, TermW - 64, 15, null, true);
                         box.gameObject.AddComponent<ClickRelay>().OnClick = () => Game.ClearInput(f);
-                        var val = _ui.Label("V", box.transform, "", 4, 1, 246, 14, Ui.Phos);
+                        var val = _ui.Label("V", box.transform, "", 4, 1, TermW - 72, 12, Ui.Phos);
+                        val.horizontalOverflow = HorizontalWrapMode.Overflow;
                         _fieldUi.Add((f, box, val));
                         _targets["field:" + f] = box.rectTransform;
                     }
                 }
             }
+            bool caret = (int)(Time.time * 2) % 2 == 0;
             foreach (var (f, box, val) in _fieldUi)
             {
                 g.Inputs.TryGetValue(f, out var v);
-                Ui.SetText(val, v ?? "");
-                _ui.SetSprite(box, g.NeedField == f ? "field-need_b2" : "field_b2");
+                bool need = g.NeedField == f;
+                Ui.SetText(val, (v ?? "") + (need && caret ? "_" : ""));
+                _ui.SetSprite(box, need ? "field-need_b2" : "field_b2");
             }
             Ui.Show(_fieldsRoot, has && !mini);
 
-            // Строка состояния
+            // Строка состояния: сначала свежее сообщение (3 с), потом — что делать сейчас
+            if (g.ToastSeq != _toastSeen)
+            {
+                _toastSeen = g.ToastSeq;
+                _toastT = 3f;
+                if (g.ToastBad) _sfx.Play("bad");
+                else if (g.Toast.StartsWith("«Благодарность»")) _sfx.Play("coin");
+            }
+            _toastT -= dt;
             string status = "";
             Color sc = Ui.Red;
-            if (has && refuse) { status = g.Refusal != null ? Txt.Fill(U("reason"), "reason", g.Refusal.Label) : U("refuseHint"); sc = g.Refusal != null ? Ui.Red : Ui.Lamp; }
+            if (_toastT > 0 && !string.IsNullOrEmpty(g.Toast)) { status = "▶ " + g.Toast; sc = g.ToastBad ? Ui.Red : Ui.Lamp; }
+            else if (has && refuse) { status = g.Refusal != null ? Txt.Fill(U("reason"), "reason", g.Refusal.Label) : U("refuseHint"); sc = g.Refusal != null ? Ui.Red : Ui.Lamp; }
             else if (has && c.Deal > 0) { status = Txt.Fill(U("deal"), "n", c.Deal); sc = Ui.Gold; }
-            else if (has && !c.Vip && c.Bills.Count > 0) { status = Txt.Fill(U("uvChecked"), "n", g.BillsChecked, "m", c.Bills.Count); sc = g.BillsChecked == c.Bills.Count ? Ui.PhosDim : Ui.Lamp; }
+            else if (has && !c.Vip && c.Bills.Count > 0 && g.BillsChecked < c.Bills.Count) { status = Txt.Fill(U("uvChecked"), "n", g.BillsChecked, "m", c.Bills.Count) + "\n" + U("dragBill"); sc = Ui.Lamp; }
             else if (has && g.Op == null) { status = "Выберите операцию на вкладке."; sc = Ui.PhosDim; }
             else if (has && g.NeedField != null) status = Content.Msg("fillAll");
             else if (has && g.Op != null) { status = "Кликайте значения в документах — они перенесутся сюда."; sc = Ui.PhosDim; }
             Ui.SetText(_termStatus, status);
             _termStatus.color = sc;
-            Ui.Show(_termStatus, has && !mini);
+            Ui.Show(_termStatus, !mini && status != "");
 
             bool busy = g.Busy;
             Ui.Show(_bDo, has && !refuse && !mini && !busy);
             Ui.Show(_bRefuse, has && !refuse && !mini && !busy);
             Ui.Show(_bRefOk, has && refuse && !busy);
             Ui.Show(_bRefBack, has && refuse && !busy);
-            if (has && refuse) _ui.SetEnabled(_bRefOk, g.Refusal != null, "btn-red_b3");
-            if (has && !refuse && !mini) { _ui.SetEnabled(_bDo, g.Mode == Mode.Normal, "btn-green_b3"); _ui.SetEnabled(_bRefuse, g.Mode == Mode.Normal, "btn-red_b3"); }
+            if (has && refuse) _ui.SetButton(_bRefOk, g.Refusal != null);
+            if (has && !refuse && !mini) { _ui.SetButton(_bDo, g.Mode == Mode.Normal); _ui.SetButton(_bRefuse, g.Mode == Mode.Normal); }
 
-            Ui.Show(_termEmpty, !has);
-            Ui.SetText(_termEmpty, !has ? (g.Queue.Any(x => !x.Grey) ? "ОКНО №3 СВОБОДНО\n\nКликните клиента в очереди справа" : "ОКНО №3 СВОБОДНО") : "");
+            Ui.Show(_termEmpty, c == null);
+            Ui.SetText(_termEmpty, c == null ? U("free") : "");
 
-            // Мини-игры
             string mf = mini ? g.Mini + ":" + c?.Id : null;
             if (mf != _miniFor) { _miniFor = mf; BuildMini(); }
             Ui.Show(_miniRoot, mini);
@@ -452,18 +522,28 @@ namespace BankOrBali.View
         }
 
         // ================= Документы и купюры =================
-        private void RefreshDesk()
+        private void RefreshDesk(float dt)
         {
             var g = Game;
             var c = g.Current;
-            string key = c == null ? "" : c.Id + ":" + c.OpIndex + ":" + c.Docs.Count + ":" + c.Bills.Count + ":" + (c.Ejected != null) + ":" + g.S.Scanner;
+            // Кнопка вызова: горит, когда можно позвать следующего
+            bool can = g.CanCallNext;
+            _ui.SetButton(_bCall, can);
+            _callText.color = can ? ((int)(Time.time * 2) % 2 == 0 ? Ui.Phos : Ui.Lamp) : Ui.PhosDim;
+            Ui.SetText(_waiting, Txt.Fill(U("waiting"), "n", g.Waiting));
+
+            string key = c == null || c.Grey ? "" : c.Id + ":" + c.OpIndex + ":" + c.Docs.Count + ":" + c.Bills.Count + ":" + (c.Ejected != null) + ":" + g.S.Scanner;
             if (key != _deskKey)
             {
+                bool sameClient = _deskKey.Split(':')[0] == key.Split(':')[0];
                 _deskKey = key;
-                Ui.Clear(_docsRoot); Ui.Clear(_billsRoot);
+                Ui.Clear(_desk);
                 _docMarks.Clear(); _billUi.Clear();
-                foreach (var id in DocId) { _targets.Remove("doc:" + id); }
-                if (c != null) BuildDesk(c);
+                _stampDoc = null;
+                if (!sameClient) _billPos.Clear();
+                foreach (var d in DocId) _targets.Remove("doc:" + d);
+                _targets.Remove("bills");
+                if (c != null && !c.Grey) BuildDeskFor(c, !sameClient);
             }
             foreach (var (d, k, mark) in _docMarks)
             {
@@ -471,116 +551,169 @@ namespace BankOrBali.View
                 Ui.Show(mark, m != Mark.None);
                 if (m != Mark.None) _ui.SetSprite(mark, m == Mark.Ok ? "mark-ok_b2" : m == Mark.Bad ? "mark-bad_b2" : "mark-pick_b2");
             }
-            foreach (var (b, dot, mark) in _billUi)
+            bool blink = (int)(Time.time * 4) % 2 == 0;
+            foreach (var (b, img, dot, mark) in _billUi)
             {
-                Ui.Show(dot, b.Scanned);
-                if (b.Scanned) _ui.SetSprite(dot, b.Fake ? ((int)(Time.time * 4) % 2 == 0 ? "uv-bad" : "uv-ok") : "uv-ok");
-                if (b.Scanned && b.Fake) _ui.SetSprite(dot, (int)(Time.time * 4) % 2 == 0 ? "uv-bad" : "pixel");
+                Ui.Show(dot, b.Scanned && (!b.Fake || blink));
+                if (b.Scanned) _ui.SetSprite(dot, b.Fake ? "uv-bad" : "uv-ok");
                 Ui.Show(mark, b.Mark != Mark.None);
                 if (b.Mark != Mark.None) _ui.SetSprite(mark, b.Mark == Mark.Ok ? "mark-ok_b2" : "mark-bad_b2");
             }
         }
 
-        private void BuildDesk(Client c)
+        private static string DocSprite(DocKind k)
         {
-            float x = 0;
+            switch (k)
+            {
+                case DocKind.Passport: return "doc-passport";
+                case DocKind.Form: case DocKind.Statement: case DocKind.Cash: return "doc-blank";
+                case DocKind.Wallet: case DocKind.Key: return "doc-receipt";
+                default: return "doc-paper";
+            }
+        }
+
+        private void BuildDeskFor(Client c, bool animate)
+        {
             for (int i = 0; i < c.Docs.Count && i < 3; i++)
             {
                 var d = c.Docs[i];
-                float w = d.Kind == DocKind.Passport ? 150 : 138;
-                BuildDoc(d, x, w);
-                x += w + 4;
+                float x = DocsX + i * (DocW + DocGap);
+                var paper = BuildDoc(d, x);
+                if (_stampDoc == null && (d.Kind == DocKind.Form || d.Kind == DocKind.Statement)) _stampDoc = paper;
+                if (animate) _tw.Move(paper, new Vector2(x, H + 4), new Vector2(x, DocsY), 0.3f, 0.08f * i);
             }
+            if (_stampDoc == null && _desk.childCount > 0) _stampDoc = _desk.GetChild(_desk.childCount - 1).GetComponent<Image>();
+
             var bills = c.Vip ? new List<Bill>() : c.Bills.ToList();
             if (c.Ejected != null) bills.Add(c.Ejected);
+            var tray = Ui.Rect("Tray", _desk, 516, 292, 80, 64);
+            _targets["bills"] = tray;
             for (int i = 0; i < bills.Count; i++)
             {
                 var b = bills[i];
-                float bx = (i % 2) * 60, by = (i / 2) * 30;
-                var img = _ui.Image2("Bill" + i, _billsRoot, b.Currency != null ? "bill-" + b.Currency : "note-1000", bx, by);
+                var slot = new Vector2(520 + (i % 3) * 6, 296 + i * 6);
+                var img = _ui.Image2("Bill" + i, _desk, b.Currency != null ? "bill-" + b.Currency : "note-1000", slot.x, slot.y);
                 img.raycastTarget = true;
-                img.gameObject.AddComponent<ClickRelay>().OnClick = () => { if (!b.Scanned) _sfx.Play("uv"); Game.ClickBill(b); };
                 img.gameObject.AddComponent<Hover>();
-                var dot = _ui.Image("Dot", img.transform, "uv-ok", 23, 9, 9, 9);
+                var drag = img.gameObject.AddComponent<Drag>();
+                drag.Root = this;
+                drag.CanDrag = () => Game.Mode == Mode.Normal && !Game.Busy;
+                var bb = b;
+                drag.OnDrop = p =>
+                {
+                    var pos = Ui.Pos(img);
+                    var center = pos + img.rectTransform.sizeDelta / 2;
+                    if (Pool.Contains(center))
+                    {
+                        _billPos[bb] = pos;
+                        if (!bb.Scanned) _sfx.Play("uv");
+                        Game.ClickBill(bb);
+                    }
+                    else _tw.Move(img, pos, _billPos.TryGetValue(bb, out var back) ? back : slot, 0.2f);
+                };
+                img.gameObject.AddComponent<ClickRelay>().OnClick = () =>
+                {
+                    if (Game.Mode == Mode.Refuse) Game.ClickBill(bb);
+                    else if (!bb.Scanned) { ShowTip(U("dragBill"), true); _tipT = 1.5f; }
+                };
+                var dot = _ui.Image("Dot", img.transform, "uv-ok", 42, 9, 9, 9);
                 var mark = _ui.Image("Mark", img.transform, "mark-ok_b2", -2, -2, 60, 32);
-                _billUi.Add((b, dot, mark));
-                if (i == 0) _targets["bills"] = _billsRoot;
+                _billUi.Add((b, img, dot, mark));
+                if (_billPos.TryGetValue(b, out var kept)) Ui.Move(img, kept.x, kept.y);
+                else if (animate) _tw.Move(img, new Vector2(W + 10, slot.y), slot, 0.3f, 0.3f + 0.06f * i);
             }
-            if (bills.Count > 0) _ui.Label("LampHint", _billsRoot, "", 0, 0, 1, 1, Ui.Lamp);
         }
+
+        private float _tipT = -1;
 
         private string Id(Doc d) => DocId[(int)d.Kind];
 
-        private void BuildDoc(Doc d, float x, float w)
+        /// <summary>Документ на столе: картинка бланка 128×156 и кликабельные строки поверх.</summary>
+        private Image BuildDoc(Doc d, float x)
         {
             string id = Id(d);
-            var paper = _ui.Image("Doc-" + id, _docsRoot, d.Kind == DocKind.Passport ? "paper2_b3" : "paper_b3", x, 2, w, 136, null, true);
+            var paper = _ui.Image("Doc-" + id, _desk, DocSprite(d.Kind), x, DocsY, DocW, DocH, null, true);
             _targets["doc:" + id] = paper.rectTransform;
             var t = paper.transform;
-            if (Game.S.Scanner && d.Fields.Any(f => Game_TerminalField(d, f.Key) != null))
-            {
-                var sb = _ui.Button("Scan", t, "btn-blue_b3", U("scan"), w - 38, 4, 34, 13, Ui.Paper, () => { _sfx.Play("uv"); Game.ScanDoc(d); });
-                Ui.Place(sb.GetComponentInChildren<Text>().rectTransform, 1, 0, 32, 13);
-            }
             if (d.Kind == DocKind.Passport)
             {
-                _ui.Image("Head", t, "pixel", 3, 3, w - 6, 13, Ui.C("3a2622"));
-                _ui.Label("Title", t, d.Title, 6, 3, 80, 14, Ui.Gold, TextAnchor.UpperLeft, true);
-                Field(d, "photo", t, 102, 18, 44, 52, (p) => { _ui.Image("Photo", p, "pixel", 1, 1, 42, 50, Ui.C("8797b0")); _ui.Image("Face", p, d.Face, 2, 2, 40, 48); });
-                Field(d, "name", t, 4, 18, 96, 52, (p) =>
+                _ui.Label("Title", t, d.Title, 20, 4, 100, 12, Ui.Gold);
+                Field(d, "photo", t, 81, 19, 44, 54, p => _ui.Image("Face", p, d.Face, 2, 3, 40, 48));
+                float nh = Mathf.Max(24, _ui.Measure(d["name"], 76) + 2);
+                Field(d, "name", t, 2, 19, 78, 12 + nh, p =>
                 {
-                    _ui.Label("L", p, "ФИО", 2, 1, 90, 12, Ui.PaperDim);
-                    _ui.Label("V", p, d["name"], 2, 13, 92, 38, Ui.Ink, TextAnchor.UpperLeft, true);
+                    _ui.Label("L", p, "ФИО", 2, 0, 76, 12, Ui.PaperDim);
+                    _ui.Label("V", p, d["name"], 2, 11, 76, nh, Ui.Ink);
                 });
-                float y = 72;
+                float y = 76;
                 foreach (var k in new[] { "number", "birth", "expires" })
                 {
                     var f = d.F(k);
-                    Field(d, k, t, 4, y, w - 8, 14, (p) =>
+                    Field(d, k, t, 3, y, DocW - 6, 13, p =>
                     {
-                        _ui.Label("L", p, f.Label, 2, 1, 56, 13, Ui.PaperDim);
-                        _ui.Label("V", p, f.Value, 58, 1, w - 66, 13, Ui.Ink, TextAnchor.UpperLeft, true);
+                        _ui.Label("L", p, f.Label, 2, 0, 48, 12, Ui.PaperDim);
+                        _ui.Label("V", p, f.Value, 50, 0, DocW - 58, 12, Ui.Ink);
                     });
-                    y += 15;
+                    y += 13;
                 }
-                Field(d, "sig", t, 4, y + 1, w - 8, 16, (p) =>
+                Field(d, "sig", t, 3, y + 1, DocW - 6, 16, p =>
                 {
-                    _ui.Label("L", p, "Подпись", 2, 2, 56, 13, Ui.PaperDim);
-                    _ui.Image("Sig", p, "sig" + d.Sig.ToString("00"), 58, 2, 44, 12);
+                    _ui.Label("L", p, "Подпись", 2, 2, 48, 12, Ui.PaperDim);
+                    _ui.Image1("Sig", p, "sig" + d.Sig.ToString("00"), 52, 2);
                 });
-                return;
+                AddScan(d, t);
+                return paper;
             }
-            _ui.Label("Title", t, d.Title, 6, 5, w - 12, 14, Ui.Ink, TextAnchor.UpperLeft, true);
-            if (d.Subtitle != null) _ui.Label("Sub", t, d.Subtitle, 6, 17, w - 12, 14, Ui.PaperDim);
-            _ui.Image("Line", t, "pixel", 5, 31, w - 10, 1, Ui.Ink);
-            float yy = 34;
+            bool blank = DocSprite(d.Kind) == "doc-blank";
+            float yy;
+            if (blank)
+            {
+                _ui.Label("Bank", t, "ЧЕСТНОБАНК", 22, 5, 100, 12, Ui.Lamp);
+                _ui.Label("Title", t, d.Title, 6, 25, DocW - 12, 12, Ui.Ink);
+                yy = 36;
+            }
+            else
+            {
+                float ty = DocSprite(d.Kind) == "doc-receipt" ? 17 : 10;
+                _ui.Label("Title", t, d.Title, 6, ty, DocW - 12, 12, Ui.Ink);
+                yy = ty + 12;
+            }
+            if (d.Subtitle != null) { _ui.Label("Sub", t, d.Subtitle, 6, yy, DocW - 12, 12, Ui.PaperDim); yy += 12; }
+            yy += 1;
             foreach (var f in d.Fields)
             {
                 var ff = f;
                 if (f.Key == "sig")
                 {
-                    Field(d, "sig", t, 4, yy, w - 8, 28, (p) =>
+                    float sy = blank ? DocH - 28 : yy;
+                    Field(d, "sig", t, 4, sy, 76, 26, p =>
                     {
-                        _ui.Label("L", p, "Подпись", 2, 1, 80, 12, Ui.PaperDim);
-                        _ui.Image("Sig", p, "sig" + d.Sig.ToString("00"), 4, 14, 44, 12);
+                        _ui.Image1("Sig", p, "sig" + d.Sig.ToString("00"), 6, 1);
+                        _ui.Label("L", p, "подпись", 2, 15, 70, 10, Ui.Mist);
                     });
-                    yy += 28;
+                    if (!blank) yy += 24;
                     continue;
                 }
-                var probe = _ui.Label("Probe", t, f.Value, 0, 0, w - 16, 14, Ui.Ink, TextAnchor.UpperLeft, true);
-                float vh = Mathf.Max(13, probe.preferredHeight);
-                Destroy(probe.gameObject);
-                float h = 12 + vh + 2;
-                Field(d, f.Key, t, 4, yy, w - 8, h, (p) =>
+                float vh = Mathf.Max(11, _ui.Measure(f.Value, DocW - 16));
+                float h = 9 + vh + 2;
+                Field(d, f.Key, t, 4, yy, DocW - 8, h, p =>
                 {
-                    _ui.Label("L", p, ff.Label, 2, 1, w - 12, 12, Ui.PaperDim);
-                    _ui.Label("V", p, ff.Value, 2, 12, w - 12, vh, Ui.Ink, TextAnchor.UpperLeft, true);
+                    _ui.Label("L", p, ff.Label, 2, -2, DocW - 12, 11, Ui.PaperDim);
+                    _ui.Image("Box", p, "box_b2", 0, 9, DocW - 8, vh + 2);
+                    _ui.Label("V", p, ff.Value, 4, 9, DocW - 14, vh, Ui.Ink);
                 });
                 yy += h;
             }
+            AddScan(d, t);
+            return paper;
         }
 
-        private static string Game_TerminalField(Doc d, string key) => Game.TerminalFieldOf(d, key);
+        private void AddScan(Doc d, Transform t)
+        {
+            if (!Game.S.Scanner || !d.Fields.Any(f => Game.TerminalFieldOf(d, f.Key) != null)) return;
+            var sb = _ui.Button("Scan", t, "blue", U("scan"), DocW - 36, 2, 33, 16, Ui.Paper, () => { _sfx.Play("uv"); Game.ScanDoc(d); });
+            var tip = sb.gameObject.AddComponent<Tip>(); tip.Root = this; tip.Text = U("scanHint");
+        }
 
         /// <summary>Кликабельная строка документа с рамкой отметки лупы.</summary>
         private void Field(Doc d, string key, Transform parent, float x, float y, float w, float h, Action<Transform> content)
@@ -595,229 +728,25 @@ namespace BankOrBali.View
             _targets[Id(d) + ":" + key] = hit.rectTransform;
         }
 
-        // ================= Мини-игры =================
-        private void BuildMini()
-        {
-            Ui.Clear(_miniRoot);
-            _miniRefresh.Clear();
-            var g = Game;
-            var c = g.Current;
-            if (c == null || g.Mode != Mode.Mini) return;
-            var r = _miniRoot;
-            _ui.Image("Bg", r, "pixel", 0, 0, 360, 140, Ui.Night, true);
-            Text Title(string s) => _ui.Label("Title", r, s, 0, 2, 360, 14, Ui.Gold, TextAnchor.UpperCenter, true);
-            switch (g.Mini)
-            {
-                case Mini.CardColor:
-                {
-                    Title(U("cardTitle"));
-                    _ui.Label("Hint", r, U("cardHint"), 0, 18, 360, 14, Ui.PhosDim, TextAnchor.UpperCenter);
-                    var colors = g.CardColors;
-                    for (int i = 0; i < colors.Count; i++)
-                    {
-                        string col = colors[i];
-                        var img = _ui.Image2("Card" + i, r, "card-" + i, 14 + i * 86, 44);
-                        img.raycastTarget = true;
-                        img.gameObject.AddComponent<ClickRelay>().OnClick = () => { _sfx.Play("click"); Game.ChooseCardColor(col); };
-                        img.gameObject.AddComponent<Hover>();
-                        _ui.Label("N", r, col, 4 + i * 86, 92, 92, 14, Ui.Phos, TextAnchor.UpperCenter);
-                        _targets["color" + i] = img.rectTransform;
-                    }
-                    break;
-                }
-                case Mini.Cash:
-                {
-                    Title(U("cashTitle"));
-                    var den = g.Denoms;
-                    for (int i = 0; i < den.Count; i++)
-                    {
-                        int d = den[i];
-                        float x = 8 + (i % 3) * 70, y = 22 + (i / 3) * 44;
-                        var img = _ui.Image2("N" + d, r, "note-" + d, x, y);
-                        img.raycastTarget = true;
-                        img.gameObject.AddComponent<ClickRelay>().OnClick = () => { _sfx.Play("coin"); Game.CashAdd(d); };
-                        img.gameObject.AddComponent<Hover>();
-                        _ui.Label("D", r, Txt.Money(d), x, y + 32, 64, 12, Ui.Phos, TextAnchor.UpperCenter);
-                        _targets["note" + i] = img.rectTransform;
-                    }
-                    var need = _ui.Label("Need", r, "", 220, 24, 136, 14, Ui.Lamp, TextAnchor.UpperLeft, true);
-                    var tray = _ui.Label("Tray", r, "", 220, 42, 136, 50, Ui.Phos);
-                    var give = _ui.Button("Give", r, "btn-green_b3", U("cashGive"), 214, 112, 66, 20, Ui.Paper, () => Game.CashGive());
-                    _ui.Button("Undo", r, "btn-blue_b3", "◂", 284, 112, 20, 20, Ui.Paper, () => Game.CashUndo());
-                    _ui.Button("Reset", r, "btn-red_b3", U("cashReset"), 308, 112, 48, 20, Ui.Paper, () => Game.CashReset());
-                    _targets["give"] = (RectTransform)give.transform;
-                    var cc = c;
-                    _miniRefresh.Add(() =>
-                    {
-                        Ui.SetText(need, Txt.Fill(U("cashNeed"), "sum", Txt.Money(cc.Payout)));
-                        var groups = Game.CashTray.GroupBy(v => v).OrderByDescending(x => x.Key).Select(x => Txt.Money(x.Key) + "×" + x.Count());
-                        Ui.SetText(tray, Txt.Fill(U("cashTray"), "sum", Txt.Money(Game.CashSum)) + "\n" + string.Join(", ", groups));
-                        tray.color = Game.CashSum == cc.Payout ? Ui.Phos : Game.CashSum > cc.Payout ? Ui.Red : Ui.Fog;
-                    });
-                    break;
-                }
-                case Mini.Quiz:
-                {
-                    Title(g.QuizCity ? U("quizCity") : U("quizFlag"));
-                    var country = Content.Country(c.Country);
-                    _ui.Label("Q", r, "Страна получателя: " + country.Name, 0, 20, 360, 14, Ui.Phos, TextAnchor.UpperCenter);
-                    for (int i = 0; i < g.QuizOptions.Count; i++)
-                    {
-                        int k = i;
-                        var opt = Content.Country(g.QuizOptions[i]);
-                        if (g.QuizCity)
-                        {
-                            var b = _ui.Button("O" + i, r, "btn-blue_b3", opt.Capital, 14 + (i % 2) * 170, 46 + (i / 2) * 34, 162, 26, Ui.Paper, () => Game.QuizPick(k));
-                            _targets["quiz" + i] = (RectTransform)b.transform;
-                        }
-                        else
-                        {
-                            var img = _ui.Image2("F" + i, r, "flag-" + opt.Id, 22 + i * 86, 54);
-                            img.raycastTarget = true;
-                            img.gameObject.AddComponent<ClickRelay>().OnClick = () => { _sfx.Play("click"); Game.QuizPick(k); };
-                            img.gameObject.AddComponent<Hover>();
-                            _targets["quiz" + i] = img.rectTransform;
-                        }
-                    }
-                    break;
-                }
-                case Mini.Memory:
-                {
-                    Title(U("memoryTitle"));
-                    var left = _ui.Label("Left", r, "", 0, 124, 360, 14, Ui.PhosDim, TextAnchor.UpperCenter);
-                    var imgs = new List<Image>();
-                    for (int i = 0; i < g.MemoryCards.Count; i++)
-                    {
-                        int k = i;
-                        var img = _ui.Image("M" + i, r, "mem-back", 58 + (i % 4) * 64, 20 + (i / 4) * 52, 28, 34, null, true);
-                        img.gameObject.AddComponent<ClickRelay>().OnClick = () => { _sfx.Play("click"); Game.MemoryFlip(k); };
-                        img.gameObject.AddComponent<Hover>();
-                        imgs.Add(img);
-                        _targets["mem" + i] = img.rectTransform;
-                    }
-                    _miniRefresh.Add(() =>
-                    {
-                        for (int i = 0; i < imgs.Count && i < Game.MemoryCards.Count; i++)
-                        {
-                            bool open = Game.MemoryOpen.Contains(i) || Game.MemoryDone.Contains(i);
-                            _ui.SetSprite(imgs[i], open ? "mem-" + Game.MemoryCards[i] : "mem-back");
-                            imgs[i].color = Game.MemoryDone.Contains(i) ? new Color(1, 1, 1, 0.5f) : Color.white;
-                        }
-                        Ui.SetText(left, Txt.Fill(U("memoryLeft"), "n", (Game.MemoryCards.Count - Game.MemoryDone.Count) / 2));
-                    });
-                    break;
-                }
-                case Mini.Counter:
-                {
-                    Title(U("counterTitle"));
-                    _ui.Label("Hint", r, U("counterHint"), 8, 20, 200, 14, Ui.PhosDim);
-                    var stacks = new List<Image>();
-                    for (int i = 0; i < c.Stacks.Count; i++)
-                    {
-                        int k = i;
-                        var img = _ui.Image2("S" + i, r, "stack", 8 + (i % 3) * 72, 38 + (i / 3) * 46);
-                        img.raycastTarget = true;
-                        img.gameObject.AddComponent<ClickRelay>().OnClick = () => { _sfx.Play("coin"); Game.CounterFeed(k); };
-                        img.gameObject.AddComponent<Hover>();
-                        stacks.Add(img);
-                        _targets["stack" + i] = img.rectTransform;
-                    }
-                    _ui.Image2("Machine", r, "machine", 236, 24);
-                    var sum = _ui.Label("Sum", r, "", 248, 32, 96, 14, Ui.Phos, TextAnchor.UpperRight, true);
-                    var fake = _ui.Label("Fake", r, U("counterFake"), 216, 92, 144, 14, Ui.Red, TextAnchor.UpperCenter, true);
-                    var fin = _ui.Button("Finish", r, "btn-green_b3", U("counterFinish"), 216, 112, 86, 20, Ui.Paper, () => Game.CounterFinish());
-                    var refuse = _ui.Button("Refuse", r, "btn-red_b3", U("refuse"), 306, 112, 52, 20, Ui.Paper, () => Game.ToggleRefuse());
-                    Ui.Place(fin.GetComponentInChildren<Text>().rectTransform, 1, 3, 84, 13);
-                    Ui.Place(refuse.GetComponentInChildren<Text>().rectTransform, 1, 3, 50, 13);
-                    _targets["counterFinish"] = (RectTransform)fin.transform;
-                    var cc = c;
-                    _miniRefresh.Add(() =>
-                    {
-                        for (int i = 0; i < stacks.Count; i++) Ui.Show(stacks[i], !cc.Stacks[i].Scanned);
-                        Ui.SetText(sum, Txt.Money(Game.CounterSum));
-                        Ui.Show(fake, cc.Ejected != null);
-                        Ui.Show(fin, Game.CounterWaiting);
-                        Ui.Show(refuse, Game.CounterWaiting);
-                    });
-                    break;
-                }
-                case Mini.Inventory:
-                {
-                    Title(U("safeTitle"));
-                    _ui.Label("Hint", r, U("safeHint"), 0, 16, 360, 14, Ui.PhosDim, TextAnchor.UpperCenter);
-                    var items = new List<(int item, Image img)>();
-                    for (int i = 0; i < c.BoxItems.Count; i++)
-                    {
-                        int item = c.BoxItems[i];
-                        var img = _ui.Image2("I" + i, r, "item" + item.ToString("00"), 6 + (i % 6) * 38, 34 + (i / 6) * 42);
-                        img.raycastTarget = true;
-                        img.gameObject.AddComponent<ClickRelay>().OnClick = () => { _sfx.Play("click"); Game.SafePick(item); };
-                        img.gameObject.AddComponent<Hover>();
-                        var tip = img.gameObject.AddComponent<Tip>(); tip.Root = this; tip.Text = g.SafeItemName(item);
-                        items.Add((item, img));
-                        _targets["item" + item] = img.rectTransform;
-                    }
-                    _ui.Image("Tray", r, "panel_b3", 238, 30, 120, 104);
-                    var list = _ui.Label("List", r, "", 243, 34, 112, 98, Ui.Phos);
-                    var cc = c;
-                    _miniRefresh.Add(() =>
-                    {
-                        foreach (var (item, img) in items) Ui.Show(img, !Game.SafeTray.Contains(item));
-                        Ui.SetText(list, U("safeList") + "\n" + string.Join("\n", cc.Inventory.Select((it, k) => (k < Game.SafeTray.Count ? "✓ " : k == Game.SafeTray.Count ? "▸ " : "  ") + Game.SafeItemName(it))));
-                    });
-                    break;
-                }
-            }
-        }
-
-        // ================= Штамп, уведомления, лупа, подсветка =================
+        // ================= Штамп, лупа, подсветка =================
         private void RefreshFeedback(float dt)
         {
             var g = Game;
             if (g.StampSeq != _stampSeen)
             {
                 _stampSeen = g.StampSeq;
-                if (g.Stamp != Stamp.None || (g.Current != null && g.Current.Vip))
-                {
-                    _stampT = 1.4f;
-                    _stampClient = g.Current?.Id;
-                    bool ok = g.Stamp != Stamp.Refused;
-                    bool vip = g.Current != null && g.Current.Vip && g.Stamp == Stamp.Done;
-                    _ui.SetSprite(_stamp, vip ? "stamp-vip_b4" : ok ? "stamp-ok_b4" : "stamp-no_b4");
-                    Ui.SetText(_stampText, vip ? U("stampVip") : ok ? (g.Stamp == Stamp.None ? "✓" : U("stampDone")) : U("stampRefused"));
-                    _stampText.color = vip ? Ui.Gold : ok ? Ui.Green : Ui.RedDark;
-                    _sfx.Play("stamp");
-                }
+                if (g.Current != null && !g.Current.Grey && _stampDoc != null && ((g.Stamp != Stamp.None && g.Busy) || g.Current.Vip)) StampHit(g);
             }
-            _stampT -= dt;
-            if (g.Current?.Id != _stampClient) _stampT = 0;
-            Ui.Show(_stamp, _stampT > 0);
 
-            if (g.ToastSeq != _toastSeen)
-            {
-                _toastSeen = g.ToastSeq;
-                _toastT = 3f;
-                Ui.SetText(_toastText, g.Toast);
-                // Длинное уведомление растёт вверх, низ остаётся над столом
-                float th = Mathf.Max(14, _toastText.preferredHeight);
-                Ui.Place(_toast.rectTransform, 16, 336 - th - 4, 360, th + 4);
-                Ui.Place(_toastText.rectTransform, 6, 2, 348, th);
-                _ui.SetSprite(_toast, g.ToastBad ? "toast-bad_b3" : "toast_b3");
-                _toastText.color = g.ToastBad ? Ui.Red : Ui.Paper;
-                if (g.ToastBad) _sfx.Play("bad");
-                else if (g.Toast.StartsWith("«Благодарность»")) _sfx.Play("coin");
-            }
-            _toastT -= dt;
-            Ui.Show(_toast, _toastT > 0 && !string.IsNullOrEmpty(g.Toast));
+            // Подсказка «тащите купюру» гаснет сама
+            if (_tipT > 0) { _tipT -= dt; if (_tipT <= 0) { ShowTip("", false); _tipT = -1; } }
 
-            // Лупа следует за курсором
             bool refuse = g.Mode == Mode.Refuse;
             Ui.Show(_loupe, refuse);
             if (refuse && Mouse.current != null)
             {
                 var p = ScreenToUi(Mouse.current.position.ReadValue());
                 Ui.Move(_loupe, p.x + 6, p.y + 6);
-                _loupe.transform.SetAsLastSibling();
             }
 
             // Подсветка урока
@@ -826,7 +755,7 @@ namespace BankOrBali.View
             float blink = (Mathf.Sin(Time.time * 6) + 1) / 2;
             foreach (var id in hl)
             {
-                var rt = Target(id);
+                var rt = Target(id == "next" && Target("next") == null ? "call" : id);
                 if (rt == null) continue;
                 if (n >= _hl.Count) { var im = _ui.Image("HL", _hlRoot, "mark-hl_b2", 0, 0, 10, 10); _hl.Add(im); }
                 var h = _hl[n++];
@@ -840,12 +769,39 @@ namespace BankOrBali.View
             }
             for (int i = n; i < _hl.Count; i++) Ui.Show(_hl[i], false);
             _hlRoot.SetAsLastSibling();
+            _floatRoot.SetAsLastSibling();
+            _stamp.transform.SetAsLastSibling();
             _tip.transform.SetAsLastSibling();
             _loupe.transform.SetAsLastSibling();
             _memoRoot.SetAsLastSibling();
         }
 
-        /// <summary>Точка экрана → координаты 640×480 от левого верхнего угла.</summary>
+        /// <summary>Штамп: летит к бланку, удар с тряской экрана, на бланке остаётся оттиск; штамп возвращается.</summary>
+        private void StampHit(Game g)
+        {
+            bool ok = g.Stamp != Stamp.Refused;
+            bool vip = g.Current != null && g.Current.Vip && g.Stamp == Stamp.Done;
+            string kind = vip ? "vip" : ok ? "ok" : "no";
+            string text = vip ? U("stampVip") : ok ? (g.Stamp == Stamp.None ? "✓" : U("stampDone")) : U("stampRefused");
+            Color col = vip ? Ui.Gold : ok ? Ui.Green : Ui.RedDark;
+            var doc = _stampDoc;
+            Vector2 at = doc != null ? Ui.Pos(doc) + new Vector2(54, 126) : new Vector2(250, 280);
+            if (doc != null && _tw.Busy(doc)) at = new Vector2(at.x, DocsY + 126);
+            var target = new Vector2(at.x + 22, at.y - 22);
+            _tw.Move(_stamp, StampRest, target, 0.14f, 0, () =>
+            {
+                _sfx.Play("stamp");
+                Shake(0.14f);
+                var parent = doc != null ? doc.transform : (Transform)_desk;
+                var local = doc != null ? new Vector2(54, 126) : at;
+                var imp = _ui.Image1("Imprint", parent, "imprint-" + kind, local.x, local.y);
+                imp.transform.localRotation = Quaternion.identity;
+                _ui.Label("T", imp.transform, text, 0, 5, 68, 12, col, TextAnchor.UpperCenter);
+                _tw.Move(_stamp, target, StampRest, 0.25f, 0.12f);
+            });
+        }
+
+        /// <summary>Точка экрана → координаты 640×360 от левого верхнего угла.</summary>
         public Vector2 ScreenToUi(Vector2 screen)
         {
             var world = _cam.ScreenToWorldPoint(new Vector3(screen.x, screen.y, 10));
@@ -860,19 +816,19 @@ namespace BankOrBali.View
 
         public void ShowTip(string text, bool on)
         {
-            if (!on) { Ui.Show(_tip, false); return; }
+            if (!on || string.IsNullOrEmpty(text)) { Ui.Show(_tip, false); return; }
             Ui.SetText(_tip, text);
             if (Mouse.current != null)
             {
                 var p = ScreenToUi(Mouse.current.position.ReadValue());
-                float w = Mathf.Min(220, text.Length * 6 + 8);
-                Ui.Place(_tip.rectTransform, Mathf.Min(p.x + 10, 636 - w), p.y + 14, w, 14);
+                float w = _ui.Width(text) + 2;
+                Ui.Place(_tip.rectTransform, Mathf.Clamp(p.x + 10, 2, W - 2 - w), Mathf.Min(p.y + 14, H - 14), w, 12);
             }
             Ui.Show(_tip, true);
         }
     }
 
-    /// <summary>Подпись при наведении (имя клиента в очереди, предмет ячейки).</summary>
+    /// <summary>Подпись при наведении (вкладка услуги, предмет ячейки, кнопка скана).</summary>
     public sealed class Tip : MonoBehaviour, UnityEngine.EventSystems.IPointerEnterHandler, UnityEngine.EventSystems.IPointerExitHandler
     {
         public GameRoot Root;

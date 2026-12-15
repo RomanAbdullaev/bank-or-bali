@@ -58,6 +58,8 @@ namespace BankOrBali.View
         private IEnumerator Check(GameRoot root, params string[] ids)
         {
             yield return null;
+            root.FinishTyping();
+            yield return null;
             foreach (var id in ids) _report.Add(Hit(root, id));
         }
 
@@ -83,10 +85,11 @@ namespace BankOrBali.View
                 else if (g.Mode == Mode.Bribe) shot = "bribe";
                 else if (c.Vip) shot = "vip";
                 else if (g.Day == 1) shot = "counter-lesson";
-                else if (g.Day == 3 && g.Queue.Count > 1) shot = "counter-day3";
+                else if (g.Day == 3) shot = "counter-day3";
                 else if (g.Day == 8 && c.Bills.Count > 0) shot = "counter-uv";
                 else if (g.Day == 11) shot = "counter-deposit";
             }
+            else if (g.Phase == Phase.Shift && c == null && g.CanCallNext && g.Day == 2) shot = "counter-empty";
             return shot != null && !_taken.Contains(shot) ? shot : null;
         }
 
@@ -124,11 +127,13 @@ namespace BankOrBali.View
                 if (shot != null)
                 {
                     yield return Shot(root, shot);
+                    if (shot == "counter-empty") yield return Check(root, "call");
                     if (!sceneChecked && g.Phase == Phase.Scene && g.Scene.Kind != "summary") { sceneChecked = true; yield return Check(root, "choice0"); }
                     bot.Step();
                 }
                 yield return null;
-            }            _report.Add($"{(g.EndingId != null ? "OK" : "FAIL")} campaign: концовка {g.EndingId ?? "нет"}, день {g.Day}, кадров {frames}");
+            }
+            _report.Add($"{(g.EndingId != null ? "OK" : "FAIL")} campaign: концовка {g.EndingId ?? "нет"}, день {g.Day}, кадров {frames}");
             File.WriteAllLines(Path.Combine(_dir, "raycast.txt"), _report);
             foreach (var line in _report) Debug.Log("[BankOrBali] " + line);
             yield return new WaitForSeconds(0.3f);

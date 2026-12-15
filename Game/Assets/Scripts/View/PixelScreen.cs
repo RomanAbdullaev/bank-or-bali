@@ -3,13 +3,13 @@ using UnityEngine;
 namespace BankOrBali.View
 {
     /// <summary>
-    /// Холст 640×480, 1 пиксель = 1 юнит (docs/art.md). Координаты в docs/art.md отсчитываются
+    /// Холст 640×360 (16:9), 1 пиксель = 1 юнит (docs/art.md). Координаты в docs/art.md отсчитываются
     /// от левого верхнего угла; мир Unity — от центра экрана, ось Y вверх. Здесь — перевод между ними.
     /// </summary>
     public static class PixelScreen
     {
         public const int Width = 640;
-        public const int Height = 480;
+        public const int Height = 360;
         public const int PixelsPerUnit = 1;
 
         /// <summary>Центр прямоугольника x0–x1 × y0–y1 из docs/art.md (правая и нижняя границы не включаются) в мировых координатах.</summary>

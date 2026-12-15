@@ -24,175 +24,158 @@ def save(img, name, sub=''):
     img.save(os.path.join(d, name + '.png'))
 
 
-# ================= Фон стойки (320×240, показывается ×2) =================
+# ================= Фон стойки (320×180, показывается ×2 → 640×360) =================
+# Раскладка экрана (полные пиксели 640×360) — docs/art.md «Раскладка стойки».
 def counter_bg():
-    im = Img(320, 240, 'slate2')
-    # Стена: панели
-    for x in range(0, 320, 16):
-        im.vline(x, 10, 168, 'slate1')
-        im.vline(x + 1, 10, 168, 'slate3')
-    im.rect(0, 0, 320, 10, 'night')
-    im.hline(0, 319, 10, 'slate1')
-    # Окно (стекло прозрачное — под ним слой погоды)
-    im.rect(1, 11, 79, 48, 'woodd')
-    im.rect(3, 13, 75, 44, 'wood')
-    im.rect(5, 15, 71, 40, None)
-    im.rect(39, 15, 2, 40, 'wood')
-    im.hline(5, 75, 34, 'wood')
-    for y in (15, 17, 19):
-        im.hline(5, 75, y, 'fog' if y == 15 else 'mist')
-    im.rect(0, 58, 82, 4, 'woodl'); im.hline(0, 81, 58, 'brass'); im.hline(0, 81, 61, 'woodd')
-    # Кактус на подоконнике
-    im.rect(6, 52, 8, 6, 'redd'); im.hline(6, 13, 52, 'red')
-    im.rect(8, 44, 4, 8, 'green'); im.rect(6, 46, 2, 3, 'green'); im.rect(12, 45, 2, 3, 'green')
-    for p in ((9, 45), (10, 48), (8, 50), (11, 51)):
-        im.set(p[0], p[1], 'phos')
+    im = Img(320, 180, 'slate2')
+    # Стена слева: панели
+    for x in range(0, 198, 14):
+        im.vline(x, 0, 97, 'slate1'); im.vline(x + 1, 0, 97, 'slate3')
+    # Окно (стекло прозрачное — под ним слой погоды 54×32)
+    im.rect(1, 1, 60, 39, 'woodd'); im.rect(2, 2, 58, 37, 'wood')
+    im.rect(4, 4, 54, 32, None)
+    im.rect(30, 4, 2, 32, 'wood'); im.hline(4, 57, 19, 'wood')
+    im.hline(4, 57, 4, 'woodl')
+    im.rect(0, 39, 63, 3, 'woodl'); im.hline(0, 62, 39, 'gold'); im.hline(0, 62, 41, 'woodd')
     # Пробковая доска под памятку
-    im.rect(81, 11, 94, 67, 'woodd')
-    im.rect(83, 13, 90, 63, 'woodl')
+    im.rect(3, 45, 57, 51, 'woodd'); im.rect(4, 46, 55, 49, 'woodl')
     rng = random.Random(7)
-    for _ in range(420):
-        im.set(83 + rng.randrange(90), 13 + rng.randrange(63), rng.choice(['brass', 'wood']))
-    # Зал за стеклом
-    im.rect(195, 11, 125, 92, 'slate1')
-    for ax in (205, 247, 289):
-        im.rect(ax, 26, 24, 40, 'slate3')
-        im.ellipse(ax + 12, 26, 12, 9, 'slate3')
-        im.rect(ax + 2, 26, 20, 38, 'slate4')
-        im.ellipse(ax + 12, 26, 10, 7, 'slate4')
-        im.vline(ax + 12, 18, 63, 'slate3'); im.hline(ax + 2, ax + 21, 44, 'slate3')
-        im.dither_rect(ax + 3, 27, 8, 16, 'mist', 4)
-    im.rect(195, 70, 125, 22, 'slate2')
-    for x in range(195, 320, 10):
-        im.vline(x, 70, 91, 'slate1')
-    im.rect(193, 11, 3, 92, 'woodd'); im.rect(318, 11, 2, 92, 'woodd'); im.rect(193, 11, 127, 3, 'woodd')
-    # Табличка «ОКНО №3» — текстом в игре; подложка
-    im.rect(240, 4, 40, 9, 'woodd'); im.rect(241, 5, 38, 7, 'brass')
-    # Стойка и нижняя стена зала
-    im.rect(193, 92, 127, 6, 'woodl'); im.hline(193, 319, 92, 'gold'); im.hline(193, 319, 97, 'woodd')
-    im.rect(193, 98, 127, 70, 'wood')
-    for y in range(102, 168, 9):
-        im.hline(195, 318, y, 'woodd')
-    for x in range(196, 320, 31):
-        im.vline(x, 98, 167, 'woodd')
-    # ЭЛТ-терминал
-    im.rect(1, 76, 194, 93, 'ink')
-    im.rect(2, 77, 192, 91, 'papers')
-    im.rect(3, 78, 190, 2, 'paper'); im.rect(3, 78, 2, 88, 'paper')
-    im.rect(4, 165, 188, 2, 'brass'); im.rect(191, 79, 2, 87, 'brass')
-    im.rect(7, 81, 182, 82, 'ink')
-    im.rect(8, 82, 180, 80, 'night')
-    for (x, y) in ((8, 82), (187, 82), (8, 161), (187, 161)):
-        im.set(x, y, 'ink')
+    for _ in range(300):
+        im.set(4 + rng.randrange(55), 46 + rng.randrange(49), rng.choice(['brass', 'wood']))
+    # ЭЛТ-монитор терминала
+    im.rect(62, 1, 136, 96, 'ink')
+    im.rect(63, 2, 134, 94, 'papers')
+    im.hline(63, 196, 2, 'paper'); im.vline(63, 2, 95, 'paper')
+    im.hline(64, 196, 95, 'brass'); im.vline(196, 3, 95, 'brass')
+    im.rect(67, 6, 126, 82, 'slate1')
+    im.rect(69, 8, 122, 77, 'night')
+    for (x, y) in ((69, 8), (190, 8), (69, 84), (190, 84)):
+        im.set(x, y, 'slate1')
+    for k in range(6):
+        im.set(72 + k, 10, 'slate2')
+    im.set(72, 11, 'slate2'); im.set(72, 12, 'slate2')
+    im.rect(116, 89, 28, 5, 'brass'); im.hline(116, 143, 89, 'gold')
+    im.rect(186, 90, 3, 2, 'phos')
+    for x in range(160, 182, 3):
+        im.vline(x, 89, 93, 'brass')
+    # Окошко кассы: зал за стеклом
+    im.rect(197, 0, 123, 98, 'woodd')
+    im.rect(200, 0, 120, 82, 'slate1')
+    for ax in (212, 252, 292):
+        im.rect(ax, 18, 22, 40, 'slate3'); im.ellipse(ax + 11, 18, 11, 8, 'slate3')
+        im.rect(ax + 2, 18, 18, 38, 'slate4'); im.ellipse(ax + 11, 18, 9, 6, 'slate4')
+        im.vline(ax + 11, 12, 56, 'slate3'); im.hline(ax + 2, ax + 19, 36, 'slate3')
+        im.dither_rect(ax + 3, 19, 7, 15, 'mist', 4)
+    im.rect(200, 60, 120, 22, 'slate2')
+    for x in range(200, 320, 10):
+        im.vline(x, 60, 81, 'slate1')
+    im.rect(197, 0, 3, 98, 'woodd')
+    # Под стойкой
+    im.rect(197, 92, 123, 6, 'wood'); im.hline(197, 319, 97, 'woodd')
     # Стол
-    im.rect(0, 168, 320, 72, 'wood')
-    for y in range(172, 240, 5):
+    im.rect(0, 98, 320, 82, 'wood')
+    for y in range(101, 180, 5):
         rng2 = random.Random(y)
         x = rng2.randrange(20)
         while x < 320:
             l = rng2.randrange(10, 40)
             im.hline(x, min(319, x + l), y + rng2.randrange(2), 'woodd' if rng2.random() < .6 else 'woodl')
             x += l + rng2.randrange(6, 30)
-    im.rect(0, 168, 320, 2, 'woodl'); im.hline(0, 319, 170, 'woodd')
-    # Пятно света лампы
-    for y in range(178, 240):
-        for x in range(0, 70):
-            if ((x - 26) / 44) ** 2 + ((y - 205) / 30) ** 2 <= 1 and (x + y) % 2 == 0:
-                if im.get(x, y) == rgb('wood'):
-                    im.set(x, y, 'woodl')
-    # Лампа
-    im.rect(6, 230, 24, 6, 'brass'); im.hline(6, 29, 230, 'gold'); im.hline(6, 29, 235, 'woodd')
-    im.line(17, 230, 10, 200, 'brass'); im.line(18, 230, 11, 200, 'gold')
-    im.line(10, 200, 22, 180, 'brass'); im.line(11, 200, 23, 180, 'gold')
-    # Штемпельная подушка и штамп
-    im.rect(286, 222, 30, 12, 'ink'); im.rect(288, 224, 26, 8, 'redd')
-    im.rect(296, 206, 10, 12, 'red'); im.rect(294, 216, 14, 5, 'woodd'); im.ellipse(301, 205, 4, 3, 'redl')
+    im.rect(0, 97, 320, 2, 'woodl'); im.hline(0, 319, 99, 'woodd')
+    # Лампа: основание и штанга (абажур — отдельный спрайт)
+    im.rect(4, 172, 20, 6, 'brass'); im.hline(4, 23, 172, 'gold'); im.hline(4, 23, 177, 'woodd')
+    im.line(13, 172, 6, 140, 'brass'); im.line(14, 172, 7, 140, 'gold')
+    im.line(6, 140, 14, 112, 'brass'); im.line(7, 140, 15, 112, 'gold')
+    # Лоток для купюр (сюда клиент кладёт деньги)
+    im.rect(258, 146, 40, 32, 'ink'); im.rect(259, 147, 38, 30, 'slate4'); im.rect(261, 149, 34, 26, 'slate2')
+    im.hline(259, 296, 147, 'fog'); im.hline(261, 294, 174, 'slate1')
     return im
 
 
 def lamp_head(uv):
-    im = Img(40, 24)
-    im.poly([(4, 18), (34, 18), (26, 2), (12, 2)], 'brass')
-    im.poly([(6, 17), (32, 17), (25, 4), (13, 4)], 'gold')
-    im.rect(6, 17, 27, 3, 'violet' if uv else 'lamp')
+    im = Img(26, 16)
+    im.poly([(2, 12), (24, 12), (18, 1), (8, 1)], 'brass')
+    im.poly([(4, 11), (22, 11), (17, 3), (9, 3)], 'gold')
+    im.rect(4, 11, 19, 2, 'violet' if uv else 'lamp')
     im.outline('ink')
     return im
 
 
 def lamp_pool(uv):
-    im = Img(70, 64)
+    im = Img(56, 52)
     c = 'uv' if uv else 'lamp'
-    for y in range(64):
-        for x in range(70):
-            if ((x - 35) / 34) ** 2 + ((y - 32) / 31) ** 2 <= 1 and (x + y) % 2 == 0:
+    for y in range(52):
+        for x in range(56):
+            if ((x - 28) / 27) ** 2 + ((y - 26) / 25) ** 2 <= 1 and (x + y) % 2 == 0:
                 im.set(x, y, c)
     return im
 
 
 def counter_front():
-    im = Img(127, 8, 'woodl')
-    im.hline(0, 126, 0, 'gold'); im.hline(0, 126, 5, 'woodd'); im.rect(0, 6, 127, 2, 'wood')
+    """Стойка окошка поверх клиента: 123×12 полупикселей → 246×24 на экране, табличка с именем — текстом."""
+    im = Img(123, 12, 'woodl')
+    im.hline(0, 122, 0, 'gold'); im.hline(0, 122, 3, 'woodd'); im.rect(0, 4, 123, 8, 'wood')
+    for x in range(0, 123, 20):
+        im.vline(x, 4, 11, 'woodd')
+    # Латунная табличка-шкала терпения (игра рисует по ней полосу)
+    im.rect(44, 5, 61, 6, 'brass'); im.hline(44, 104, 5, 'gold'); im.hline(44, 104, 10, 'woodd')
+    im.rect(46, 7, 57, 2, 'ink')
     return im
 
 
-# ================= Погода (стекло окна 71×40, полуразрешение) =================
+# ================= Погода (стекло окна 54×32, полуразрешение) =================
 def sky(state):
     tops = [('cyan', 'fog'), ('slate4', 'mist'), ('slate3', 'slate4'), ('slate2', 'slate3'), ('slate1', 'slate2')]
     a, b = tops[state]
-    im = Img(71, 40, a)
-    for y in range(20, 40):
-        for x in range(71):
-            if (x + y) % 2 == 0 or y > 30:
+    W_, H_ = 54, 32
+    im = Img(W_, H_, a)
+    for y in range(16, H_):
+        for x in range(W_):
+            if (x + y) % 2 == 0 or y > 24:
                 im.set(x, y, b)
     rng = random.Random(11)
     if state == 0:
-        im.ellipse(56, 9, 5, 5, 'yellow'); im.ellipse(56, 9, 3, 3, 'lamp')
-        im.rect(12, 8, 9, 2, 'white'); im.rect(18, 6, 2, 6, 'white'); im.set(11, 8, 'white')
+        im.ellipse(44, 7, 4, 4, 'yellow'); im.ellipse(44, 7, 2, 2, 'lamp')
     elif state == 1:
-        for cx in (14, 44):
-            im.ellipse(cx, 9, 7, 3, 'fog'); im.ellipse(cx + 5, 7, 5, 3, 'white')
+        for cx in (12, 36):
+            im.ellipse(cx, 7, 6, 2, 'fog'); im.ellipse(cx + 4, 5, 4, 2, 'white')
     elif state == 2:
-        im.rect(0, 4, 71, 8, 'mist')
-        for bx in (20, 26, 48):
-            im.set(bx, 15, 'ink'); im.set(bx - 1, 14, 'ink'); im.set(bx + 1, 14, 'ink')
+        im.rect(0, 3, W_, 6, 'mist')
     elif state >= 3:
-        im.rect(0, 0, 71, 10, 'slate2' if state == 3 else 'slate1')
-    # Город: два слоя
+        im.rect(0, 0, W_, 8, 'slate2' if state == 3 else 'slate1')
     x = 0
-    while x < 71:
-        w, h = rng.randrange(6, 13), rng.randrange(10, 24)
-        im.rect(x, 40 - h, w, h, 'slate2' if state < 3 else 'slate1')
+    while x < W_:
+        w, h = rng.randrange(5, 11), rng.randrange(8, 19)
+        im.rect(x, H_ - h, w, h, 'slate2' if state < 3 else 'slate1')
         x += w + rng.randrange(0, 3)
     x = 0
-    while x < 71:
-        w, h = rng.randrange(5, 10), rng.randrange(5, 14)
-        im.rect(x, 40 - h, w, h, 'night')
-        for wy in range(40 - h + 2, 39, 3):
+    while x < W_:
+        w, h = rng.randrange(4, 9), rng.randrange(4, 11)
+        im.rect(x, H_ - h, w, h, 'night')
+        for wy in range(H_ - h + 2, H_ - 1, 3):
             for wx in range(x + 1, x + w - 1, 2):
                 if rng.random() < .35:
                     im.set(wx, wy, 'gold')
         x += w + rng.randrange(0, 2)
     if state == 4:
-        im.line(30, 0, 26, 8, 'white'); im.line(26, 8, 31, 9, 'white'); im.line(31, 9, 27, 18, 'white')
-    if state == 1:
-        im.rect(8, 34, 6, 3, 'red'); im.rect(40, 35, 6, 3, 'blue')
+        im.line(22, 0, 19, 6, 'white'); im.line(19, 6, 23, 7, 'white'); im.line(23, 7, 20, 14, 'white')
     return im
 
 
 def rain(frame, heavy):
-    im = Img(71, 40)
+    im = Img(54, 32)
     rng = random.Random(5)
-    n = 60 if heavy else 30
+    n = 46 if heavy else 22
     for i in range(n):
-        x, y = rng.randrange(71), rng.randrange(40)
-        y = (y + frame * 5) % 40
-        x = (x + frame * 2) % 71
+        x, y = rng.randrange(54), rng.randrange(32)
+        y = (y + frame * 8) % 32
+        x = (x + frame * 2) % 54
         for k in range(4):
             im.set(x - k // 3, y + k, 'mist' if heavy else 'slate4')
     return im
 
 
-# ================= 9-slice и интерфейс (1:1) =================
+# ================= Интерфейс (1:1) =================
 def panel(w, h, fill, border, light=None, shade=None, b=2, cut=1):
     im = Img(w, h, fill)
     im.frame(0, 0, w, h, border, b)
@@ -206,51 +189,225 @@ def panel(w, h, fill, border, light=None, shade=None, b=2, cut=1):
     return im
 
 
+def button(face_c, light, shade, pressed=False):
+    """Кнопка-клавиша: 12×14, снизу «губа» 2 px; нажатая — без губы, сдвинута вниз."""
+    im = Img(12, 14)
+    top = 2 if pressed else 0
+    im.rect(1, top, 10, 12, face_c)
+    im.frame(0, top, 12, 12, 'ink')
+    if not pressed:
+        im.hline(1, 10, 1, light); im.vline(1, 1, 10, light)
+        im.hline(1, 10, 10, shade)
+        im.rect(1, 12, 10, 2, 'ink'); im.hline(1, 10, 12, shade)
+    else:
+        im.hline(1, 10, 3, shade)
+    for (x, y) in ((0, top), (11, top), (0, top + 11), (11, top + 11)):
+        im.set(x, y, None)
+    return im
+
+
+GL5 = {
+    'B': ['1110', '1001', '1110', '1001', '1110'], 'A': ['0110', '1001', '1111', '1001', '1001'],
+    'N': ['1001', '1101', '1011', '1001', '1001'], 'K': ['1001', '1010', '1100', '1010', '1001'],
+    'O': ['0110', '1001', '1001', '1001', '0110'], 'R': ['1110', '1001', '1110', '1010', '1001'],
+    'L': ['1000', '1000', '1000', '1000', '1111'], 'I': ['111', '010', '010', '010', '111'],
+    '?': ['1110', '0001', '0110', '0000', '0100'], ' ': ['00', '00', '00', '00', '00'],
+}
+
+
+def big_text(text, s, c, shadow='ink'):
+    w = sum((len(GL5[ch][0]) + 1) * s for ch in text) + s
+    im = Img(w, 5 * s + s)
+    for dx, dy, col in ((s // 2 or 1, s // 2 or 1, shadow), (0, 0, c)):
+        x = 0
+        for ch in text:
+            g = GL5[ch]
+            for gy, row in enumerate(g):
+                for gx, v in enumerate(row):
+                    if v == '1':
+                        im.rect(x + gx * s + dx, gy * s + dy, s, s, col)
+            x += (len(g[0]) + 1) * s
+    return im
+
+
+def docs():
+    """Документы на столе 128×156 (1:1). Текст и поля кладёт игра."""
+    W_, H_ = 128, 156
+    # Бланк ЧестноБанка
+    im = Img(W_, H_, 'paper')
+    im.frame(0, 0, W_, H_, 'ink'); im.frame(2, 2, W_ - 4, H_ - 4, 'papers')
+    for y in range(26, 140, 2):
+        for x in range(4, W_ - 4):
+            if ((x - 64) / 34) ** 2 + ((y - 84) / 24) ** 2 <= 1 and (x + y) % 4 == 0:
+                im.set(x, y, 'papers')
+    im.rect(3, 3, W_ - 6, 17, 'greend'); im.hline(3, W_ - 4, 20, 'gold')
+    for x in range(3, W_ - 3):
+        im.set(x, 22 + (1 if (x // 3) % 2 else 0), 'green')
+    im.rect(6, 7, 6, 4, 'gold'); im.rect(13, 7, 6, 4, 'brass'); im.rect(10, 6, 5, 5, 'lamp')
+    im.hline(8, 70, H_ - 14, 'slate3')
+    im.ellipse(W_ - 20, H_ - 18, 11, 11, 'papers'); im.ellipse(W_ - 20, H_ - 18, 9, 9, 'paper')
+    for a in range(0, 360, 30):
+        pass
+    im.set(W_ - 1, 0, None); im.set(0, 0, None); im.set(0, H_ - 1, None); im.set(W_ - 1, H_ - 1, None)
+    save(im, 'doc-blank')
+    # Паспорт: разворот, шапка с гербом, рамка фото, машиночитаемая зона
+    im = Img(W_, H_, 'paper')
+    for y in range(4, H_ - 4, 3):
+        for x in range(4, W_ - 4, 6):
+            im.set(x + (y % 6) // 3 * 3, y, 'papers')
+    im.frame(0, 0, W_, H_, 'ink'); im.frame(1, 1, W_ - 2, H_ - 2, 'redd')
+    im.rect(2, 2, W_ - 4, 15, 'redd'); im.hline(2, W_ - 3, 17, 'gold')
+    im.ellipse(10, 9, 4, 4, 'gold'); im.ellipse(10, 9, 2, 2, 'redd')
+    im.rect(82, 20, 42, 52, 'mist'); im.frame(81, 19, 44, 54, 'brass')
+    im.rect(3, H_ - 20, W_ - 6, 17, 'papers')
+    for row in (H_ - 17, H_ - 10):
+        for x in range(6, W_ - 6, 5):
+            im.line(x + 2, row, x, row + 2, 'slate3'); im.line(x, row + 2, x + 2, row + 4, 'slate3')
+    save(im, 'doc-passport')
+    # Официальная бумага (доверенность, справка, договор)
+    im = Img(W_, H_, 'white')
+    im.frame(0, 0, W_, H_, 'ink'); im.frame(2, 2, W_ - 4, H_ - 4, 'fog')
+    im.rect(3, 3, W_ - 6, 3, 'blue'); im.rect(3, 7, W_ - 6, 1, 'blue')
+    im.ellipse(W_ - 20, H_ - 18, 11, 11, 'blue'); im.ellipse(W_ - 20, H_ - 18, 9, 9, 'white'); im.ellipse(W_ - 20, H_ - 18, 5, 5, 'fog')
+    save(im, 'doc-paper')
+    # Чек / бирка (кошелёк, ключ)
+    im = Img(W_, H_, 'white')
+    im.rect(0, 0, W_, H_ - 4, 'white'); im.vline(0, 0, H_ - 5, 'ink'); im.vline(W_ - 1, 0, H_ - 5, 'ink'); im.hline(0, W_ - 1, 0, 'ink')
+    for x in range(0, W_, 6):
+        im.line(x, H_ - 5, x + 3, H_ - 1, 'ink'); im.line(x + 3, H_ - 1, x + 6, H_ - 5, 'ink')
+        for yy in range(H_ - 4, H_):
+            for xx in range(x, x + 6):
+                d = abs(xx - (x + 3))
+                if yy - (H_ - 5) > 4 - d:
+                    im.set(xx, yy, None)
+    im.rect(2, 2, W_ - 4, 12, 'slate3')
+    for y in range(20, H_ - 10, 4):
+        im.set(4, y, 'fog')
+    save(im, 'doc-receipt')
+    # Поле бланка, отметки
+    b = Img(6, 6, 'white'); b.frame(0, 0, 6, 6, 'brass'); save(b, 'box_b2')
+    b = Img(6, 6, 'white'); b.frame(0, 0, 6, 6, 'redl'); save(b, 'box-need_b2')
+
+
 def ui():
     save(Img(1, 1, 'white'), 'pixel')
     save(panel(12, 12, 'paper', 'ink', 'white', 'papers', 1), 'paper_b3')
-    save(panel(12, 12, 'papers', 'ink', 'paper', 'brass', 1), 'paper2_b3')
     save(panel(12, 12, 'night', 'ink', 'slate2', 'ink', 1), 'dark_b3')
     save(panel(12, 12, 'slate1', 'slate4', 'slate3', 'ink', 1), 'panel_b3')
+    # Плашка диалога: тёмная, двойная рамка, заклёпки
+    d = Img(16, 16, 'night'); d.frame(0, 0, 16, 16, 'ink'); d.frame(1, 1, 14, 14, 'gold'); d.frame(2, 2, 12, 12, 'brass')
+    for (x, y) in ((1, 1), (14, 1), (1, 14), (14, 14)):
+        d.set(x, y, 'lamp')
+    save(d, 'dlg_b4')
+    t = Img(10, 10, 'gold'); t.frame(0, 0, 10, 10, 'ink'); t.hline(1, 8, 1, 'lamp'); t.hline(1, 8, 8, 'brass'); save(t, 'tag_b3')
     for n, (f, l, s) in {'green': ('green', 'phos', 'greend'), 'red': ('red', 'redl', 'redd'), 'blue': ('slate3', 'slate4', 'slate1'),
                          'amber': ('gold', 'lamp', 'brass'), 'grey': ('slate2', 'slate3', 'slate1'), 'paper': ('paper', 'white', 'papers')}.items():
-        save(panel(12, 12, f, 'ink', l, s, 1), 'btn-' + n + '_b3')
-    save(panel(8, 8, 'gold', 'ink', 'lamp', 'brass', 1), 'tab-on_b2')
-    save(panel(8, 8, 'night', 'green', None, None, 1, 0), 'tab-off_b2')
+        save(button(f, l, s), 'btn-' + n + '_b4')
+        save(button(f, l, s, True), 'btn-' + n + '-p_b4')
+    # Вкладки терминала с иконками услуг
+    save(panel(8, 8, 'phos', 'ink', None, None, 1, 0), 'tab-on_b2')
+    save(panel(8, 8, 'night', 'greend', None, None, 1, 0), 'tab-off_b2')
+    icons = {
+        'card': lambda im: (im.rect(1, 2, 10, 7, 'c'), im.hline(1, 10, 4, 'b'), im.rect(2, 6, 3, 1, 'b')),
+        'exchange': lambda im: (im.hline(1, 9, 3, 'c'), im.line(7, 1, 9, 3, 'c'), im.line(7, 5, 9, 3, 'c'), im.hline(2, 10, 7, 'c'), im.line(2, 7, 4, 5, 'c'), im.line(2, 7, 4, 9, 'c')),
+        'transfer': lambda im: (im.line(1, 8, 10, 2, 'c'), im.line(10, 2, 7, 2, 'c'), im.line(10, 2, 10, 5, 'c'), im.line(3, 3, 6, 6, 'c')),
+        'close': lambda im: (im.rect(2, 1, 8, 9, 'c'), im.rect(3, 2, 6, 7, 'b'), im.line(4, 3, 7, 7, 'c'), im.line(7, 3, 4, 7, 'c')),
+        'deposit': lambda im: (im.ellipse(6, 5, 4, 4, 'c'), im.ellipse(6, 5, 2, 2, 'b'), im.vline(6, 3, 7, 'c')),
+        'crypto': lambda im: (im.rect(2, 1, 8, 9, 'c'), im.rect(3, 2, 6, 7, 'b'), im.rect(4, 3, 4, 2, 'c'), im.rect(4, 6, 4, 2, 'c')),
+        'safe': lambda im: (im.ellipse(3, 5, 2, 2, 'c'), im.hline(5, 10, 5, 'c'), im.vline(8, 5, 7, 'c'), im.vline(10, 5, 7, 'c')),
+    }
+    for name, fn in icons.items():
+        for state, (c, b) in (('on', ('ink', 'phos')), ('off', ('phos', 'night'))):
+            im = Img(12, 10)
+            class P:  # подмена цветов-заглушек
+                pass
+            fn(_Swap(im, {'c': c, 'b': b}))
+            save(im, 'ico-%s-%s' % (name, state))
     save(panel(8, 8, 'ink', 'greend', None, None, 1, 0), 'field_b2')
     save(panel(8, 8, 'ink', 'redl', None, None, 1, 0), 'field-need_b2')
+    # Облачко реплики: хвост вниз
     save(panel(16, 16, 'paper', 'ink', 'white', 'papers', 2, 2), 'bubble_b4')
-    t = Img(10, 7)
-    t.poly([(1, 7), (9, 7), (2, 0)], 'paper'); t.line(2, 0, 1, 6, 'ink'); t.line(2, 0, 9, 6, 'ink')
-    save(t, 'bubble-tail')
-    save(panel(12, 12, 'night', 'gold', None, None, 1), 'toast_b3')
-    save(panel(12, 12, 'night', 'redl', None, None, 1), 'toast-bad_b3')
+    tl = Img(12, 8)
+    tl.poly([(1, 0), (10, 0), (3, 7)], 'paper'); tl.line(1, 0, 3, 7, 'ink'); tl.line(10, 0, 3, 7, 'ink'); tl.line(1, 0, 1, 1, 'ink')
+    save(tl, 'bubble-tail')
     for n, c in (('hl', 'yellow'), ('ok', 'phos'), ('bad', 'redl'), ('pick', 'gold')):
         im = Img(6, 6)
         im.frame(0, 0, 6, 6, c, 2)
         save(im, 'mark-' + n + '_b2')
-    for n, c in (('stamp-ok', 'green'), ('stamp-no', 'red'), ('stamp-vip', 'brass')):
-        im = Img(12, 12)
-        im.frame(0, 0, 12, 12, c, 2); im.frame(3, 3, 6, 6, c, 1)
-        save(im, n + '_b4')
+    # Оттиски штампа 56×22 (с «непропечаткой») и сам штамп
+    for n, c in (('ok', 'green'), ('no', 'red'), ('vip', 'brass')):
+        im = Img(68, 22)
+        im.frame(0, 0, 68, 22, c, 2); im.frame(3, 3, 62, 16, c, 1)
+        rng = random.Random(n)
+        for _ in range(44):
+            im.set(rng.randrange(68), rng.randrange(22), None)
+        save(im, 'imprint-' + n)
+    st = Img(24, 34)
+    st.ellipse(12, 6, 6, 6, 'redl'); st.ellipse(12, 6, 4, 4, 'red'); st.rect(10, 10, 4, 12, 'woodd')
+    st.rect(3, 22, 18, 6, 'woodl'); st.hline(3, 20, 22, 'gold'); st.rect(4, 28, 16, 5, 'ink')
+    st.outline('ink')
+    save(st, 'stamp')
     # Лупа
     lp = Img(16, 16)
-    lp.ellipse(6, 6, 5, 5, 'fog'); lp.ellipse(6, 6, 3.6, 3.6, None); lp.line(10, 10, 15, 15, 'brass'); lp.line(10, 11, 14, 15, 'woodd')
-    lp.ellipse(6, 6, 3.6, 3.6, 'cyan'); lp.set(5, 4, 'white'); lp.set(4, 5, 'white')
+    lp.ellipse(6, 6, 5, 5, 'fog'); lp.ellipse(6, 6, 3.6, 3.6, 'cyan'); lp.line(10, 10, 15, 15, 'brass'); lp.line(10, 11, 14, 15, 'woodd')
+    lp.set(5, 4, 'white'); lp.set(4, 5, 'white')
     lp.outline('ink')
     save(lp, 'loupe')
-    # Памятка: бумага с кнопками-гвоздиками в углах
-    m = panel(20, 20, 'paper', 'ink', 'white', 'papers', 1)
-    for (x, y) in ((4, 4), (15, 4)):
-        m.rect(x - 1, y - 1, 3, 3, 'red'); m.set(x - 1, y - 1, 'redl')
-    save(m, 'memo_b7')
-    # Рамка «Лучший сотрудник»
-    fr = Img(52, 68, 'woodd')
-    fr.frame(0, 0, 52, 68, 'ink'); fr.frame(2, 2, 48, 64, 'brass'); fr.rect(4, 4, 44, 50, 'night')
-    fr.rect(6, 56, 40, 9, 'papers'); fr.hline(6, 45, 56, 'paper')
-    save(fr, 'frame-best')
-    # Шкала терпения
+    # Памятка: жёлтый листок с кнопкой
+    m = panel(16, 16, 'lamp', 'ink', 'white', 'gold', 1)
+    m.rect(7, 1, 3, 3, 'red'); m.set(7, 1, 'redl')
+    save(m, 'note_b5')
+    # Лист итогов: бумага с полями
+    sh = panel(24, 24, 'paper', 'ink', 'white', 'papers', 1)
+    sh.vline(6, 2, 21, 'redl')
+    save(sh, 'sheet_b8')
+    # Кнопка вызова клиента 120×24: металлическая плашка, красная кнопка, табло
+    for state in ('up', 'p', 'off'):
+        im = Img(120, 26)
+        top = 2 if state == 'p' else 0
+        im.rect(0, top, 120, 24, 'slate4'); im.frame(0, top, 120, 24, 'ink')
+        im.hline(1, 118, top + 1, 'fog'); im.hline(1, 118, top + 22, 'slate2')
+        btn = {'up': 'red', 'p': 'redd', 'off': 'slate3'}[state]
+        im.ellipse(10, top + 12, 6, 6, 'ink'); im.ellipse(10, top + 12, 5, 5, btn)
+        if state == 'up':
+            im.ellipse(9, top + 10, 2, 1.5, 'redl')
+            im.rect(0, 24, 120, 2, 'ink')
+        im.rect(19, top + 3, 99, 18, 'night'); im.frame(19, top + 3, 99, 18, 'slate2')
+        save(im, 'call-' + state)
+    # Иконка меню
+    for state in ('up', 'p'):
+        im = button('slate3', 'slate4', 'slate1', state == 'p')
+        big = Img(16, 18); big.blit(im.scale(1), 2, 2)
+        y0 = 4 if state == 'p' else 2
+        for k in range(3):
+            big.hline(5, 10, y0 + 3 + k * 3, 'paper')
+        save(big, 'menu-' + state)
+    # Растворение для переходов (тайл 4×4)
+    for lvl in (1, 2, 3):
+        im = Img(4, 4)
+        pat = {1: [(0, 0), (2, 2)], 2: [(0, 0), (2, 2), (2, 0), (0, 2)], 3: [(x, y) for x in range(4) for y in range(4) if (x + y) % 2 == 0 or (x, y) == (1, 3)]}[lvl]
+        for (x, y) in pat:
+            im.set(x, y, 'ink')
+        save(im, 'dither-%d' % lvl)
+    # Логотип для титула
+    save(big_text('BANK OR BALI?', 4, 'gold'), 'logo-title')
+    # Монетка для «+N»
+    c = Img(8, 8); c.ellipse(4, 4, 3.5, 3.5, 'gold'); c.ellipse(4, 4, 2, 2, 'lamp'); c.outline('ink'); save(c, 'coin')
     save(panel(6, 4, 'ink', 'ink', None, None, 1, 0), 'bar_b1')
+
+
+class _Swap:
+    """Рисует на Img, подменяя имена-заглушки цветов ('c', 'b') настоящими."""
+    def __init__(self, im, m):
+        self.im, self.m = im, m
+
+    def __getattr__(self, name):
+        f = getattr(self.im, name)
+
+        def call(*a, **k):
+            a = [self.m.get(x, x) if isinstance(x, str) else x for x in a]
+            return f(*a, **k)
+        return call
 
 
 def signatures():
@@ -338,18 +495,18 @@ def bills():
         im.outline('ink')
         save(im, 'note-%d' % d)
     # Пачка для счётной машинки
-    st = Img(34, 20)
-    for k in range(4):
-        st.rect(1, 12 - k * 3, 32, 7, 'brass' if k % 2 else 'gold')
-    st.rect(13, 1, 6, 18, 'white')
+    st = Img(30, 16)
+    for k in range(3):
+        st.rect(1, 9 - k * 3, 28, 6, 'brass' if k % 2 else 'gold')
+    st.rect(12, 1, 6, 14, 'white')
     st.outline('ink')
     save(st, 'stack')
     # Счётная машинка
-    mc = Img(60, 40, 'slate3')
-    mc.rect(4, 4, 52, 12, 'ink'); mc.rect(6, 6, 48, 8, 'greend')
-    mc.rect(10, 22, 40, 6, 'ink'); mc.rect(2, 34, 56, 4, 'slate1')
-    for x in (8, 16, 24):
-        mc.rect(x, 30, 5, 3, 'redl' if x == 8 else 'fog')
+    mc = Img(48, 32, 'slate3')
+    mc.rect(3, 3, 42, 10, 'ink'); mc.rect(4, 4, 40, 8, 'greend')
+    mc.rect(8, 17, 32, 5, 'ink'); mc.rect(2, 27, 44, 3, 'slate1')
+    for x in (6, 13, 20):
+        mc.rect(x, 23, 5, 3, 'redl' if x == 6 else 'fog')
     mc.outline('ink')
     save(mc, 'machine')
 
@@ -457,6 +614,11 @@ def props():
         im.vline(3, 6, 20, 'white')
         im.outline('ink')
         save(im, 'jar-%d' % lvl)
+    # Кошелёк (учебная неделя, полуразрешение → ×2)
+    w = Img(18, 14)
+    w.rect(1, 3, 16, 10, 'wood'); w.rect(1, 3, 16, 3, 'woodl'); w.rect(12, 6, 5, 4, 'woodd'); w.set(14, 8, 'gold')
+    w.rect(3, 1, 10, 3, 'phos'); w.outline('ink')
+    save(w, 'wallet')
     # Кофемашина
     cm = Img(16, 20, 'slate3')
     cm.rect(2, 2, 12, 5, 'ink'); cm.rect(3, 3, 3, 2, 'phos'); cm.rect(5, 9, 6, 2, 'ink'); cm.rect(5, 13, 6, 5, 'white'); cm.rect(6, 15, 4, 2, 'wood')
@@ -481,19 +643,26 @@ def props():
     lg.outline('ink'); save(lg, 'logo')
 
 
+def face3(lk, name):
+    """Лицо и два кадра анимации: _t — говорит (рот открыт), _b — моргает."""
+    save(face(lk), name, 'Faces')
+    save(face(dict(lk, talk=True)), name + '_t', 'Faces')
+    save(face(dict(lk, blink=True)), name + '_b', 'Faces')
+
+
 def all_faces():
     rng = random.Random(42)
     for g in 'mf':
         for i in range(24):
-            save(face(look_random(rng, g)), '%s%02d' % (g, i), 'Faces')
+            face3(look_random(rng, g), '%s%02d' % (g, i))
     for k, v in NAMED.items():
-        save(face(v), k, 'Faces')
+        face3(v, k)
     chars = json.load(open(os.path.join(ROOT, 'data', 'characters.json'), encoding='utf-8'))['chars']
     for ch in chars:
         if ch.get('kind') in ('Обычный', 'Пасхалка'):
             name = ch.get('name', '')
             g = guess_gender(name)
-            save(face(look_from_words(ch.get('look') or {}, g, random.Random(ch['id']))), 'c_' + ch['id'], 'Faces')
+            face3(look_from_words(ch.get('look') or {}, g, random.Random(ch['id'])), 'c_' + ch['id'])
 
 
 def guess_gender(full):
@@ -528,8 +697,10 @@ if __name__ == '__main__':
     for f in range(3):
         save(rain(f, False), 'rain-%d' % f)
         save(rain(f, True), 'rainh-%d' % f)
-    ui(); signatures(); cards(); flags(); bills(); memory(); items(); props()
+    ui(); docs(); signatures(); cards(); flags(); bills(); memory(); items(); props()
     all_faces()
-    for name, img in scenes.all_scenes():
-        save(img, name, 'Scenes')
+    for f in range(4):
+        scenes.FRAME = f
+        for name, img in scenes.all_scenes():
+            save(img, '%s_%d' % (name, f), 'Scenes')
     print('OK:', OUT)

@@ -41,7 +41,10 @@ namespace BankOrBali.Core
 
         // ---------- Смена ----------
         public int Half { get; private set; }
-        public readonly List<Client> Queue = new List<Client>();
+        /// <summary>Кто ещё придёт в эту половину дня (игрок не видит очередь — только кнопку «Следующий клиент»).</summary>
+        private readonly List<Client> _queue = new List<Client>();
+        public int Waiting => _queue.Count(q => !q.Grey);
+        public bool CanCallNext => Phase == Phase.Shift && !Paused && Current == null && !Busy && _queue.Count > 0;
         private readonly List<Client> _later = new List<Client>();
         private int _split;
         private Client _vipPending;
@@ -118,47 +121,48 @@ namespace BankOrBali.Core
             Half = h;
             ResetDesk();
             int n = h == 0 ? Math.Min(_split, _later.Count) : _later.Count;
-            Queue.Clear();
-            Queue.AddRange(_later.Take(n));
+            _queue.Clear();
+            _queue.AddRange(_later.Take(n));
             _later.RemoveRange(0, n);
-            if (GreyToday) Queue.Add(F.Grey());
+            if (GreyToday && _queue.Count > 0) _queue.Insert(_queue.Count / 2 + 1 > _queue.Count ? _queue.Count : _queue.Count / 2 + 1, F.Grey());
             _bribedThisHalf = false;
             Phase = Phase.Shift;
             if (h == 1 && _vipPending != null)
             {
-                var pn = C.N["patience"];
-                foreach (var q in Queue) if (!q.Grey) q.Patience = Math.Max(20, q.Patience - pn["vipArrive"].Int);
-                Queue.Insert(0, _vipPending);
+                _queue.Insert(0, _vipPending);
                 _vipPending = null;
-                CallNext(0);
-                return;
             }
             AutoLesson();
         }
 
-        private bool QueueEmpty => Queue.All(q => q.Grey);
+        private bool QueueEmpty => _queue.All(q => q.Grey);
 
         private void EndHalf()
         {
             ResetDesk();
-            Queue.Clear();
+            _queue.Clear();
             if (!W1 && !_bribedThisHalf) S.Exposure = Math.Max(0, S.Exposure - C.N["exposureCool"].Int);
             if (Half == 0) AfterMorning(); else AfterShift();
         }
 
         // ================= Очередь =================
-        public void CallNext(int index = 0)
+        /// <summary>Кнопка «Следующий клиент»: к окошку подходит следующий по списку дня (ученики урока — первыми).</summary>
+        public void NextClient()
         {
-            if (Phase != Phase.Shift || Paused || Current != null || Busy || index < 0 || index >= Queue.Count) return;
-            var c = Queue[index];
+            if (!CanCallNext) return;
+            int index = Math.Max(0, _queue.FindIndex(q => q.Lesson != null));
+            var c = _queue[index];
+            _queue.RemoveAt(index);
+            Current = c;
             if (c.Grey)
             {
-                Say(C.G["lines"]["greyMan"].Str + " " + C.G["lines"]["greyThought"].Str, false);
+                // Человек в сером: постоял, посмотрел, ушёл. Ни услуги, ни результата.
+                ResetDesk(keepClient: true);
+                SetSpeech(C.G["lines"]["greyMan"].Str + " " + C.G["lines"]["greyThought"].Str);
+                Busy = true;
+                AwaitClick = true;
                 return;
             }
-            if (c.Lesson == null && Queue.Any(q => q.Lesson != null)) return;
-            Current = c;
-            Queue.RemoveAt(index);
             ResetDesk(keepClient: true);
             SetSpeech(c.Line("hello"));
             Hints = c.Hints;
@@ -168,7 +172,7 @@ namespace BankOrBali.Core
 
         private void AutoLesson()
         {
-            if (Phase == Phase.Shift && Current == null && Queue.Count > 0 && Queue[0].Lesson != null) CallNext(0);
+            if (Phase == Phase.Shift && Current == null && _queue.Count > 0 && _queue[0].Lesson != null) NextClient();
         }
 
         private void ResetDesk(bool keepClient = false)
@@ -212,20 +216,7 @@ namespace BankOrBali.Core
             if (Mini == Mini.Inventory) return; // опись — очередь на паузе
             var pn = C.N["patience"];
             double mult = S.Coffee ? D(pn["coffee"]) : 1;
-            double wait = 100.0 / pn["waitSeconds"].Int * mult * dt;
-            for (int i = Queue.Count - 1; i >= 0; i--)
-            {
-                var q = Queue[i];
-                if (q.Grey) continue;
-                q.Patience -= wait;
-                if (q.Patience <= 0)
-                {
-                    Queue.RemoveAt(i);
-                    AddResult(q, Outcome.Left);
-                    Say(Txt.Genderize(Txt.Fill(C.Msg("left"), "name", q.Name), q.Gender), true);
-                }
-            }
-            if (Current != null && !Busy)
+            if (Current != null && !Busy && !Current.Grey)
             {
                 double serve = 100.0 / pn["serveSeconds"].Int * mult * dt * (Current.Vip ? D(pn["vip"]) : 1);
                 Current.Patience -= serve;

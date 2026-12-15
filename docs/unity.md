@@ -59,7 +59,7 @@ GitHub Desktop → File → Clone repository → `romanabdullaev/bank-or-bali`, 
 | `test` | EditMode-тесты |
 | `build-win` | Сборка Windows в `Game/Builds/Windows` |
 | `build-web` | Веб-сборка в `play/` |
-| `screenshot` | Кадр стойки 640×480 в `Game/Builds/Screens/counter.png` |
+| `screenshot` | Кадр стойки 640×360 в `Game/Builds/Screens/counter.png` |
 | `selfcheck` | После `build-win`: бот проходит всю кампанию в собранной игре, ключевые экраны и проверка кликов — в `Game/Builds/Screens/auto` и `auto-wide` |
 
 Те же действия — в редакторе, меню **Bank or Bali**.
@@ -76,10 +76,10 @@ Steamworks.NET (достижения, облачные сохранения), с
 
 ## Настройки проекта
 
-- Экран: Pixel Perfect Camera, разрешение 640×480, Pixels Per Unit = 1, целочисленный масштаб (Crop Frame — Windowbox), рамка `#080707`. Окно по умолчанию 1280×960, размер меняется.
+- Экран: Pixel Perfect Camera, разрешение 640×360 (16:9), Pixels Per Unit = 1, целочисленный масштаб (Crop Frame — Windowbox), рамка `#080707`. Окно по умолчанию 1280×720, размер меняется; на 1080p — ×3.
 - Git: атрибуты для файлов Unity — в корневом `.gitattributes` (LF, сцены и префабы сливаются через UnityYAMLMerge). Git LFS не используем: GitHub Pages не отдаёт LFS-файлы.
 - Спрайты: Filter Mode — Point, Compression — None, без mip-map.
-- Текст: Terminus 12 px из `docs/art.md`, без сглаживания.
+- Текст: Ark Pixel 10 и 12 px из `docs/art.md`, без сглаживания.
 - Сохранения: JSON в `Application.persistentDataPath`, позже — Steam Cloud.
 - Ввод: только клики мышью (кликер); с клавиатуры — имя героя, Esc (меню), пробел/Enter (листать текст).
 - Version Control: Visible Meta Files, Asset Serialization — Force Text (по умолчанию в Unity 6). `.meta` коммитим всегда вместе с файлом.

@@ -93,6 +93,10 @@ def face(lk):
     ey = 21
     e = lk.get('eyes', 'dot')
     for ex in (15, 24):
+        if lk.get('blink'):
+            im.hline(ex - 1, ex + 2, ey + 1, 'ink')
+            im.hline(ex - 1, ex + 2, ey - 3, hcd if st != 'bald' else skd)
+            continue
         if e == 'wide':
             im.rect(ex, ey - 1, 2, 3, 'white'); im.rect(ex + (1 if ex == 15 else 0), ey, 1, 2, 'ink')
         else:
@@ -102,7 +106,9 @@ def face(lk):
         im.hline(ex - 1, ex + 2, ey - 3, hcd if st != 'bald' else skd)
     im.set(20, 24, skd); im.set(20, 25, skd); im.set(21, 25, skd)
     m = lk.get('mouth', 'flat')
-    if m == 'smile':
+    if lk.get('talk'):
+        im.rect(18, 27, 5, 4, 'redd'); im.rect(19, 28, 3, 2, 'ink'); im.hline(19, 21, 30, 'redl')
+    elif m == 'smile':
         im.hline(18, 22, 29, 'redd'); im.set(17, 28, 'redd'); im.set(23, 28, 'redd')
     elif m == 'frown':
         im.hline(18, 22, 28, 'redd'); im.set(17, 29, 'redd'); im.set(23, 29, 'redd')
@@ -116,7 +122,10 @@ def face(lk):
         im.set(13, 27, skd); im.set(27, 27, skd); im.hline(17, 18, 18, skd); im.hline(22, 23, 18, skd)
     if lk.get('beard'):
         im.poly([(10, 24), (30, 24), (28, 32), (20, 36), (12, 32)], hc); im.ellipse(20, 26, 7, 4, sk)
-        im.hline(18, 22, 29, 'redd')
+        if lk.get('talk'):
+            im.rect(18, 28, 5, 3, 'redd'); im.rect(19, 29, 3, 1, 'ink')
+        else:
+            im.hline(18, 22, 29, 'redd')
     if lk.get('mustache') or lk.get('beard'):
         im.rect(16, 26, 9, 2, hc)
     gl = lk.get('glasses')

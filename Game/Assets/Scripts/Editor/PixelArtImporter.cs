@@ -37,7 +37,9 @@ namespace BankOrBali.EditorTools
         private void OnPreprocessAsset()
         {
             if (!assetPath.StartsWith("Assets/Art/") || !(assetImporter is TrueTypeFontImporter font)) return;
-            font.fontSize = 12;
+            // Пиксельный шрифт — ровно своего размера (ArkPixel-10 → 10 px), иначе буквы размываются
+            var size = Regex.Match(assetPath, @"-(\d+)\.ttf$");
+            font.fontSize = size.Success ? int.Parse(size.Groups[1].Value) : 10;
             font.fontRenderingMode = FontRenderingMode.HintedRaster;
             font.fontTextureCase = FontTextureCase.Dynamic;
         }

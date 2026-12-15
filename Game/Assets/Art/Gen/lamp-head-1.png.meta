@@ -118,10 +118,10 @@ TextureImporter:
       name: lamp-head-1_0
       rect:
         serializedVersion: 2
-        x: 2
-        y: 2
-        width: 34
-        height: 22
+        x: 0
+        y: 1
+        width: 26
+        height: 15
       alignment: 0
       pivot: {x: 0, y: 0}
       border: {x: 0, y: 0, z: 0, w: 0}

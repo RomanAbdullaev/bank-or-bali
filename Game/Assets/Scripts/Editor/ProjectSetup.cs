@@ -38,7 +38,7 @@ namespace BankOrBali.EditorTools
             PlayerSettings.productName = "BANK OR BALI?";
             PlayerSettings.bundleVersion = Core.GameVersion.Value;
 
-            // Окно 1280×960 (×2 от 640×480), можно растягивать; масштаб остаётся целым, по бокам рамка.
+            // Окно 1280×720 (×2 от 640×360), можно растягивать; на 1080p — ровно ×3, масштаб всегда целый.
             PlayerSettings.fullScreenMode = FullScreenMode.Windowed;
             PlayerSettings.defaultScreenWidth = PixelScreen.Width * 2;
             PlayerSettings.defaultScreenHeight = PixelScreen.Height * 2;
@@ -62,8 +62,8 @@ namespace BankOrBali.EditorTools
                 art = ScriptableObject.CreateInstance<ArtLibrary>();
                 AssetDatabase.CreateAsset(art, ArtLibraryPath);
             }
-            art.Regular = AssetDatabase.LoadAssetAtPath<Font>("Assets/Art/Fonts/Terminus.ttf");
-            art.Bold = AssetDatabase.LoadAssetAtPath<Font>("Assets/Art/Fonts/Terminus-Bold.ttf");
+            art.Regular = AssetDatabase.LoadAssetAtPath<Font>("Assets/Art/Fonts/ArkPixel-10.ttf");
+            art.Bold = AssetDatabase.LoadAssetAtPath<Font>("Assets/Art/Fonts/ArkPixel-12.ttf");
             art.Sprites = AssetDatabase.FindAssets("t:Sprite", new[] { ArtRoot })
                 .Select(AssetDatabase.GUIDToAssetPath).OrderBy(p => p)
                 .Select(AssetDatabase.LoadAssetAtPath<Sprite>).Where(x => x != null).ToList();
