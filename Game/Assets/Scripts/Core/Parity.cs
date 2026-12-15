@@ -13,6 +13,21 @@ namespace BankOrBali.Core
         public double Rep, Patience;
         public int Money, Done;
         public bool Audit;
+
+        /// <summary>Одна строка для сравнения с эталоном.</summary>
+        public override string ToString() => "{\"lines\":[" + string.Join(",", Lines.Select(J)) + "],\"toasts\":[" + string.Join(",", Toasts.Select(J)) + "],\"result\":" + (Result == null ? "null" : J(Result))
+            + ",\"rep\":" + N(Rep) + ",\"money\":" + Money + ",\"patience\":" + N(Patience) + ",\"done\":" + Done + ",\"audit\":" + (Audit ? "true" : "false") + "}";
+
+        /// <summary>Эталон прототипа из tools/parity/expected.json.</summary>
+        public static ParityTrace FromExpected(JNode e) => new ParityTrace
+        {
+            Result = e["result"].Str, Rep = e["rep"].Raw is double r ? r : 0, Money = e["money"].Int, Patience = e["patience"].Raw is double p ? p : 0,
+            Done = e["done"].Int, Audit = e["audit"].Bool,
+        }.With(e["lines"].Strings(), e["toasts"].Strings());
+
+        private ParityTrace With(IEnumerable<string> lines, IEnumerable<string> toasts) { Lines.AddRange(lines); Toasts.AddRange(toasts); return this; }
+        private static string J(string s) => "\"" + s.Replace("\\", "\\\\").Replace("\"", "\\\"") + "\"";
+        private static string N(double d) => d.ToString(CultureInfo.InvariantCulture);
     }
 
     /// <summary>

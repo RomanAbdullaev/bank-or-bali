@@ -10,11 +10,11 @@
 | `Game/Assets/Scripts/Core/` | Правила игры на чистом C# без `UnityEngine`: стойка, сверка, деньги, дни, концовки. Своя сборка (assembly definition) без ссылок на движок, покрыта EditMode-тестами |
 | `Game/Assets/Scripts/View/` | Экран: титул, анкета героя, сцены дня, стойка и мини-игры, синтезированные звуки, сохранение. Только показывает состояние из `Core` и передаёт ему действия игрока. `PixelScreen` — перевод координат из `docs/art.md` (от левого верхнего угла) в мир Unity |
 | `Game/Assets/Scripts/Editor/` | Настройка проекта и сцены (`ProjectSetup`), сборки и скриншот (`Builds`), импорт пиксель-арта (`PixelArtImporter`) |
-| `Game/Assets/Tests/EditMode/` | EditMode-тесты: вся кампания ботом разных стилей (`Core/Bot.cs`), сохранение, версия |
+| `Game/Assets/Tests/EditMode/` | EditMode-тесты: вся кампания ботом разных стилей (`Core/Bot.cs`), сохранение, версия, совпадение стойки с прототипом |
 | `Game/Assets/Scenes/Counter.unity` | Единственная сцена: камера и объект `Game`; весь интерфейс строит `GameRoot` из кода |
 | `Game/Assets/Art/` | PNG в палитре `docs/art/palette.hex`; импорт — Point (no filter), без сжатия, без mip-map, 1 px = 1 юнит — задаётся автоматически |
 | `Game/Builds/` | Сборки Windows, скриншоты, логи batchmode — вне git |
-| `data/` | Контент (клиенты, реплики, памятки, баланс) — один источник для прототипа и Unity. `data/game.json` — правила, числа, услуги, уроки, строки интерфейса; `data/story.json` — сцены дня, обеды, вечера, концовки; `data/characters.json` — персонажи «Редакции». Редактор сам копирует `data/*.json` в `Game/Assets/Resources/Data/` (вне git) при открытии, при `setup` и перед сборкой |
+| `data/` | Контент (клиенты, реплики, памятки, баланс) — один источник для прототипа и Unity. `data/game.json` — правила, числа, услуги, уроки, строки интерфейса; `data/story.json` — сцены дня, обеды, вечера, концовки; `data/characters.json` — персонажи «Редакции». Прототип читает те же файлы: `python3 tools/build_seed.py` вшивает их в `index.html` (блоки `data` и `seed`). Редактор сам копирует `data/*.json` в `Game/Assets/Resources/Data/` (вне git) при открытии, при `setup` и перед сборкой |
 | `Game/Assets/Art/Gen/` | Вся графика игры: рисует `python tools/art/make_art.py` (`docs/art.md`), руками не править. Суффикс `_bN` в имени — рамка 9-slice в N px |
 | `Game/Assets/Art/ArtLibrary.asset` | Список спрайтов и шрифтов для `View`; пересобирается `setup` |
 | `play/` | Веб-сборка Unity для плейтестов по ссылке |
@@ -87,6 +87,7 @@ Steamworks.NET (достижения, облачные сохранения), с
 ## Правила для сессий Claude
 
 - Логика — только в `Core`, без `UnityEngine`; новое правило игры — сначала тест в `Core`, потом экран.
-- Тексты и числа — из `data/`, не в коде.
+- Тексты и числа — из `data/`, не в коде. После правки `data/*.json` — `python3 tools/build_seed.py`, иначе прототип покажет старые тексты.
+- Стойка Unity и стойка прототипа совпадают: `tools/parity/scenarios.json` — сценарии (клиент, действия игрока, исход мини-игры), `expected.json` — реплики, сообщения и числа прототипа. `node tools/parity/proto_trace.js` переписывает эталон по `index.html`, `--check` сверяет; EditMode-тест `ParityTests` сверяет `Core`. Правило стойки меняется в обоих местах, затем эталон пересобирается.
 - Графика — PNG в палитре, не рисуется кодом.
 - Номер версии Unity-сборки — константа `GameVersion.Value` в `Core`, видна на титуле и в меню; запись в `CHANGELOG.md` с пометкой «Unity».

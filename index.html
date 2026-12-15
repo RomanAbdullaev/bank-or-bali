@@ -262,7 +262,7 @@ const DATA = JSON.parse(document.getElementById('data').textContent), DG = DATA.
 const fill = (t, o) => String(t == null ? '' : t).replace(/\{(\w+)\}/g, (m, k) => o[k] != null ? o[k] : m);
 const PAGE_SRC = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
 const SEED = JSON.parse(document.getElementById('seed').textContent);
-const VERSION = '0.33'; // версия прототипа: меняется только здесь
+const VERSION = '0.34'; // версия прототипа: меняется только здесь
 const $ = id => document.getElementById(id);
 $('ver').textContent = 'v' + VERSION;
 const rnd = n => Math.floor(Math.random() * n);

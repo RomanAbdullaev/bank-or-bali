@@ -403,7 +403,7 @@ namespace BankOrBali.Core
                     fired = S.ReprimandsInRow >= 3;
                 }
             }
-            if (bribes > 0) sc.Info.Add(Txt.Fill(C.Ui("bribeRow"), "n", bribes));
+            if (bribes > 0 && !W1) sc.Info.Add(Txt.Fill(C.Ui("bribeRow"), "n", bribes));
             sc.Choices.Add(new Choice { Label = W1 ? C.Ui("toEvening") : C.Ui("continue") });
             Show(sc);
             if (fired) { Then(() => Ending("fired", "reprimands")); return; }
