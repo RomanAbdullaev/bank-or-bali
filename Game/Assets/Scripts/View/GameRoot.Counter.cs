@@ -73,7 +73,7 @@ namespace BankOrBali.View
         private Text _memoBig;
         private bool _memoOpen;
 
-        private static readonly string[] DocId = { "passport", "form", "cash", "statement", "proxy", "cert", "wallet", "key", "contract" };
+        private static readonly string[] DocId = { "passport", "form", "cash", "statement", "poa", "cert", "wallet", "key", "contract" };
 
         // Раскладка (docs/art.md «Раскладка стойки»)
         private const float MemoX = 8, MemoY = 8, MemoW = 106, MemoMaxH = 184;

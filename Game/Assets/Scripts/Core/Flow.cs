@@ -149,7 +149,7 @@ namespace BankOrBali.Core
 
             if (W1)
             {
-                if (Day == 4) Then(() => Show(Talk("corridor", "УТРО · КОРИДОР", C.G["hero"]["ilyaName"].Str, "ilya", St["ilyaWarn"].Strings().ToArray())));
+                if (Day == 4) Then(() => Show(Talk("corridor", St["titles"]["warn"].Str, St["titles"]["ilyaWho"].Str, "ilya", St["ilyaWarn"].Strings().ToArray())));
                 Then(Briefing);
             }
             else
@@ -282,7 +282,7 @@ namespace BankOrBali.Core
             if (Week == 4) pages.AddRange((Day == 20 ? b["vipFriday"] : b["vip"]).Strings());
             if (!W1 && S.WeekDay == 1 && S.PortraitUp) pages.Add(b["portrait"].Str);
             if (!W1 && !own.Exists) { var q = Quota; pages.Add(Txt.Fill(b["quota"].Str, "n", q.need, "m", q.of)); }
-            var sc = Talk("briefing", "УТРЕННИЙ БРИФИНГ · " + C.Weekday(Day).ToUpperInvariant() + " · ДЕНЬ " + Day, C.G["hero"]["bossName"].Str, "palych", pages.ToArray());
+            var sc = Talk("briefing", Txt.Fill(St["titles"]["brief"].Str, "n", Day), St["titles"]["bossWho"].Str, "palych", pages.ToArray());
             sc.Choices.Add(new Choice { Label = C.Ui("toWork") });
             Show(sc);
         }
@@ -290,7 +290,7 @@ namespace BankOrBali.Core
         // ================= Обед =================
         private void AfterMorning()
         {
-            var sc = Talk("walk", "ПЕРЕРЫВ", null, null, St["walkLunch"].Str);
+            var sc = Talk("walk", St["titles"]["walkLunch"].Str, null, null, St["walkLunch"].Str);
             sc.Choices.Add(new Choice { Label = C.Ui("toLunch") });
             Show(sc);
             Then(Lunch);
@@ -303,7 +303,7 @@ namespace BankOrBali.Core
             {
                 var l = St["w1Lunch"][Day.ToString()];
                 string who = l["who"].Str;
-                var sc = Talk("canteen", "ОБЕД · СТОЛОВАЯ", who == "ilya" ? C.G["hero"]["ilyaName"].Str + " из соседнего окна" : NpcName(who), NpcFace(who), l["line"].Str);
+                var sc = Talk("canteen", St["titles"]["lunch"].Str, who == "ilya" ? St["titles"]["ilyaWho"].Str : NpcName(who), NpcFace(who), l["line"].Str);
                 sc.Choices.Add(new Choice { Label = C.Ui("afterLunch") });
                 Show(sc);
                 return;
@@ -374,15 +374,17 @@ namespace BankOrBali.Core
         private void AfterShift()
         {
             int done = DoneToday;
-            var sc = new Scene { Kind = "summary", Bg = "office", Title = Txt.Fill(C.Ui("summaryTitle"), "wd", C.Weekday(Day).ToUpperInvariant(), "date", Txt.Date(Today)), Rows = SummaryRows };
-            sc.Info.Add(Txt.Fill(C.Ui("summaryDone"), "done", done, "total", TotalToday));
+            var sc = new Scene { Kind = "summary", Bg = "office", Title = Txt.Fill(C.Ui("summaryTitle"), "n", Day), Rows = SummaryRows };
+            sc.Info.Add(W1 ? Txt.Fill(C.Ui("w1Done"), "done", done, "total", Results.Count) : Txt.Fill(C.Ui("summaryDone"), "done", done, "total", TotalToday));
             int bribes = Results.Sum(r => r.Bribe);
-            S.WeekClients += Results.Count(r => r.Outcome != Outcome.Left);
+            S.WeekClients += Results.Count;
+            S.WeekGood += Results.Count(r => r.Good);
+            S.WeekTimed += Results.Count(r => r.Outcome != Outcome.Left);
             S.TotalClients += Results.Count;
             S.WeekErrors += Results.Count(r => r.IsError);
             S.WeekSeconds += Results.Where(r => r.Outcome != Outcome.Left).Sum(r => r.Seconds);
             bool fired = false;
-            if (W1) sc.Info.Add(C.Ui("w1NoPay"));
+            if (W1) sc.Info.Add(Txt.Fill(C.Ui("w1NoPay"), "money", Txt.Money(S.Money)));
             else
             {
                 var q = Quota;
@@ -402,13 +404,13 @@ namespace BankOrBali.Core
                 }
             }
             if (bribes > 0) sc.Info.Add(Txt.Fill(C.Ui("bribeRow"), "n", bribes));
-            sc.Choices.Add(new Choice { Label = C.Ui("continue") });
+            sc.Choices.Add(new Choice { Label = W1 ? C.Ui("toEvening") : C.Ui("continue") });
             Show(sc);
             if (fired) { Then(() => Ending("fired", "reprimands")); return; }
             if (S.WeekDay == 5) Then(WeekSummary);
             Then(() =>
             {
-                var home = Talk("walkhome", "КОНЕЦ СМЕНЫ", null, null, St["walkHome"].Str);
+                var home = Talk("walkhome", St["titles"]["walkHome"].Str, null, null, St["walkHome"].Str);
                 home.Choices.Add(new Choice { Label = C.Ui("home") });
                 Show(home);
             });
@@ -461,7 +463,7 @@ namespace BankOrBali.Core
 
         private void ResetWeek()
         {
-            S.WeekClients = 0; S.WeekErrors = 0; S.WeekSeconds = 0; S.WeekQuotaDays = 0; S.ReprimandsWeek = 0; S.CheckedThisWeek = false;
+            S.WeekClients = 0; S.WeekGood = 0; S.WeekTimed = 0; S.WeekErrors = 0; S.WeekSeconds = 0; S.WeekQuotaDays = 0; S.ReprimandsWeek = 0; S.CheckedThisWeek = false;
         }
 
         // ================= Вечер =================
@@ -472,7 +474,7 @@ namespace BankOrBali.Core
                 if (S.WeekDay == 5) { W1Friday(); return; }
                 bool bribed = S.Bribes.Any(b => b.Day == Day);
                 string line = bribed && St["w1EveningBribe"][Day.ToString()].Exists ? St["w1EveningBribe"][Day.ToString()].Str : St["w1Evening"][Day.ToString()].Str;
-                var sc = Talk("home", "ВЕЧЕР · КВАРТИРА", G("У окна"), "hero", line);
+                var sc = Talk("home", St["titles"]["evening"].Str, St["titles"]["window"].Str, "hero", Txt.HeroGender(Txt.Genderize(line, S.Hero.Gender), S.Hero.Gender));
                 sc.Choices.Add(new Choice { Label = C.Ui("sleep"), Act = NextDay });
                 Show(sc);
                 return;
@@ -546,7 +548,7 @@ namespace BankOrBali.Core
         {
             var e = St["w1End"];
             var ad = e["ad"].Strings();
-            var sc = Talk("home", "ПЯТНИЦА · КВАРТИРА", null, null, ad[0], Txt.Fill(ad[1], "price", Txt.Money(Price)));
+            var sc = Talk("home", St["titles"]["friday"].Str, null, null, ad[0], Txt.Fill(ad[1], "price", Txt.Money(Price)));
             sc.Pic = "ad";
             sc.Choices.Add(new Choice { Label = e["openWallet"].Str });
             Show(sc);
@@ -554,28 +556,29 @@ namespace BankOrBali.Core
             {
                 int lack = Math.Max(0, Price - S.Money);
                 string l = lack > 0 ? Txt.Fill(e["lack"].Str, "n", Txt.Money(lack)) : e["enough"].Str;
-                var wsc = Talk("home", "ПЯТНИЦА · КВАРТИРА", null, null, Txt.Fill(e["wallet"].Str, "money", Txt.Money(S.Money), "lack", l), e["think"].Str);
+                var wsc = Talk("home", St["titles"]["friday"].Str, null, null, Txt.Fill(e["wallet"].Str, "money", Txt.Money(S.Money), "lack", l), e["think"].Str);
 
                 Show(wsc);
             });
-            Then(() => { var j = Talk("home", "ПЯТНИЦА · КВАРТИРА", null, null, e["jar"].Str); j.Pic = "jar"; j.Choices.Add(new Choice { Label = e["endWeek"].Str }); Show(j); });
+            Then(() => { var j = Talk("home", St["titles"]["friday"].Str, null, null, e["jar"].Str); j.Pic = "jar"; j.Choices.Add(new Choice { Label = e["endWeek"].Str }); Show(j); });
             Then(() =>
             {
                 var w = new Scene { Kind = "summary", Bg = "office", Title = e["title"].Str };
-                w.Info.Add(Txt.Fill(e["clients"].Str, "n", S.WeekClients));
-                w.Info.Add(Txt.Fill(e["errors"].Str, "n", S.WeekErrors));
-                w.Info.Add(Txt.Fill(e["avg"].Str, "n", S.WeekClients > 0 ? (int)Math.Round(S.WeekSeconds / S.WeekClients) : 0));
+                w.Info.Add(Txt.Fill(e["clients"].Str, "n", S.WeekClients, "ok", S.WeekGood, "err", S.WeekErrors));
+                if (S.WeekTimed > 0) w.Info.Add(Txt.Fill(e["avg"].Str, "n", (int)Math.Round(S.WeekSeconds / S.WeekTimed)));
                 if (_w1Best) w.Info.Add(e["portrait"].Str);
                 var br = S.Bribes.Where(b => b.Day <= 5).ToList();
-                w.Rows = br.Select(b => new Row { Name = b.Name, Service = C.Weekday(b.Day) + " · " + C.Svc(b.Service), Text = (b.Fraud ? "хулиган" : "честный") + " · +" + b.Sum, Good = !b.Fraud }).ToList();
-                w.Info.Add(br.Count == 0 ? e["none"].Str : e["bribes"].Str + " " + Txt.Money(br.Sum(b => b.Sum)));
+                w.Rows = br.Select(b => new Row { Name = b.Name, Service = C.Weekday(b.Day) + " · " + C.Svc(b.Service), Text = (b.Fraud ? e["fraud"].Str : e["honest"].Str) + " · +" + b.Sum, Good = !b.Fraud }).ToList();
+                w.Info.Add(br.Count == 0 ? e["none"].Str : Txt.Fill(e["bribes"].Str, "n", br.Count, "sum", Txt.Money(br.Sum(b => b.Sum))));
                 if (_w1Seized > 0) w.Info.Add(Txt.Fill(e["seized"].Str, "n", Txt.Money(_w1Seized)));
+                w.Info.Add(Txt.Fill(e["wallet2"].Str, "money", Txt.Money(S.Money)));
+                w.Info.Add(e["passed"].Str);
                 Show(w);
             });
             Then(() =>
             {
-                var t = Talk("boss", "ДО ПОНЕДЕЛЬНИКА", C.G["hero"]["bossName"].Str, "palych", e["teaser"].Str, e["next"].Str);
-                t.Choices.Add(new Choice { Label = C.Ui("continue"), Act = NextDay });
+                var t = Talk("boss", e["title"].Str, C.G["hero"]["bossName"].Str, "palych", e["teaser"].Str, e["next"].Str);
+                t.Choices.Add(new Choice { Label = e["week2"].Str, Act = NextDay });
                 Show(t);
             });
         }

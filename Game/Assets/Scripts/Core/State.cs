@@ -39,7 +39,7 @@ namespace BankOrBali.Core
         public HashSet<string> Seen = new HashSet<string>();
         public HashSet<string> UsedChars = new HashSet<string>();
         public List<BribeRecord> Bribes = new List<BribeRecord>();
-        public int WeekClients, WeekErrors, TotalClients;
+        public int WeekClients, WeekErrors, TotalClients, WeekGood, WeekTimed;
         public double WeekSeconds;
         public int WeekQuotaDays;
 
@@ -71,7 +71,7 @@ namespace BankOrBali.Core
             P("portraitUp", PortraitUp); P("agentDone", AgentDone); P("seized", Seized);
             P("flags", Flags); P("seen", Seen); P("usedChars", UsedChars);
             P("bribes", Bribes.Select(b => string.Join("|", b.Day, b.Sum, b.Name, b.Service, b.Fraud ? 1 : 0)));
-            P("weekClients", WeekClients); P("weekErrors", WeekErrors); P("totalClients", TotalClients); P("weekSeconds", WeekSeconds); P("weekQuotaDays", WeekQuotaDays);
+            P("weekClients", WeekClients); P("weekGood", WeekGood); P("weekTimed", WeekTimed); P("weekErrors", WeekErrors); P("totalClients", TotalClients); P("weekSeconds", WeekSeconds); P("weekQuotaDays", WeekQuotaDays);
             return sb.Append('}').ToString();
         }
 
@@ -101,7 +101,7 @@ namespace BankOrBali.Core
                 CheckedThisWeek = j["checkedThisWeek"].Bool, ForceCheck = j["forceCheck"].Bool, Coffee = j["coffee"].Bool, Scanner = j["scanner"].Bool, Ficus = j["ficus"].Bool,
                 PortraitUp = j["portraitUp"].Bool, AgentDone = j["agentDone"].Bool, Seized = j["seized"].Int,
                 Flags = new HashSet<string>(j["flags"].Strings()), Seen = new HashSet<string>(j["seen"].Strings()), UsedChars = new HashSet<string>(j["usedChars"].Strings()),
-                WeekClients = j["weekClients"].Int, WeekErrors = j["weekErrors"].Int, TotalClients = j["totalClients"].Int, WeekSeconds = D("weekSeconds"), WeekQuotaDays = j["weekQuotaDays"].Int,
+                WeekClients = j["weekClients"].Int, WeekGood = j["weekGood"].Int, WeekTimed = j["weekTimed"].Int, WeekErrors = j["weekErrors"].Int, TotalClients = j["totalClients"].Int, WeekSeconds = D("weekSeconds"), WeekQuotaDays = j["weekQuotaDays"].Int,
             };
             foreach (var b in j["bribes"].Strings())
             {

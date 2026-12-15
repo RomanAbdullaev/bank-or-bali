@@ -67,21 +67,22 @@ namespace BankOrBali.Core
         {
             var p = bad.Split(' ');
             string mid;
-            do mid = Group(); while (mid == p[1]);
+            mid = Group();
+            if (mid == p[1]) mid = new string(mid.Select(ch => Hex[(Hex.IndexOf(ch) + 1) % Hex.Length]).ToArray());
             return p[0] + " " + mid + " " + p[2];
         }
 
         // ---------- Общие куски ----------
         private string RandomFace(string g, string not = null)
         {
-            string f;
-            do f = g + _r.Int(Faces).ToString("00"); while (f == not);
-            return f;
+            var all = Enumerable.Range(0, Faces).Select(i => g + i.ToString("00")).Where(x => x != not).ToList();
+            return _r.Pick(all);
         }
 
         private string RandomName(string g)
         {
-            var pool = _c.G["names"][g].Strings();
+            var all = _c.G["names"].Strings();
+            var pool = g == null ? all : all.Where(x => GuessGender(x) == g).ToList();
             string n = _r.Pick(pool);
             for (int k = 0; k < 20 && _namesToday.Contains(n); k++) n = _r.Pick(pool);
             _namesToday.Add(n);
@@ -90,7 +91,7 @@ namespace BankOrBali.Core
 
         private string OtherName(string g, string not)
         {
-            var pool = _c.G["names"][g].Strings().Where(x => x != not).ToList();
+            var pool = _c.G["names"].Strings().Where(x => x != not).ToList();
             return _r.Pick(pool);
         }
 
@@ -100,21 +101,14 @@ namespace BankOrBali.Core
         private int Round(int v, int step) => Math.Max(step, v / step * step);
         public string Ui(string k) => _c.Ui(k);
 
+        private static readonly string[] MaleA = { "никита", "илья", "кузьма", "фома", "лука", "саша", "миша", "гоша", "лёша", "толя", "коля", "петя", "вася", "дима", "серёжа", "палыч", "кузьмич" };
+
+        /// <summary>Пол по имени — как guessGender в прототипе.</summary>
         public static string GuessGender(string fullName)
         {
-            var parts = (fullName ?? "").Split(' ');
-            foreach (var p in parts)
-            {
-                var w = p.ToLowerInvariant();
-                if (w.EndsWith("ова") || w.EndsWith("ева") || w.EndsWith("ина") || w.EndsWith("ая") || w.EndsWith("ская")) return "f";
-            }
-            var last = parts.Length > 1 ? parts[1].ToLowerInvariant() : parts[0].ToLowerInvariant();
-            var first = parts[0].ToLowerInvariant();
-            foreach (var w in new[] { first, last })
-            {
-                if ((w.EndsWith("а") || w.EndsWith("я")) && !new[] { "никита", "илья", "кузьма", "фома", "лука", "саша", "миша", "гоша", "лёша", "толя", "коля", "петя", "вася", "дима", "серёжа", "палыч" }.Contains(w)) return "f";
-            }
-            return "m";
+            var w = (fullName ?? "").ToLowerInvariant().Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);
+            if (w.Any(x => System.Text.RegularExpressions.Regex.IsMatch(x, "(ова|ева|ёва|ина|ына|ская|цкая)$"))) return "f";
+            return w.Any(x => System.Text.RegularExpressions.Regex.IsMatch(x, "[ая]$") && !MaleA.Contains(x)) ? "f" : "m";
         }
 
         private Doc NewPassport(Client c, string passName)
@@ -256,22 +250,20 @@ namespace BankOrBali.Core
 
             if (sp.Fraud != null) ApplyFraud(c, sp.Fraud);
 
-            // Реплики
+            // Реплики — как genericClient / w1c в прототипе
             var L = _c.G["lines"];
-            string hello = Txt.HeroGender(sp.Hello ?? _r.Pick(L["hello"][sp.Svc].Strings()), _s.Hero.Gender);
-            if (sp.Svc == "card" && sp.Lesson == null && Rules.Day <= 5)
-            {
-                var hint = L["colorHint"][c.CardColor].Str;
-                hello += " " + (_r.Chance(0.35) && hint != null ? "«" + hint + "»" : Txt.Fill(L["color"].Str, "color", c.CardColor));
-            }
-            c.Lines["hello"] = hello;
-            c.Lines["ask"] = sp.Ask ?? (c.Honest ? _r.Pick(_c.G["smooth"].Strings()) : _c.G["seams"][c.Fraud].Str ?? _c.G["seams"]["other"].Str);
+            string colorLine = c.CardColor != null ? Txt.Fill(L["color"].Str, "color", c.CardColor) : "";
+            string hello;
+            if (sp.Hello != null) hello = sp.Hello + (sp.Svc == "card" && sp.Lesson == null ? " " + colorLine : "");
+            else hello = Txt.Fill(_r.Pick(L["hello"][sp.Svc].Strings()), "color", colorLine, "amount", c.Amount.ToString(), "cur", c.Currency ?? "", "country", c.Country != null ? _c.Country(c.Country).Name : "");
+            c.Lines["hello"] = Txt.HeroGender(hello, _s.Hero.Gender);
+            c.Authored = sp.Hello != null;
+            c.Lines["ask"] = sp.Ask ?? (c.Authored ? _r.Pick(_c.G["smooth"].Strings()) : _r.Pick(L["ask"].Strings()));
             c.Corrupt = sp.Corrupt ?? (c.Honest && _r.Chance(_c.N["corruptShare"].Raw is double d ? d : 0.3));
-            c.Lines["q2"] = sp.Q2 ?? _r.Pick(_c.G["q2"][!c.Honest ? "fraud" : c.Corrupt ? "corrupt" : "strict"].Strings());
+            if (sp.Q2 != null) c.Lines["q2"] = sp.Q2;
             c.Lines["ok"] = _r.Pick(L["ok"].Strings());
             c.Lines["no"] = _r.Pick(L["no"].Strings());
             c.Lines["err"] = _r.Pick(L["err"].Strings());
-            c.Lines["left"] = _r.Pick(L["left"].Strings());
             foreach (var k in c.Lines.Keys.ToList()) c.Lines[k] = Txt.Genderize(c.Lines[k], c.Gender);
             return c;
         }
@@ -324,7 +316,7 @@ namespace BankOrBali.Core
                     if (c.Service == "deposit") c.Stacks[_r.Int(c.Stacks.Count)].Fake = true;
                     else if (c.Bills.Count > 0) c.Bills[_r.Int(c.Bills.Count)].Fake = true;
                     break;
-                case "proxy":
+                case "poa":
                 {
                     var st = c.Doc(DocKind.Statement);
                     AddProxy(c, st, true);
@@ -338,14 +330,14 @@ namespace BankOrBali.Core
                     c.Expected["address"] = w["address"];
                     break;
                 }
-                case "wrongkey":
+                case "key":
                 {
                     var k = c.Doc(DocKind.Key);
                     int box = int.Parse(k["box"]);
                     k["box"] = (100 + (box - 100 + 1 + _r.Int(800)) % 899).ToString();
                     break;
                 }
-                case "contractexp": c.Doc(DocKind.Contract)["expires"] = DateStr(-(3 + _r.Int(200))); break;
+                case "contract": c.Doc(DocKind.Contract)["expires"] = DateStr(-(3 + _r.Int(200))); break;
                 case "color":
                 {
                     c.CardColor = Rules.BannedColor;
@@ -386,7 +378,7 @@ namespace BankOrBali.Core
         private static readonly Dictionary<string, string> CharTrick = new Dictionary<string, string>
         {
             { "просроченный паспорт", "expired" }, { "чужой паспорт", "photo" }, { "превышен лимит", "limit" }, { "стоп-лист", "stoplist" },
-            { "фальшивые купюры", "fake" }, { "просроченная доверенность", "proxy" },
+            { "фальшивые купюры", "fake" }, { "просроченная доверенность", "poa" },
         };
 
         private static readonly Dictionary<string, string> CharSvc = new Dictionary<string, string>
@@ -473,12 +465,11 @@ namespace BankOrBali.Core
             }
             if (!vip.Honest) vip.Fraud = o["trick"].Str;
             vip.Lines["hello"] = o["hello"].Str;
-            vip.Lines["ask"] = vip.Honest ? _r.Pick(_c.G["smooth"].Strings()) : _c.G["seams"][vip.Fraud].Str;
+            vip.Lines["ask"] = vip.Honest ? _r.Pick(_c.G["smooth"].Strings()) : _r.Pick(_c.G["seams"][vip.Fraud].Exists ? _c.G["seams"][vip.Fraud].Strings() : _c.G["seams"]["other"].Strings());
             vip.Lines["q2"] = vip.Honest ? _r.Pick(_c.G["q2"]["strict"].Strings()) : _c.G["lines"]["vipBribe"].Str;
             vip.Lines["ok"] = _r.Pick(_c.G["lines"]["ok"].Strings());
             vip.Lines["no"] = _r.Pick(_c.G["lines"]["no"].Strings());
             vip.Lines["err"] = _r.Pick(_c.G["lines"]["err"].Strings());
-            vip.Lines["left"] = _r.Pick(_c.G["lines"]["left"].Strings());
             vip.Corrupt = false;
             vip.OpIndex = 0;
             LoadVipOp(vip);

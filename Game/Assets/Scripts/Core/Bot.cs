@@ -143,7 +143,7 @@ namespace BankOrBali.Core
                     if (_g.Busy || _g.Current != c) return;
                 }
             }
-            bool catchIt = !c.Honest && c.Deal == 0 && (Skilled ? _r.Chance(0.95) : _r.Chance(0.4));
+            bool catchIt = !c.Honest && c.Deal == 0 && (Skilled ? _r.Chance(0.95) : _r.Chance(0.5));
             if (catchIt && c.Service != "deposit") { if (Refuse(c)) return; }
             if (_style == Style.Sloppy && c.Honest && _r.Chance(0.1)) { _g.ToggleRefuse(); _g.ClickClient(); _g.ConfirmRefuse(); return; }
             Fill(c);
@@ -184,9 +184,9 @@ namespace BankOrBali.Core
                 case "limit": case "nocert": _g.ClickField(c.Doc(DocKind.Form), "amount"); break;
                 case "certname": _g.ClickField(p, "name"); _g.ClickField(c.Doc(DocKind.Certificate), "name"); break;
                 case "blacklist": _g.ClickField(c.Doc(DocKind.Wallet), "address"); break;
-                case "wrongkey": _g.ClickField(c.Doc(DocKind.Key), "box"); _g.ClickField(c.Doc(DocKind.Contract), "box"); break;
-                case "contractexp": _g.ClickField(c.Doc(DocKind.Contract), "expires"); break;
-                case "proxy": _g.ClickField(c.Doc(DocKind.Proxy), "expires"); break;
+                case "key": _g.ClickField(c.Doc(DocKind.Key), "box"); _g.ClickField(c.Doc(DocKind.Contract), "box"); break;
+                case "contract": _g.ClickField(c.Doc(DocKind.Contract), "expires"); break;
+                case "poa": _g.ClickField(c.Doc(DocKind.Proxy), "expires"); break;
                 case "color": _g.ClickField(c.Doc(DocKind.Form), "color"); break;
                 case "fake":
                     var bill = c.Bills.FirstOrDefault(b => b.Fake) ?? c.Ejected;

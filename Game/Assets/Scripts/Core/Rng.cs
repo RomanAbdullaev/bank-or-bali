@@ -6,12 +6,18 @@ namespace BankOrBali.Core
     public sealed class Rng
     {
         private uint _a;
+        private readonly double? _fixed;
 
         public Rng(int seed) { _a = (uint)seed; }
+
+        /// <summary>Генератор, который всегда отвечает одним числом: сверка с прототипом (tools/parity), где Math.random задан так же.</summary>
+        public static Rng Fixed(double value) => new Rng(value);
+        private Rng(double value) { _fixed = value; }
 
         /// <summary>Число в [0, 1).</summary>
         public double Next()
         {
+            if (_fixed.HasValue) return _fixed.Value;
             unchecked
             {
                 _a += 0x6D2B79F5;

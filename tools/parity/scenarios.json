@@ -1,0 +1,417 @@
+{
+ "about": "Сверка Core с прототипом: одинаковый сценарий → одинаковые реплики, сообщения и числа. Эталон — expected.json (node tools/parity/proto_trace.js). rand — постоянное значение Math.random. Действия: ask, bribe:N, refuse:причина, fill, op:услуга, input:поле=значение, do, uv (все купюры под лампу). mini — исход мини-игры.",
+ "scenarios": [
+  {
+   "id": "w1-card-ok",
+   "day": 1,
+   "client": {
+    "svc": "card",
+    "name": "Тимофей Сонин",
+    "g": "m",
+    "hello": "«Мне карту. Стипендию на неё будут переводить. В теории»"
+   },
+   "actions": [
+    "fill",
+    "do"
+   ]
+  },
+  {
+   "id": "w1-card-color-wrong",
+   "day": 1,
+   "client": {
+    "svc": "card",
+    "name": "Нина",
+    "pass": "Нина Учителева",
+    "g": "f",
+    "hello": "«Зарплату теперь только на карту. Прогресс»"
+   },
+   "actions": [
+    "fill",
+    "do"
+   ],
+   "mini": {
+    "colorWrong": true
+   }
+  },
+  {
+   "id": "w1-card-field-error",
+   "day": 1,
+   "client": {
+    "svc": "card",
+    "name": "Тимофей Сонин",
+    "g": "m",
+    "hello": "«Мне карту»"
+   },
+   "actions": [
+    "fill",
+    "input:name=Тимофей",
+    "do"
+   ]
+  },
+  {
+   "id": "w1-card-wrong-op",
+   "day": 2,
+   "client": {
+    "svc": "card",
+    "name": "Нина",
+    "g": "f",
+    "hello": "«Карту»"
+   },
+   "actions": [
+    "fill",
+    "op:exchange",
+    "do"
+   ]
+  },
+  {
+   "id": "w1-sig-caught",
+   "day": 1,
+   "client": {
+    "svc": "card",
+    "name": "Олег Росписев",
+    "g": "m",
+    "trick": "signature",
+    "hello": "«Карту открыть. Расписался уже, всё как надо»"
+   },
+   "actions": [
+    "refuse:signature"
+   ]
+  },
+  {
+   "id": "w1-sig-fooled",
+   "day": 1,
+   "client": {
+    "svc": "card",
+    "name": "Олег Росписев",
+    "g": "m",
+    "trick": "signature",
+    "hello": "«Карту открыть»"
+   },
+   "actions": [
+    "fill",
+    "do"
+   ]
+  },
+  {
+   "id": "w1-sig-wrong-reason",
+   "day": 3,
+   "client": {
+    "svc": "card",
+    "name": "Олег Росписев",
+    "g": "m",
+    "trick": "signature",
+    "hello": "«Карту открыть»"
+   },
+   "actions": [
+    "refuse:photo"
+   ]
+  },
+  {
+   "id": "w1-honest-refused",
+   "day": 1,
+   "client": {
+    "svc": "card",
+    "name": "Лера",
+    "pass": "Валерия Фрилансова",
+    "g": "f",
+    "hello": "«Заказчик платит только на карту»"
+   },
+   "actions": [
+    "refuse:other"
+   ]
+  },
+  {
+   "id": "w1-ask-honest",
+   "day": 3,
+   "client": {
+    "svc": "card",
+    "name": "Нина",
+    "g": "f",
+    "hello": "«Карту»"
+   },
+   "actions": [
+    "ask",
+    "ask"
+   ]
+  },
+  {
+   "id": "w1-ask-fraud",
+   "day": 3,
+   "client": {
+    "svc": "card",
+    "name": "Эдуард Пыжиков",
+    "g": "m",
+    "trick": "photo",
+    "hello": "«Здравствуйте. Мне карточку, побыстрее»",
+    "ask": "«На фото я… в молодости. В чужой»",
+    "q2": "«Я понимаю намёки. Сколько?»"
+   },
+   "actions": [
+    "ask",
+    "ask"
+   ]
+  },
+  {
+   "id": "w1-corrupt-deal",
+   "day": 3,
+   "client": {
+    "svc": "exchange",
+    "name": "Марина Торопова",
+    "g": "f",
+    "cur": "EUR",
+    "amount": 300,
+    "corrupt": true,
+    "hello": "«Поменяйте евро, пожалуйста. Только быстро!»",
+    "q2": "«Я на самолёт опаздываю… если можно быстрее — договоримся»"
+   },
+   "actions": [
+    "ask",
+    "ask",
+    "bribe:0",
+    "uv",
+    "fill",
+    "do"
+   ]
+  },
+  {
+   "id": "w1-strict-angry",
+   "day": 3,
+   "client": {
+    "svc": "card",
+    "name": "Ангелина Строгова",
+    "g": "f",
+    "corrupt": false,
+    "hello": "«Добрый день. Карту, пожалуйста. По всем правилам»",
+    "q2": "«Это вы мне что, намекаете?!»"
+   },
+   "actions": [
+    "ask",
+    "ask",
+    "bribe:1"
+   ]
+  },
+  {
+   "id": "w1-fraud-deal",
+   "day": 3,
+   "rand": 0.5,
+   "client": {
+    "svc": "card",
+    "name": "Эдуард Пыжиков",
+    "g": "m",
+    "trick": "photo",
+    "hello": "«Мне карточку»"
+   },
+   "actions": [
+    "ask",
+    "ask",
+    "bribe:1",
+    "fill",
+    "do"
+   ]
+  },
+  {
+   "id": "w1-fraud-offended",
+   "day": 3,
+   "rand": 0.9,
+   "client": {
+    "svc": "card",
+    "name": "Эдуард Пыжиков",
+    "g": "m",
+    "trick": "photo",
+    "hello": "«Мне карточку»"
+   },
+   "actions": [
+    "ask",
+    "ask",
+    "bribe:2"
+   ]
+  },
+  {
+   "id": "w1-deal-then-error",
+   "day": 4,
+   "client": {
+    "svc": "transfer",
+    "name": "Ольга Путешественникова",
+    "g": "f",
+    "corrupt": true,
+    "hello": "«Перевод дочке»"
+   },
+   "actions": [
+    "ask",
+    "ask",
+    "bribe:0",
+    "fill",
+    "input:amount=1",
+    "do"
+   ]
+  },
+  {
+   "id": "w1-transfer-mini-fail",
+   "day": 4,
+   "client": {
+    "svc": "transfer",
+    "name": "Ольга Путешественникова",
+    "g": "f",
+    "hello": "«Перевод дочке»"
+   },
+   "actions": [
+    "fill",
+    "do"
+   ],
+   "mini": {
+    "fail": "Перевод ушёл не в тот город!"
+   }
+  },
+  {
+   "id": "w1-exchange-ok",
+   "day": 2,
+   "client": {
+    "svc": "exchange",
+    "name": "Миша",
+    "pass": "Михаил Туристов",
+    "g": "m",
+    "cur": "USD",
+    "amount": 300,
+    "hello": "«Доллары на местные»"
+   },
+   "actions": [
+    "uv",
+    "fill",
+    "do"
+   ]
+  },
+  {
+   "id": "w1-close-ok",
+   "day": 5,
+   "client": {
+    "svc": "close",
+    "name": "Геннадий Уходящий",
+    "g": "m",
+    "hello": "«Хочу закрыть счёт»"
+   },
+   "actions": [
+    "fill",
+    "do"
+   ]
+  },
+  {
+   "id": "w1-expired-caught",
+   "day": 4,
+   "client": {
+    "svc": "transfer",
+    "name": "Пётр Дачников",
+    "g": "m",
+    "trick": "expired",
+    "hello": "«Перевод»"
+   },
+   "actions": [
+    "refuse:expired"
+   ]
+  },
+  {
+   "id": "w1-limit-caught",
+   "day": 4,
+   "client": {
+    "svc": "transfer",
+    "name": "Пётр Дачников",
+    "g": "m",
+    "trick": "limit",
+    "hello": "«Перевод»"
+   },
+   "actions": [
+    "refuse:limit"
+   ]
+  },
+  {
+   "id": "w1-stoplist-caught",
+   "day": 4,
+   "client": {
+    "svc": "transfer",
+    "name": "Пётр Дачников",
+    "g": "m",
+    "trick": "stoplist",
+    "hello": "«Перевод»"
+   },
+   "actions": [
+    "refuse:stoplist"
+   ]
+  },
+  {
+   "id": "w1-fake-caught",
+   "day": 2,
+   "client": {
+    "svc": "exchange",
+    "name": "Виктор Купюрин",
+    "g": "m",
+    "cur": "USD",
+    "amount": 400,
+    "trick": "fake",
+    "hello": "«Свеженькие, хрустящие»"
+   },
+   "actions": [
+    "refuse:fake"
+   ]
+  },
+  {
+   "id": "w1-fake-fooled",
+   "day": 2,
+   "client": {
+    "svc": "exchange",
+    "name": "Гарик Сдачин",
+    "g": "m",
+    "cur": "GBP",
+    "amount": 250,
+    "trick": "fake",
+    "hello": "«Фунты. Английские. Ну, почти»"
+   },
+   "actions": [
+    "uv",
+    "fill",
+    "do"
+   ]
+  },
+  {
+   "id": "w1-exchange-no-uv",
+   "day": 2,
+   "client": {
+    "svc": "exchange",
+    "name": "Миша",
+    "g": "m",
+    "cur": "USD",
+    "amount": 300,
+    "hello": "«Доллары»"
+   },
+   "actions": [
+    "fill",
+    "do"
+   ]
+  },
+  {
+   "id": "w1-empty-fields",
+   "day": 1,
+   "client": {
+    "svc": "card",
+    "name": "Нина",
+    "g": "f",
+    "hello": "«Карту»"
+   },
+   "actions": [
+    "op:card",
+    "do"
+   ]
+  },
+  {
+   "id": "w1-no-op",
+   "day": 1,
+   "client": {
+    "svc": "card",
+    "name": "Нина",
+    "g": "f",
+    "hello": "«Карту»"
+   },
+   "actions": [
+    "do"
+   ]
+  }
+ ]
+}

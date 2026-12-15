@@ -8,7 +8,7 @@ namespace BankOrBali.Core
     /// <summary>Отметка лупы на поле документа.</summary>
     public enum Mark { None, Ok, Bad, Pick }
 
-    public enum Outcome { Ok, Caught, Fooled, Refused, Error, Wrong, Left, Angry, Offended }
+    public enum Outcome { Ok, Caught, Fooled, Refused, Error, Wrong, Left, Angry, Offended, Shadow, Sting }
 
     public enum Stamp { None, Done, Refused }
 
@@ -87,6 +87,8 @@ namespace BankOrBali.Core
         public readonly Dictionary<string, string> Expected = new Dictionary<string, string>();
         public readonly Dictionary<string, string> Lines = new Dictionary<string, string>();
         public string Lesson;
+        /// <summary>Заданный клиент (неделя 1, «Редакция», сюжет) — отвечает своей репликой; случайный — общей.</summary>
+        public bool Authored;
         public List<string> Hints;
         public bool AnyColor;
         public double Patience = 100;
@@ -122,6 +124,8 @@ namespace BankOrBali.Core
         public bool Vip;
         public double Seconds;
         public bool Good => Outcome == Outcome.Ok || Outcome == Outcome.Caught;
+        /// <summary>Идёт в норму дня: выполнено, хулиган остановлен или проведено за «благодарность».</summary>
+        public bool Done => Good || Outcome == Outcome.Shadow;
         public bool IsError => Outcome == Outcome.Error || Outcome == Outcome.Refused || Outcome == Outcome.Fooled || Outcome == Outcome.Wrong || Outcome == Outcome.Angry || Outcome == Outcome.Offended;
     }
 
