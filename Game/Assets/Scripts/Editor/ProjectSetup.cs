@@ -1,4 +1,5 @@
 using System.IO;
+using System.Linq;
 using BankOrBali.View;
 using UnityEditor;
 using UnityEditor.SceneManagement;
@@ -14,7 +15,7 @@ namespace BankOrBali.EditorTools
     public static class ProjectSetup
     {
         public const string CounterScene = "Assets/Scenes/Counter.unity";
-        public const string BackgroundSprite = "Assets/Art/Background/counter-reference.png";
+        public const string ArtLibraryPath = "Assets/Art/ArtLibrary.asset";
         // #080707 — самый тёмный цвет палитры: рамка по бокам и фон камеры.
         public static readonly Color FrameColor = new Color32(0x08, 0x07, 0x07, 0xff);
 
@@ -22,7 +23,10 @@ namespace BankOrBali.EditorTools
         public static void Apply()
         {
             ApplyPlayerSettings();
-            CreateCounterScene();
+            PlaceholderArt.Generate();
+            DataSync.Sync();
+            var art = BuildArtLibrary();
+            CreateCounterScene(art);
             EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(CounterScene, true) };
             AssetDatabase.SaveAssets();
             Debug.Log("[BankOrBali] Проект настроен");
@@ -48,7 +52,28 @@ namespace BankOrBali.EditorTools
             PlayerSettings.WebGL.decompressionFallback = true;
         }
 
-        private static void CreateCounterScene()
+        /// <summary>Библиотека спрайтов и шрифтов для View: всё из Assets/Art/Placeholder и Assets/Art/Fonts.</summary>
+        private static ArtLibrary BuildArtLibrary()
+        {
+            AssetDatabase.Refresh();
+            var art = AssetDatabase.LoadAssetAtPath<ArtLibrary>(ArtLibraryPath);
+            if (art == null)
+            {
+                art = ScriptableObject.CreateInstance<ArtLibrary>();
+                AssetDatabase.CreateAsset(art, ArtLibraryPath);
+            }
+            art.Regular = AssetDatabase.LoadAssetAtPath<Font>("Assets/Art/Fonts/Terminus.ttf");
+            art.Bold = AssetDatabase.LoadAssetAtPath<Font>("Assets/Art/Fonts/Terminus-Bold.ttf");
+            art.Sprites = AssetDatabase.FindAssets("t:Sprite", new[] { PlaceholderArt.Root })
+                .Select(AssetDatabase.GUIDToAssetPath).OrderBy(p => p)
+                .Select(AssetDatabase.LoadAssetAtPath<Sprite>).Where(x => x != null).ToList();
+            EditorUtility.SetDirty(art);
+            AssetDatabase.SaveAssets();
+            Debug.Log($"[BankOrBali] ArtLibrary: {art.Sprites.Count} спрайтов, шрифты {(art.Regular != null && art.Bold != null ? "есть" : "НЕТ")}");
+            return art;
+        }
+
+        private static void CreateCounterScene(ArtLibrary art)
         {
             Directory.CreateDirectory(Path.GetDirectoryName(CounterScene));
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
@@ -68,13 +93,10 @@ namespace BankOrBali.EditorTools
             ppc.gridSnapping = PixelPerfectCamera.GridSnapping.PixelSnapping;
             ppc.cropFrame = PixelPerfectCamera.CropFrame.Windowbox;
 
-            // Фон стойки: пока эталон 640×480 в палитре (docs/art.md, «Как получаем фон», шаг 1).
-            var background = new GameObject("Background");
-            background.transform.position = PixelScreen.CenterOf(0, 0, PixelScreen.Width, PixelScreen.Height);
-            var renderer = background.AddComponent<SpriteRenderer>();
-            renderer.sprite = AssetDatabase.LoadAssetAtPath<Sprite>(BackgroundSprite);
-            renderer.sortingOrder = -100;
-            if (renderer.sprite == null) Debug.LogError("[BankOrBali] Нет спрайта " + BackgroundSprite);
+            // Экран стойки целиком строит GameRoot (View) по состоянию Core.
+            var game = new GameObject("Game");
+            game.AddComponent<GameRoot>().Art = art;
+            game.AddComponent<AutoShots>();
 
             EditorSceneManager.SaveScene(scene, CounterScene);
         }

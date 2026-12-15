@@ -2,7 +2,9 @@
     "name": "BankOrBali.View",
     "rootNamespace": "BankOrBali.View",
     "references": [
-        "BankOrBali.Core"
+        "BankOrBali.Core",
+        "UnityEngine.UI",
+        "Unity.InputSystem"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],

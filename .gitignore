@@ -26,3 +26,7 @@ Game/*.opendb
 Game/*.VC.db
 Game/sysinfo.txt
 Game/crashlytics-buildid.txt
+
+# Unity: копия data/*.json для сборки (Editor/DataSync.cs)
+Game/Assets/Resources/
+Game/Assets/Resources.meta

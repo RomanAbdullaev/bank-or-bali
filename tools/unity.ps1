@@ -5,7 +5,9 @@
 #   build-win   — сборка Windows в Game/Builds/Windows
 #   build-web   — веб-сборка в play/
 #   screenshot  — кадр стойки 640×480 в Game/Builds/Screens/counter.png
-param([Parameter(Mandatory = $true)][ValidateSet('setup', 'test', 'build-win', 'build-web', 'screenshot')][string]$Command)
+#   selfcheck   — собранная игра (build-win) сама проходит понедельник: скриншоты и проверка кликов
+#                 в Game/Builds/Screens/auto (окно 1280×960) и auto-wide (1500×1000, с рамкой)
+param([Parameter(Mandatory = $true)][ValidateSet('setup', 'test', 'build-win', 'build-web', 'screenshot', 'selfcheck')][string]$Command)
 
 $ErrorActionPreference = 'Stop'
 $game = (Resolve-Path (Join-Path $PSScriptRoot '..\Game')).Path
@@ -15,6 +17,25 @@ if (-not (Test-Path $unity)) { throw "Нет Unity ${version}: $unity" }
 if (Test-Path "$game\Temp\UnityLockfile") {
     try { [IO.File]::Open("$game\Temp\UnityLockfile", 'Open', 'ReadWrite', 'None').Close() }
     catch { throw 'Проект открыт в редакторе Unity — закройте его.' }
+}
+
+if ($Command -eq 'selfcheck') {
+    $exe = "$game\Builds\Windows\BankOrBali.exe"
+    if (-not (Test-Path $exe)) { throw 'Нет сборки — сначала build-win.' }
+    $fail = 0
+    foreach ($run in @(@('auto', 1280, 960), @('auto-wide', 1500, 1000))) {
+        $dir = "$game\Builds\Screens\$($run[0])"
+        if (Test-Path $dir) { Remove-Item -Recurse -Force $dir }
+        $p = Start-Process -FilePath $exe -ArgumentList @('-screen-width', $run[1], '-screen-height', $run[2], '-screen-fullscreen', '0', '-bob-shots', "`"$dir`"") -PassThru
+        if (-not $p.WaitForExit(120000)) { $p.Kill(); throw "Игра не закрылась за 2 минуты ($($run[0]))" }
+        $shots = @(Get-ChildItem $dir -Filter *.png).Count
+        $ray = Get-Content "$dir\raycast.txt"
+        $bad = @($ray | Where-Object { $_ -like 'FAIL*' })
+        "$($run[0]) $($run[1])×$($run[2]): скриншотов $shots, клики: $($ray.Count - $bad.Count) из $($ray.Count)"
+        $bad
+        if ($shots -lt 11 -or $bad.Count) { $fail = 1 }
+    }
+    exit $fail
 }
 
 $logs = "$game\Builds\Logs"

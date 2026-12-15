@@ -14,7 +14,9 @@
 | `Game/Assets/Scenes/Counter.unity` | Экран стойки |
 | `Game/Assets/Art/` | PNG в палитре `docs/art/palette.hex`; импорт — Point (no filter), без сжатия, без mip-map, 1 px = 1 юнит — задаётся автоматически |
 | `Game/Builds/` | Сборки Windows, скриншоты, логи batchmode — вне git |
-| `data/` | Контент (клиенты, реплики, памятки, баланс) — один источник для прототипа и Unity |
+| `data/` | Контент (клиенты, реплики, памятки, баланс) — один источник для прототипа и Unity. `data/week1.json` — тексты и числа учебной недели для Unity; редактор сам копирует `data/*.json` в `Game/Assets/Resources/Data/` (вне git) при открытии, при `setup` и перед сборкой |
+| `Game/Assets/Art/Placeholder/` | Временная графика: генерирует `Editor/PlaceholderArt.cs` (меню «Bank or Bali → Пересобрать временную графику»), руками не править. Суффикс `_bN` в имени — рамка 9-slice в N px |
+| `Game/Assets/Art/ArtLibrary.asset` | Список спрайтов и шрифтов для `View`; пересобирается `setup` |
 | `play/` | Веб-сборка Unity для плейтестов по ссылке |
 
 ## Шаги подключения (Windows)
@@ -58,6 +60,7 @@ GitHub Desktop → File → Clone repository → `romanabdullaev/bank-or-bali`, 
 | `build-win` | Сборка Windows в `Game/Builds/Windows` |
 | `build-web` | Веб-сборка в `play/` |
 | `screenshot` | Кадр стойки 640×480 в `Game/Builds/Screens/counter.png` |
+| `selfcheck` | После `build-win`: игра сама проходит понедельник, кадры и проверка кликов — в `Game/Builds/Screens/auto` и `auto-wide` |
 
 Те же действия — в редакторе, меню **Bank or Bali**.
 
