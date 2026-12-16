@@ -1,7 +1,7 @@
 # Правила проекта BANK OR BALI?
 
 - Обсуждение и «прожарка» вопросов — в чате Claude. GitHub — хранилище и живая сборка.
-- Полная игра — Unity, проект в `Game/` (`docs/unity.md`). `index.html` в корне — HTML-прототип для плейтестов; GitHub Pages публикует его на https://romanabdullaev.github.io/bank-or-bali/ из ветки `main`.
+- Полная игра — Unity, проект в `Game/` (`docs/unity.md`). `index.html` в корне — HTML-прототип: редактор данных и эталон сверок (плейтесты — на сборке Unity); GitHub Pages публикует его на https://romanabdullaev.github.io/bank-or-bali/ из ветки `main`.
 - `GDD.md` + `docs/*.md` — единый источник правды. В них только действующие правила: без Q-номеров, истории и «было → стало».
 - Заморозка: новые системы — только через «Парковку» в `PLAN.md`.
 
