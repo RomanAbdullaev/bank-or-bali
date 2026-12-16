@@ -129,10 +129,11 @@ namespace BankOrBali.Core
             if (GreyToday && _queue.Count > 0) _queue.Insert(_queue.Count / 2 + 1 > _queue.Count ? _queue.Count : _queue.Count / 2 + 1, F.Grey());
             Phase = Phase.Shift;
             if (!W1) CampHalf(h);
-            foreach (var q in _queue) q.Patience = q.Patience0 > 0 ? q.Patience0 : 80 + _r.Int(21);
+            var p0 = C.N["patience"]["start"];
+            foreach (var q in _queue) q.Patience = q.Patience0 > 0 ? q.Patience0 : p0[0].Int + _r.Int(p0[1].Int - p0[0].Int + 1);
             if (h == 1 && _vipPending != null)
             {
-                foreach (var q in _queue) q.Patience -= 10; // VIP — первым после обеда, без очереди
+                foreach (var q in _queue) q.Patience -= C.N["patience"]["vipQueue"].Int; // VIP — первым после обеда, без очереди
                 _vipPending.Patience = _vipPending.Patience0;
                 _queue.Insert(0, _vipPending);
                 _vipPending = null;
@@ -140,8 +141,9 @@ namespace BankOrBali.Core
             foreach (var q in _queue)
                 if (q.Temper == null)
                 {
-                    double t = W1 ? 0.5 : _r.Next();
-                    q.Temper = q.ShortPatience ? "nervous" : t < 0.3 ? "calm" : t < 0.8 ? "normal" : "nervous";
+                    double t = W1 ? -1 : _r.Next();
+                    var ts = C.N["patience"]["temperShare"];
+                    q.Temper = W1 ? "normal" : q.ShortPatience ? "nervous" : t < D(ts["calm"]) ? "calm" : t < D(ts["calm"]) + D(ts["normal"]) ? "normal" : "nervous";
                 }
             AutoLesson();
         }
@@ -273,8 +275,8 @@ namespace BankOrBali.Core
         /// <summary>Нервный клиент уходит со скандалом: −3 к репутации, остальным в очереди −10 терпения.</summary>
         private void Scandal(Client c)
         {
-            if (!W1) AddRep(-3);
-            foreach (var q in _queue) q.Patience -= 10;
+            if (!W1) AddRep(C.N["rep"]["scandal"].Int);
+            foreach (var q in _queue) q.Patience -= C.N["patience"]["scandal"].Int;
             Say(Txt.Fill(C.Msg("scandal"), "name", c.Name), true);
         }
 
@@ -575,7 +577,7 @@ namespace BankOrBali.Core
             // Как ask() в прототипе: с недели 2 клиент в 20% случаев «врёт» — хулиган отвечает гладко, честный — нервно
             var pn = C.N["patience"]["ask"];
             int mul = TemperK(c) > 1 ? 2 : 1;
-            bool lie = Day >= 6 && _r.Chance(0.2);
+            bool lie = Day >= 6 && _r.Chance(D(C.N["askLie"]));
             string line;
             if (c.Asked == 0)
             {
@@ -639,7 +641,7 @@ namespace BankOrBali.Core
             if (!c.Honest && tier == 2 && !W1 && _r.Chance(D(C.N["stingChance"])))
             {
                 // Подставной ЦБ: крупная «благодарность» хулигану недель 2–4
-                int lost = (int)Math.Round(S.Money * 0.3);
+                int lost = (int)Math.Round(S.Money * D(C.N["stingTake"]));
                 S.Money -= lost;
                 Say(Txt.Fill(C.Msg("sting"), "n", lost), true);
                 Finish(c, Outcome.Sting, L["sting"].Str, Stamp.None);
@@ -877,7 +879,7 @@ namespace BankOrBali.Core
         /// <summary>Мягкий потолок: прирост × (1 − репутация/100), штрафы полные.</summary>
         private void AddRep(double d)
         {
-            if (d > 0) d *= 1 - S.Rep / 100.0;
+            if (d > 0 && C.N["softCap"].Bool) d *= 1 - S.Rep / 100.0;
             S.Rep = Math.Max(0, Math.Min(100, S.Rep + d));
         }
 

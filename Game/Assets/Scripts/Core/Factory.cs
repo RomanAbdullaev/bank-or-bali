@@ -47,7 +47,7 @@ namespace BankOrBali.Core
             r.Stop.AddRange(stopable.Take(first ? 2 : 1 + _r.Int(3)));
             var limits = n["limits"].Items.Select(x => x.Int).ToList();
             r.Limit = first ? n["transferLimit"].Int : _r.Pick(limits);
-            if (day > 5 && _r.Chance(0.4)) r.BannedColor = _r.Pick(_c.G["cardColors"].Strings());
+            if (day > 5 && _r.Chance(Num("memoColor", 0.4))) r.BannedColor = _r.Pick(_c.G["cardColors"].Strings());
             for (int i = 0; i < 4; i++) r.Blacklist.Add(Address());
             r.CertSum = n["depositCert"].Int;
             var unlocked = _c.Unlocked(day);
@@ -90,7 +90,7 @@ namespace BankOrBali.Core
 
         /// <summary>Случайный клиент недель 3–4 (c2Gen): 22% — с подвохом своей услуги.</summary>
         public string C2TrickPick(string svc) => C2Tricks.TryGetValue(svc, out var t) ? _r.Pick(t) : null;
-        public Client C2Gen(string svc) => Make(new Spec { Svc = svc, Fraud = _r.Next() < 0.22 ? _r.Pick(C2Tricks[svc]) : null });
+        public Client C2Gen(string svc) => Make(new Spec { Svc = svc, Fraud = _r.Next() < Num("c2Trick", 0.22) ? _r.Pick(C2Tricks[svc]) : null });
 
         private static int JsRound(double v) => (int)Math.Floor(v + 0.5);
 
@@ -506,7 +506,7 @@ namespace BankOrBali.Core
                 if (r < 0.10) ApplyFraud(c, "stoplist");
                 else if (r < 0.20) ApplyFraud(c, "limit");
             }
-            if (svc == "card" && Rules.BannedColor != null && _r.Next() < 0.3) ApplyFraud(c, "color");
+            if (svc == "card" && Rules.BannedColor != null && _r.Next() < Num("colorFraud", 0.3)) ApplyFraud(c, "color");
             if (svc == "exchange" && _r.Next() < 0.12) ApplyFraud(c, "fake");
             // Реплика следует за документом, как setCountry/setAmount/setColor
             string h = c.Line("hello");
@@ -558,7 +558,7 @@ namespace BankOrBali.Core
         public Client Vip(JNode o)
         {
             string g = o["g"].Str ?? "m";
-            var vip = new Client { Id = "vip" + _r.Int(int.MaxValue), Name = o["name"].Str, Gender = g, Face = o["face"].Str, Vip = true, Chair = o["chair"].Bool, Honest = o["honest"].Bool, Temper = "normal", Patience0 = 55, Authored = true };
+            var vip = new Client { Id = "vip" + _r.Int(int.MaxValue), Name = o["name"].Str, Gender = g, Face = o["face"].Str, Vip = true, Chair = o["chair"].Bool, Honest = o["honest"].Bool, Temper = "normal", Patience0 = _c.N["patience"]["vip"].Int, Authored = true };
             var ops = o["ops"].Strings();
             int trickOp = o["trickOp"].Int;
             Doc pass = null;
@@ -654,7 +654,7 @@ namespace BankOrBali.Core
                 case "granny":
                 {
                     var c = Make(new Spec { Svc = "card", Name = L["name"].Str, Gender = "f", Face = "granny", Hello = "" });
-                    c.Lines["hello"] = Line("hello", c); c.Authored = true; c.Patience0 = 35; c.ShortPatience = true;
+                    c.Lines["hello"] = Line("hello", c); c.Authored = true; c.Patience0 = _c.N["patience"]["short"].Int; c.ShortPatience = true;
                     return c;
                 }
                 case "yhat":
