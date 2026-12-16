@@ -494,6 +494,7 @@ namespace BankOrBali.Core
             if (Line("bribeLine") != null) c.Lines["shadow"] = Txt.Genderize(Line("bribeLine"), c.Gender);
             if (TemperRu.TryGetValue(ch["temper"].Str ?? "", out var tm)) c.Temper = tm;
             if (ch["patience"].Int > 0) c.Patience0 = Math.Max(20, Math.Min(100, ch["patience"].Int));
+            if (ch["outcomes"].Exists) c.Out = ch["outcomes"];
             if (honest) Complication(c, true);
             return c;
         }
@@ -558,6 +559,7 @@ namespace BankOrBali.Core
             if (o["corrupt"].Raw is bool b) sp.Corrupt = b;
             var c = Make(sp);
             c.Temper = o["temper"].Str;
+            if (o["out"].Exists) c.Out = o["out"];
             if (c.Lesson != null) c.AnyColor = true;
             return c;
         }

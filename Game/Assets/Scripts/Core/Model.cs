@@ -127,6 +127,8 @@ namespace BankOrBali.Core
         public double Served;
         /// <summary>Особый клиент недель 2–4 (мама, друг): вместо документов — выбор ответа.</summary>
         public List<UniqueChoice> Choices;
+        /// <summary>Свои исходы из «Редакции» (outcomes: ok, refuse, shadow → rep, bali); null — обычные.</summary>
+        public JNode? Out;
         /// <summary>Метка сюжетного клиента: beard (подставной ЦБ), bcap (сын председателя), classmate.</summary>
         public string Tag;
         /// <summary>«Деньги потом»: договорённость без денег (одноклассник).</summary>

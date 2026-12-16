@@ -293,7 +293,7 @@ namespace BankOrBali.Core
             }
             else { pages.Add(ck["w1Clean"].Str); pages.Add(ck["w1Closed"].Str); title = ck["w1CleanTitle"].Str; }
             bool best = n == 0 && S.WeekErrors <= St["camp"]["week"]["numbers"]["bestErrors"].Int;
-            if (best) pages.Add(ck["w1Best"].Str);
+            if (best) { pages.Add(ck["w1Best"].Str); S.BestUntil = Day + 5; } // портрет висит всю неделю 2, как в прототипе
             Show(Talk("boss", title, C.G["hero"]["bossName"].Str, "palych", pages.ToArray()));
             _w1Best = best;
         }

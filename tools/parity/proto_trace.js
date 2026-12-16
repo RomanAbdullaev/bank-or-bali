@@ -37,6 +37,7 @@ function run(sc) {
       Object.keys(c.lines).forEach(k => c.lines[k] = genderize(c.lines[k], c.gender));
     } else c = w1c(o);
     if (o.corrupt != null) c.corrupt = o.corrupt;
+    if (o.out) c.out = o.out;
     if (o.temper) c.temper = o.temper;
     c.patience = 100; S.queue.unshift(c); callClient(0); }`);
   const c0 = g('S.cur');

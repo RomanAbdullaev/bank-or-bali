@@ -945,6 +945,106 @@
     "do",
     "wait:300"
    ]
+  },
+  {
+   "id": "out-ok",
+   "day": 8,
+   "client": {
+    "svc": "card",
+    "name": "Тимофей Сонин",
+    "g": "m",
+    "hello": "«Мне карту»",
+    "out": {
+     "ok": {
+      "rep": "10",
+      "bali": "150"
+     },
+     "refuse": {
+      "rep": "",
+      "bali": ""
+     },
+     "shadow": {
+      "rep": "",
+      "bali": ""
+     }
+    }
+   },
+   "actions": [
+    "fill",
+    "do"
+   ]
+  },
+  {
+   "id": "out-caught",
+   "day": 9,
+   "client": {
+    "svc": "card",
+    "name": "Эдуард Пыжиков",
+    "g": "m",
+    "trick": "photo",
+    "hello": "«Мне карточку»",
+    "out": {
+     "ok": {
+      "rep": "",
+      "bali": ""
+     },
+     "refuse": {
+      "rep": 9,
+      "bali": ""
+     },
+     "shadow": {
+      "rep": "",
+      "bali": ""
+     }
+    }
+   },
+   "actions": [
+    "refuse:photo"
+   ]
+  },
+  {
+   "id": "out-refused-honest",
+   "day": 9,
+   "client": {
+    "svc": "card",
+    "name": "Тимофей Сонин",
+    "g": "m",
+    "hello": "«Мне карту»",
+    "out": {
+     "refuse": {
+      "rep": "0",
+      "bali": "-50"
+     }
+    }
+   },
+   "actions": [
+    "refuse:photo"
+   ],
+   "money": 100
+  },
+  {
+   "id": "out-shadow",
+   "day": 7,
+   "client": {
+    "svc": "card",
+    "name": "Эдуард Пыжиков",
+    "g": "m",
+    "trick": "photo",
+    "hello": "«Мне карточку»",
+    "out": {
+     "shadow": {
+      "rep": "-2",
+      "bali": "40"
+     }
+    }
+   },
+   "actions": [
+    "ask",
+    "ask",
+    "bribe:0",
+    "fill",
+    "do"
+   ]
   }
  ]
 }

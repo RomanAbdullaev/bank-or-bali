@@ -817,9 +817,11 @@ namespace BankOrBali.Core
                 bool repDone = false;
                 Say(c.FakeOffer ? C.Msg("dealFakeLost") : Txt.Fill(C.Msg("bribeGot"), "n", bribe), c.FakeOffer);
                 if (!lesson && !W1) bribe = CampShadow(c, bribe, out repDone);
+                bribe += OutMoney(c, outcome);
                 S.Money = Math.Max(0, S.Money + bribe);
                 if (!lesson) TakeBribe(c, bribe, repDone);
             }
+            else S.Money = Math.Max(0, S.Money + OutMoney(c, outcome));
             if (!lesson) AddResult(c, outcome, bribe);
             SetSpeech(Txt.Genderize(line, c.Gender));
             Stamp = stamp;
@@ -839,7 +841,36 @@ namespace BankOrBali.Core
         {
             if (sum != 0) S.Bribes.Add(new BribeRecord { Day = Day, Sum = sum, Name = c.Name, Service = c.Service, Fraud = !c.Honest });
             if (W1) { S.BribesSinceCheck++; return; }
-            if (!repDone) ResultRep(C.N["rep"]["bribe"].Int + (c.Honest ? 0 : C.N["rep"]["fooled"].Int));
+            if (!repDone) ResultRep(C.N["rep"]["bribe"].Int + OutRep(c, Outcome.Shadow, C.N["rep"]["bribe"].Int) + (c.Honest ? 0 : C.N["rep"]["fooled"].Int));
+        }
+
+        // ================= Свои исходы персонажа («Редакция», outcomes) =================
+        // Как finish() прототипа: заданная репутация заменяет обычную за этот исход (надбавки события остаются), деньги прибавляются.
+        // Ключи: ok — выполнено, refuse — отказ (пойман или отказ честному), shadow — «благодарность».
+
+        private static string OutKey(Outcome o) => o == Outcome.Ok ? "ok" : o == Outcome.Caught || o == Outcome.Refused ? "refuse" : o == Outcome.Shadow ? "shadow" : null;
+
+        /// <summary>Число из поля «Редакции» (число или строка); пустое поле — не задано.</summary>
+        private static bool OutNum(JNode n, out double v)
+        {
+            v = 0;
+            if (n.Raw is double d) { v = d; return true; }
+            return n.Raw is string s && s.Trim().Length > 0 && double.TryParse(s.Trim(), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out v);
+        }
+
+        /// <summary>Поправка к обычной репутации исхода: своя минус обычная; 0 — своя не задана.</summary>
+        private static double OutRep(Client c, Outcome o, double baseRep)
+        {
+            string k = OutKey(o);
+            if (c.Out == null || k == null || c.Vip || !OutNum(c.Out.Value[k]["rep"], out double v)) return 0;
+            return v - baseRep;
+        }
+
+        private static int OutMoney(Client c, Outcome o)
+        {
+            string k = OutKey(o);
+            if (c.Out == null || k == null || c.Vip || !OutNum(c.Out.Value[k]["bali"], out double v)) return 0;
+            return (int)Math.Round(v);
         }
 
         private void AddResult(Client c, Outcome o, int bribe = 0)
@@ -864,11 +895,11 @@ namespace BankOrBali.Core
             bool colorWrong = _colorWrong; _colorWrong = false;
             switch (o)
             {
-                case Outcome.Ok: ResultRep(colorWrong ? Math.Max(0, rp["ok"].Int - 1) : rp["ok"].Int); break;
+                case Outcome.Ok: ResultRep((colorWrong ? Math.Max(0, rp["ok"].Int - 1) : rp["ok"].Int) + OutRep(c, o, rp["ok"].Int)); break;
                 case Outcome.Sting: ResultRep(rp["sting"].Int); break;
-                case Outcome.Caught: ResultRep(rp["caught"].Int); break;
+                case Outcome.Caught: ResultRep(rp["caught"].Int + OutRep(c, o, rp["caught"].Int)); break;
                 case Outcome.Error: ResultRep(rp["error"].Int); break;
-                case Outcome.Refused: ResultRep(rp["refused"].Int); break;
+                case Outcome.Refused: ResultRep(rp["refused"].Int + OutRep(c, o, rp["refused"].Int)); break;
                 case Outcome.Fooled: case Outcome.Wrong: ResultRep(rp["fooled"].Int); break;
                 case Outcome.Left: AddRep(rp["left"].Int); break;
                 case Outcome.Offended: ResultRep(rp["left"].Int); break;

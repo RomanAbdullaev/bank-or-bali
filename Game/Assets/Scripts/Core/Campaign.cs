@@ -354,7 +354,7 @@ namespace BankOrBali.Core
             var rp = C.N["rep"];
             if (EventType == "cb")
             {
-                ResultRep(rp["bribe"].Int + rp["audit"].Int, true);
+                ResultRep(rp["bribe"].Int + OutRep(c, Outcome.Shadow, rp["bribe"].Int) + rp["audit"].Int, true);
                 Say(E["cbBribe"].Str, true);
                 repDone = true;
                 return 0;
@@ -363,8 +363,8 @@ namespace BankOrBali.Core
             {
                 repDone = true;
                 var jn = E["numbers"]["journalist"]; int jm = jn["mult"].Int;
-                if (_r.Next() < Num(jn["luck"])) { ResultRep(rp["bribe"].Int, true); Say(E["jLuck"].Str, false); return offer; }
-                ResultRep(rp["bribe"].Int * jm, true);
+                if (_r.Next() < Num(jn["luck"])) { ResultRep(rp["bribe"].Int + OutRep(c, Outcome.Shadow, rp["bribe"].Int), true); Say(E["jLuck"].Str, false); return offer; }
+                ResultRep(rp["bribe"].Int * jm + OutRep(c, Outcome.Shadow, rp["bribe"].Int), true);
                 Say(Txt.Fill(E["jBad"].Str, "n", offer * jm), true);
                 return offer - offer * jm;
             }
