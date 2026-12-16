@@ -363,6 +363,14 @@ namespace BankOrBali.Core
             });
             Then(() =>
             {
+                if (TrialOnly)
+                {
+                    var end = Talk("boss", e["title"].Str, C.G["hero"]["bossName"].Str, "palych", e["teaser"].Str, e["next"].Str, e["noThanks"].Str);
+                    end.Choices.Add(new Choice { Label = e["toMenu"].Str, Act = () => { EndingId = "trial"; GameOver = true; Phase = Phase.Ended; } });
+                    GameOver = true;
+                    Show(end);
+                    return;
+                }
                 var t = Talk("boss", e["title"].Str, C.G["hero"]["bossName"].Str, "palych", e["teaser"].Str, e["next"].Str);
                 t.Choices.Add(new Choice { Label = e["week2"].Str, Act = NextDay });
                 Show(t);

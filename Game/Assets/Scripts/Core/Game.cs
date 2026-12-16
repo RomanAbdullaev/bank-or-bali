@@ -32,6 +32,9 @@ namespace BankOrBali.Core
 
         public Game(Content content) { C = content; }
 
+        /// <summary>Сборка для тестировщиков: только учебная неделя — после пятницы «Спасибо, что играли!» и конец игры.</summary>
+        public bool TrialOnly;
+
         public Phase Phase { get; private set; } = Phase.Title;
         public int Day => S?.Day ?? 1;
         public int Week => S?.Week ?? 1;

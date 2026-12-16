@@ -4,10 +4,11 @@
 #   test        — EditMode-тесты (Core и View)
 #   build-win   — сборка Windows в Game/Builds/Windows
 #   build-web   — веб-сборка в play/
+#   build-trial — сборка для тестировщиков (только учебная неделя) в Game/Builds/Trial + zip в Game/Builds
 #   screenshot  — кадр стойки 640×480 в Game/Builds/Screens/counter.png
 #   selfcheck   — в собранной игре (build-win) бот проходит всю кампанию: скриншоты и проверка кликов
 #                 в Game/Builds/Screens/auto (окно 1280×720, ×2) и auto-wide (1500×1000, с рамкой)
-param([Parameter(Mandatory = $true)][ValidateSet('setup', 'test', 'build-win', 'build-web', 'screenshot', 'selfcheck')][string]$Command)
+param([Parameter(Mandatory = $true)][ValidateSet('setup', 'test', 'build-win', 'build-web', 'build-trial', 'screenshot', 'selfcheck')][string]$Command)
 
 $ErrorActionPreference = 'Stop'
 $game = (Resolve-Path (Join-Path $PSScriptRoot '..\Game')).Path
@@ -46,6 +47,7 @@ switch ($Command) {
     'setup'      { $uargs += @('-nographics', '-quit', '-executeMethod', 'BankOrBali.EditorTools.ProjectSetup.Apply') }
     'test'       { $uargs += @('-nographics', '-runTests', '-testPlatform', 'EditMode', '-testResults', "`"$logs\test-results.xml`"") }
     'build-win'  { $uargs += @('-nographics', '-quit', '-buildTarget', 'Win64', '-executeMethod', 'BankOrBali.EditorTools.Builds.BuildWindows') }
+    'build-trial' { $uargs += @('-nographics', '-quit', '-buildTarget', 'Win64', '-executeMethod', 'BankOrBali.EditorTools.Builds.BuildTrial') }
     'build-web'  { $uargs += @('-nographics', '-quit', '-buildTarget', 'WebGL', '-executeMethod', 'BankOrBali.EditorTools.Builds.BuildWeb') }
     'screenshot' { $uargs += @('-quit', '-executeMethod', 'BankOrBali.EditorTools.Builds.Screenshot') }
 }
@@ -56,6 +58,14 @@ Select-String -Path $log -Pattern '\[BankOrBali\]|error CS\d+|Build Finished|Tes
 if ($Command -eq 'test' -and (Test-Path "$logs\test-results.xml")) {
     $run = ([xml](Get-Content "$logs\test-results.xml" -Raw)).'test-run'
     "Тесты: всего $($run.total), прошло $($run.passed), упало $($run.failed)"
+}
+if ($Command -eq 'build-trial' -and $p.ExitCode -eq 0) {
+    $ver = ([regex]::Match((Get-Content "$game\Assets\Scripts\Core\GameVersion.cs" -Raw), 'Value = "([^"]+)"')).Groups[1].Value
+    $zip = "$game\Builds\BankOrBali-test-$ver.zip"
+    if (Test-Path $zip) { Remove-Item -Force $zip }
+    Get-ChildItem "$game\Builds\Trial" | Where-Object { $_.Name -notlike '*DoNotShip*' -and $_.Name -notlike '*DontShip*' } |
+        Compress-Archive -DestinationPath $zip
+    "Архив для тестировщиков: $zip ($([math]::Round((Get-Item $zip).Length / 1MB)) МБ)"
 }
 "Unity: код выхода $($p.ExitCode), лог $log"
 exit $p.ExitCode

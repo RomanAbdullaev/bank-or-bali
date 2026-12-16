@@ -31,7 +31,13 @@ namespace BankOrBali.View
         public RectTransform Target(string id) => _targets.TryGetValue(id, out var rt) && rt != null && rt.gameObject.activeInHierarchy ? rt : null;
         public Camera Camera => _cam;
 
-        private string SavePath => Path.Combine(Application.persistentDataPath, "save.json");
+#if BOB_TRIAL
+        /// <summary>Сборка для тестировщиков (tools/unity.ps1 build-trial): только учебная неделя, своё сохранение.</summary>
+        private const bool Trial = true;
+#else
+        private const bool Trial = false;
+#endif
+        private string SavePath => Path.Combine(Application.persistentDataPath, Trial ? "save-trial.json" : "save.json");
         private int _savedSeq;
         private bool _menuOpen;
         private const int W = 640, H = 360;
@@ -46,7 +52,7 @@ namespace BankOrBali.View
             var c = Resources.Load<TextAsset>("Data/characters");
             if (g == null || s == null) { Debug.LogError("[BankOrBali] Нет Resources/Data/*.json — Bank or Bali → Настроить проект"); enabled = false; return; }
             Content = new Content(g.text, s.text, c != null ? c.text : null);
-            Game = new Game(Content);
+            Game = new Game(Content) { TrialOnly = Trial };
             _ui = new Ui(Art);
             _cam = Camera.main;
             _sfx = gameObject.AddComponent<Sfx>();
@@ -326,7 +332,7 @@ namespace BankOrBali.View
             _titlePic = _ui.Image("Pic", _titleRoot, "title_0", 0, 0, W, H, null, true);
             _titleLogo = _ui.Image1("Logo", _titleRoot, "logo-title", 0, 56);
             Ui.Move(_titleLogo, (W - _titleLogo.rectTransform.sizeDelta.x) / 2, 56);
-            _ui.Label("Sub", _titleRoot, U("titleSub"), 0, 106, W, 14, Ui.Phos, TextAnchor.UpperCenter);
+            _ui.Label("Sub", _titleRoot, Trial ? U("titleSubTrial") : U("titleSub"), 0, 106, W, 14, Ui.Phos, TextAnchor.UpperCenter);
             var p = _ui.Image("Text", _titleRoot, "dlg_b4", 16, 232, 376, 116);
             _ui.Label("T", p.transform, Content.G["title"]["text"].Str, 10, 8, 356, 100, Ui.Fog);
             var m = _ui.Image("Menu", _titleRoot, "dlg_b4", 416, 252, 208, 76);

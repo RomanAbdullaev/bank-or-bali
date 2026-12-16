@@ -66,11 +66,15 @@ GitHub Desktop → File → Clone repository → `romanabdullaev/bank-or-bali`, 
 
 Облачная сессия с Remote Control к этому компьютеру пока не подключается (папки видны как «не предлагаются облачным сессиям»). Облачные сессии продолжают работать с GDD, `docs/`, данными и HTML-прототипом.
 
-### 5. Веб-сборка для плейтестов
+### 5. Сборка для тестировщиков
+
+`powershell -File tools/unity.ps1 build-trial` — Windows-сборка только с учебной неделей (символ `BOB_TRIAL`, `Game.TrialOnly`) в `Game/Builds/Trial` и архив `Game/Builds/BankOrBali-test-<версия>.zip` — его и отправлять тестировщикам. После пятницы недели 1 — итог недели со средним временем на клиента и «Спасибо, что играли!», затем титул. Своё сохранение (`save-trial.json`), на титуле — «тестовая версия». Тестировщик распаковывает архив и запускает `BankOrBali.exe`.
+
+### 6. Веб-сборка для плейтестов
 
 Unity собирает платформу **Web** в `play/`; GitHub Pages публикует её вместе с сайтом: `…/bank-or-bali/play/`. Pages не отдаёт заголовки сжатия, поэтому в Player Settings → Publishing Settings: сжатие Gzip + **Decompression Fallback**.
 
-### 6. Steam — перед релизом
+### 7. Steam — перед релизом
 
 Steamworks.NET (достижения, облачные сохранения), сборки Windows и Linux через SteamPipe. Не раньше этапа 8 из `PLAN.md`.
 

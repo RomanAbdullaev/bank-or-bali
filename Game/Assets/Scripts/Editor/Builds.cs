@@ -20,7 +20,11 @@ namespace BankOrBali.EditorTools
         [MenuItem("Bank or Bali/Собрать Web (play/)")]
         public static void BuildWeb() => Build(BuildTarget.WebGL, "../play");
 
-        private static void Build(BuildTarget target, string path)
+        /// <summary>Сборка для тестировщиков: только учебная неделя (BOB_TRIAL), Game/Builds/Trial.</summary>
+        [MenuItem("Bank or Bali/Собрать для тестировщиков (учебная неделя)")]
+        public static void BuildTrial() => Build(BuildTarget.StandaloneWindows64, "Builds/Trial/BankOrBali.exe", "BOB_TRIAL");
+
+        private static void Build(BuildTarget target, string path, params string[] defines)
         {
             var options = new BuildPlayerOptions
             {
@@ -28,6 +32,7 @@ namespace BankOrBali.EditorTools
                 locationPathName = path,
                 target = target,
                 options = BuildOptions.None,
+                extraScriptingDefines = defines,
             };
             var report = BuildPipeline.BuildPlayer(options);
             var summary = report.summary;

@@ -44,6 +44,20 @@ namespace BankOrBali.Tests
         }
 
         [Test]
+        public void TrialEndsAfterTrainingWeek()
+        {
+            var c = Load();
+            foreach (Bot.Style style in System.Enum.GetValues(typeof(Bot.Style)))
+            {
+                var g = new Game(c) { TrialOnly = true };
+                g.NewGame(31);
+                Assert.That(new Bot(g, style, 3).Play(), Is.EqualTo("trial"), style.ToString());
+                Assert.That(g.Day, Is.EqualTo(5), style.ToString());
+                Assert.That(g.GameOver, Is.True, style.ToString());
+            }
+        }
+
+        [Test]
         public void SaveRoundTrip()
         {
             var c = Load();
