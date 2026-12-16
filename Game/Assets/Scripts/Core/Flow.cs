@@ -292,13 +292,18 @@ namespace BankOrBali.Core
                 title = ck["w1Title"].Str;
             }
             else { pages.Add(ck["w1Clean"].Str); pages.Add(ck["w1Closed"].Str); title = ck["w1CleanTitle"].Str; }
-            bool best = n == 0 && S.WeekErrors <= 2;
+            bool best = n == 0 && S.WeekErrors <= St["camp"]["week"]["numbers"]["bestErrors"].Int;
             if (best) pages.Add(ck["w1Best"].Str);
             Show(Talk("boss", title, C.G["hero"]["bossName"].Str, "palych", pages.ToArray()));
             _w1Best = best;
         }
 
-        private static double AuditShare(int n) => n >= 7 ? 0.7 : n >= 4 ? 0.5 : 0.3;
+        /// <summary>Доля изъятия по числу «благодарностей» (story.json → check.numbers.share: [от, доля], по убыванию).</summary>
+        private double AuditShare(int n)
+        {
+            foreach (var s in St["check"]["numbers"]["share"].Items) if (n >= s[0].Int) return s[1].Raw is double d ? d : 0;
+            return 0;
+        }
 
         private int _w1Seized;
         private bool _w1Best;

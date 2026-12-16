@@ -39,6 +39,25 @@
     "Так что понемногу и с оглядкой. Понял, да?"
   ],
   "check": {
+    "numbers": {
+      "boost": 0.25,
+      "minBribes": 2,
+      "heatKeep": 0.5,
+      "share": [
+        [
+          7,
+          0.7
+        ],
+        [
+          4,
+          0.5
+        ],
+        [
+          0,
+          0.3
+        ]
+      ]
+    },
     "w1Title": "ИТОГИ НЕДЕЛИ · ПРОВЕРКА ЦБ",
     "w1CleanTitle": "ИТОГИ НЕДЕЛИ",
     "w1Found": "Зайди. Сегодня у нас был Центробанк. Подняли операции твоего окна за неделю — «благодарностей» там {n}.",
@@ -99,6 +118,13 @@
     "day": "День {n}"
   },
   "lunch": {
+    "numbers": {
+      "desk": 0.1,
+      "place": 0.225,
+      "nothing": 0.1,
+      "minDay": 6,
+      "dayStep": 2
+    },
     "places": {
       "canteen": {
         "name": "Столовая",
@@ -2068,6 +2094,17 @@
       "memoRates": "курсы обновлены"
     },
     "morning": {
+      "numbers": {
+        "bossTax": 0.05,
+        "fil": {
+          "chance": 0.25,
+          "mult": 3
+        },
+        "pyramid": {
+          "chance": 0.5,
+          "mult": 2
+        }
+      },
       "late": "Вы опоздали. Один клиент не дождался и ушёл.",
       "bossTax": "Палыч отводит вас в сторону: «Мы друг друга не видели. {v} — и я забуду про кино». Он прячет деньги в чехол с рукопожатием.",
       "filWin": "Уведомление: «Т-Коин вырос! Ваш баланс ×3: +{v}».",
@@ -2089,6 +2126,38 @@
       "fireGo": "Итог"
     },
     "shift": {
+      "numbers": {
+        "weights": {
+          "light": 1,
+          "cb": 0,
+          "journalist": 1,
+          "boss": 1,
+          "robbery": 0.4
+        },
+        "journalistFame": {
+          "rep": 60,
+          "add": 1.5
+        },
+        "journalist": {
+          "luck": 0.5,
+          "mult": 2
+        },
+        "cb": {
+          "honestRep": 4,
+          "honestTake": 0.2,
+          "hushPass": 0.5,
+          "hushAwkRep": -6,
+          "hushOk": 0.25,
+          "hushRepMult": 2,
+          "hushTake": 0.5
+        },
+        "robbery": {
+          "giveRep": -8,
+          "alarmChance": 0.6,
+          "alarmRep": 10,
+          "alarmBadRep": -14
+        }
+      },
       "note": "Действует на ближайших 2 клиентов.",
       "go": "Продолжить",
       "light": {
@@ -2157,6 +2226,9 @@
       "toEvening": "Вечер"
     },
     "week": {
+      "numbers": {
+        "bestErrors": 2
+      },
       "title": "ИТОГИ НЕДЕЛИ {w}",
       "closed": "Неделя {w} закрыта. Выговоров за неделю: {n}.",
       "upNote": "В кабинете теперь: {name}.",

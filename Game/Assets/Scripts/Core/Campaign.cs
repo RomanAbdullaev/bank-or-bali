@@ -60,7 +60,7 @@ namespace BankOrBali.Core
             _forceCb = S.CbFrom > 0 && Day >= S.CbFrom && Day <= S.CbTo;
             _briefExtra.Clear(); _dayNotes.Clear(); _heatHalf = 0; _shadowHalf = 0;
             var special = ApplyMorning();
-            double boost = S.AuditBoost > 0 ? 0.25 : 0;
+            double boost = S.AuditBoost > 0 ? Num(St["check"]["numbers"]["boost"]) : 0;
             if (S.AuditBoost > 0) S.AuditBoost--;
             if (MorningAudit(boost)) return;
             BuildClients();
@@ -105,18 +105,18 @@ namespace BankOrBali.Core
                     case "client": clients.Add(x.Type); break;
                     case "bossTax":
                     {
-                        int v = JsRound(S.Money * 0.05);
+                        int v = JsRound(S.Money * Num(mo["numbers"]["bossTax"]));
                         S.Money -= v;
                         _briefExtra.Add("bad|" + Txt.Fill(mo["bossTax"].Str, "v", v));
                         break;
                     }
                     case "fil":
-                        if (_r.Next() < 0.25) { S.Money += x.Amount * 3; _briefExtra.Add("good|" + Txt.Fill(mo["filWin"].Str, "v", x.Amount * 3)); }
-                        else _briefExtra.Add("bad|" + mo["filLose"].Str);
+                        { var fn = mo["numbers"]["fil"]; if (_r.Next() < Num(fn["chance"])) { S.Money += x.Amount * fn["mult"].Int; _briefExtra.Add("good|" + Txt.Fill(mo["filWin"].Str, "v", x.Amount * fn["mult"].Int)); }
+                        else _briefExtra.Add("bad|" + mo["filLose"].Str); }
                         break;
                     case "pyramid":
-                        if (_r.Next() < 0.5) { S.Money += x.Amount * 2; _briefExtra.Add("good|" + Txt.Fill(mo["pyramidWin"].Str, "v", x.Amount * 2)); }
-                        else _briefExtra.Add("bad|" + mo["pyramidLose"].Str);
+                        { var pn = mo["numbers"]["pyramid"]; if (_r.Next() < Num(pn["chance"])) { S.Money += x.Amount * pn["mult"].Int; _briefExtra.Add("good|" + Txt.Fill(mo["pyramidWin"].Str, "v", x.Amount * pn["mult"].Int)); }
+                        else _briefExtra.Add("bad|" + mo["pyramidLose"].Str); }
                         break;
                 }
             }
@@ -132,8 +132,9 @@ namespace BankOrBali.Core
             bool forced = S.ForceCheck; S.ForceCheck = false; _auditClean = false; _auditLost = 0;
             if (!forced && !(_r.Next() < p)) { S.AuditStreak = 0; return false; }
             int n = S.BribesSinceCheck;
-            S.Heat /= 2; S.BribesSinceCheck = 0;
-            if (n < 2) { _auditClean = true; S.AuditStreak = 0; return false; }
+            var cn = St["check"]["numbers"];
+            S.Heat *= Num(cn["heatKeep"]); S.BribesSinceCheck = 0;
+            if (n < cn["minBribes"].Int) { _auditClean = true; S.AuditStreak = 0; return false; }
             _auditShare = AuditShare(n);
             _auditLost = (int)Math.Floor(S.Money * _auditShare);
             S.Money -= _auditLost;
@@ -262,10 +263,11 @@ namespace BankOrBali.Core
 
         private void StartEvent()
         {
+            var sn = Camp["shift"]["numbers"]; var W = sn["weights"]; var fame = sn["journalistFame"];
             var w = new List<(string k, double v)>
             {
-                ("light", 1), ("cb", 0), ("journalist", 1 + (S.Rep > 60 ? 1.5 : 0)), ("boss", 1),
-                ("robbery", S.RobberyDone ? 0 : 0.4 + (double)S.Money / Price),
+                ("light", Num(W["light"])), ("cb", Num(W["cb"])), ("journalist", Num(W["journalist"]) + (S.Rep > fame["rep"].Int ? Num(fame["add"]) : 0)), ("boss", Num(W["boss"])),
+                ("robbery", S.RobberyDone ? 0 : Num(W["robbery"]) + (double)S.Money / Price),
             };
             w = w.Select(x => S.UsedShift.Contains(x.k) ? (x.k, 0.0) : x).ToList();
             double tot = w.Sum(x => x.v);
@@ -297,14 +299,15 @@ namespace BankOrBali.Core
             string last = S.LastOp;
             if (last == null) { BackToShiftQuiet(); return; }
             void After(string msg) { var a = Talk("office", E["cb"]["title"].Str, null, null, msg); a.Choices.Add(new Choice { Label = E["go"].Str, Act = BackToShiftQuiet }); Show(a); }
+            var CN = E["numbers"]["cb"];
             var sc = Talk("office", E["cb"]["title"].Str, null, null, E["cbAsk"].Str);
             sc.Choices.Add(new Choice
             {
                 Label = E["cbHonest"].Str,
                 Act = () =>
                 {
-                    if (last == "honest") { AddRep(4); After(E["cbHonestOk"].Str); }
-                    else { AddRep(C.N["rep"]["audit"].Int); int lost = (int)Math.Floor(S.Money * 0.2); S.Money -= lost; After(Txt.Fill(E["cbHonestBad"].Str, "lost", lost)); }
+                    if (last == "honest") { AddRep(CN["honestRep"].Int); After(E["cbHonestOk"].Str); }
+                    else { AddRep(C.N["rep"]["audit"].Int); int lost = (int)Math.Floor(S.Money * Num(CN["honestTake"])); S.Money -= lost; After(Txt.Fill(E["cbHonestBad"].Str, "lost", lost)); }
                 },
             });
             sc.Choices.Add(new Choice
@@ -312,9 +315,9 @@ namespace BankOrBali.Core
                 Label = E["cbHush"].Str,
                 Act = () =>
                 {
-                    if (last == "honest") { if (_r.Next() < 0.5) After(E["cbHushPass"].Str); else { AddRep(-6); After(E["cbHushAwk"].Str); } }
-                    else if (_r.Next() < 0.25) After(E["cbHushOk"].Str);
-                    else { AddRep(C.N["rep"]["audit"].Int * 2); int lost = (int)Math.Floor(S.Money * 0.5); S.Money -= lost; After(Txt.Fill(E["cbHushBad"].Str, "lost", lost)); }
+                    if (last == "honest") { if (_r.Next() < Num(CN["hushPass"])) After(E["cbHushPass"].Str); else { AddRep(CN["hushAwkRep"].Int); After(E["cbHushAwk"].Str); } }
+                    else if (_r.Next() < Num(CN["hushOk"])) After(E["cbHushOk"].Str);
+                    else { AddRep(C.N["rep"]["audit"].Int * CN["hushRepMult"].Int); int lost = (int)Math.Floor(S.Money * Num(CN["hushTake"])); S.Money -= lost; After(Txt.Fill(E["cbHushBad"].Str, "lost", lost)); }
                 },
             });
             Show(sc);
@@ -324,15 +327,16 @@ namespace BankOrBali.Core
         {
             var E = Camp["shift"];
             void Done(string msg) { var a = Talk("office", E["robTitle"].Str, null, null, msg); a.Choices.Add(new Choice { Label = E["go"].Str, Act = BackToShiftQuiet }); Show(a); }
+            var RN = E["numbers"]["robbery"];
             var sc = Talk("office", E["robbery"]["title"].Str, null, null, E["robbery"]["text"].Str);
-            sc.Choices.Add(new Choice { Label = E["robGive"].Str, Act = () => { AddRep(-8); Done(E["robGiveText"].Str); } });
+            sc.Choices.Add(new Choice { Label = E["robGive"].Str, Act = () => { AddRep(RN["giveRep"].Int); Done(E["robGiveText"].Str); } });
             sc.Choices.Add(new Choice
             {
                 Label = E["robAlarm"].Str,
                 Act = () =>
                 {
-                    if (_r.Next() < 0.6) { AddRep(10); S.PraiseHero = true; Done(E["robAlarmOk"].Str); }
-                    else { AddRep(-14); Done(E["robAlarmBad"].Str); }
+                    if (_r.Next() < Num(RN["alarmChance"])) { AddRep(RN["alarmRep"].Int); S.PraiseHero = true; Done(E["robAlarmOk"].Str); }
+                    else { AddRep(RN["alarmBadRep"].Int); Done(E["robAlarmBad"].Str); }
                 },
             });
             Show(sc);
@@ -358,10 +362,11 @@ namespace BankOrBali.Core
             if (EventType == "journalist")
             {
                 repDone = true;
-                if (_r.Next() < 0.5) { ResultRep(rp["bribe"].Int, true); Say(E["jLuck"].Str, false); return offer; }
-                ResultRep(rp["bribe"].Int * 2, true);
-                Say(Txt.Fill(E["jBad"].Str, "n", offer * 2), true);
-                return offer - offer * 2;
+                var jn = E["numbers"]["journalist"]; int jm = jn["mult"].Int;
+                if (_r.Next() < Num(jn["luck"])) { ResultRep(rp["bribe"].Int, true); Say(E["jLuck"].Str, false); return offer; }
+                ResultRep(rp["bribe"].Int * jm, true);
+                Say(Txt.Fill(E["jBad"].Str, "n", offer * jm), true);
+                return offer - offer * jm;
             }
             return offer;
         }
@@ -385,7 +390,7 @@ namespace BankOrBali.Core
         private JNode LunchEv(string place, string id) => St["lunch"]["events"].Items.FirstOrDefault(e => e["place"].Str == place && e["id"].Str == id);
 
         public List<JNode> LunchPool(string place) => St["lunch"]["events"].Items.Where(e => e["place"].Str == place && !e["forced"].Bool
-            && (e["repeat"].Bool || !S.UsedLunch.Contains(e["id"].Str)) && Math.Max(6, 2 * Math.Max(1, e["day"].Int)) <= Day && (!e["need"].Exists || S.Money >= e["need"].Int)).ToList();
+            && (e["repeat"].Bool || !S.UsedLunch.Contains(e["id"].Str)) && Math.Max(St["lunch"]["numbers"]["minDay"].Int, St["lunch"]["numbers"]["dayStep"].Int * Math.Max(1, e["day"].Int)) <= Day && (!e["need"].Exists || S.Money >= e["need"].Int)).ToList();
 
         private string LunchTitle(string place) => Txt.Fill(St["lunch"]["title"].Str, "place", St["lunch"]["places"][place]["name"].Str.ToUpperInvariant());
 
@@ -400,9 +405,10 @@ namespace BankOrBali.Core
                 if (fe.Exists) { PlayLunch(f[0], fe); return; }
                 break;
             }
+            var LN = St["lunch"]["numbers"]; double desk = Num(LN["desk"]);
             double r = _r.Next();
-            if (r < 0.10) { DeskLunch(); return; }
-            string key = LunchPlaces[Math.Min(3, (int)Math.Floor((r - 0.10) / 0.225))];
+            if (r < desk) { DeskLunch(); return; }
+            string key = LunchPlaces[Math.Min(3, (int)Math.Floor((r - desk) / Num(LN["place"])))];
             var pool = LunchPool(key);
             if (key == "street")
             {
@@ -412,7 +418,7 @@ namespace BankOrBali.Core
                 return;
             }
             var P = St["lunch"]["places"][key];
-            if (pool.Count == 0 || _r.Next() < 0.10)
+            if (pool.Count == 0 || _r.Next() < Num(LN["nothing"]))
             {
                 foreach (var q in P["nothing"]["do"].Items) EvOp(q, new EvX());
                 LunchPlaque(key, P["name"].Str, P["nothing"]["text"].Str);
@@ -483,7 +489,7 @@ namespace BankOrBali.Core
             else { S.ReprimandsInRow++; S.ReprimandsWeek++; }
             double wage = ok ? C.N["salary"].Int : C.N["salaryLow"].Int;
             if (SalaryMul > 0) wage *= SalaryMul;
-            if (SalaryCut) wage = JsRound(wage / 2);
+            if (SalaryCut) wage = JsRound(wage * Num(C.N["salaryCut"]));
             S.Money += (int)wage;
             S.WeekErr += Results.Count(r => ErrRes.Contains(r.Outcome));
             CountWeek();
@@ -494,7 +500,7 @@ namespace BankOrBali.Core
             if (up != null) sc.Info.Add(Txt.Fill(sm["upgrade"].Str, "name", sm["upgrades"][up][0].Str, "desc", sm["upgrades"][up][1].Str));
             sc.Info.AddRange(_dayNotes); _dayNotes.Clear();
             sc.Info.Add(Txt.Fill(sm["wage"].Str, "n", (int)wage, "half", ok ? "" : sm["half"].Str, "money", Txt.Money(S.Money)));
-            bool fired = S.ReprimandsInRow >= 3;
+            bool fired = S.ReprimandsInRow >= C.N["reprimands"].Int;
             bool friday = Day % 5 == 0;
             sc.Choices.Add(new Choice
             {
@@ -658,7 +664,7 @@ namespace BankOrBali.Core
             var wk = Camp["week"];
             var L = new List<string> { Txt.Fill(wk["closed"].Str, "w", Week, "n", S.ReprimandsWeek) };
             if (S.UpNote != null) { L.Add(Txt.Fill(wk["upNote"].Str, "name", S.UpNote)); S.UpNote = null; }
-            bool best = S.WeekBribes == 0 && S.WeekErr <= 2;
+            bool best = S.WeekBribes == 0 && S.WeekErr <= wk["numbers"]["bestErrors"].Int;
             if (best && Day < C.Days) { S.BestUntil = Day + 5; L.Add(G(wk["best"].Str)); }
             else if (S.WeekBribes > 0) L.Add(wk["bribes"].Str);
             if (Day == C.Days && S.ChairRes != null) L.Add(S.ChairRes == "good" ? wk["chairGood"].Str : wk["chairBad"].Str);

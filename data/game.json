@@ -24,6 +24,8 @@
     "baliPrice": 3000,
     "salary": 100,
     "salaryLow": 50,
+    "salaryCut": 0.5,
+    "reprimands": 3,
     "startMoney": 0,
     "flowW1": [
       6,
@@ -233,6 +235,12 @@
     "callBlock": 0.25,
     "memoColor": 0.4,
     "colorFraud": 0.3,
+    "genTricks": {
+      "stoplist": 0.1,
+      "limit": 0.1,
+      "fictional": 0.15,
+      "fake": 0.12
+    },
     "kind": {
       "ordinary": 0.5,
       "parody": 0.3,

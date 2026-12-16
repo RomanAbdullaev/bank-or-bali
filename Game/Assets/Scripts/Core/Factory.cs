@@ -212,7 +212,7 @@ namespace BankOrBali.Core
                     // Честный перевод — в настоящую страну; иногда (15%) — в вымышленную, которой сегодня нет в стоп-листе
                     var real = _c.Countries.Where(x => !x.StopCapable).ToList();
                     var fictOk = _c.Countries.Where(x => x.StopCapable && !Rules.Stop.Contains(x.Id)).ToList();
-                    var country = sp.Hints == null && fictOk.Count > 0 && _r.Chance(0.15) ? _r.Pick(fictOk) : _r.Pick(real);
+                    var country = sp.Hints == null && fictOk.Count > 0 && _r.Chance(Num2(_c.N["genTricks"]["fictional"])) ? _r.Pick(fictOk) : _r.Pick(real);
                     c.Country = country.Id;
                     c.Amount = Round(1000 + _r.Int(Math.Max(1, Rules.Limit - 1000)), 500);
                     var f = new Doc(DocKind.Form, "ЗАЯВЛЕНИЕ", "на перевод за рубеж").Add("name", "ФИО", passName).Add("amount", "Сумма", Txt.Money(c.Amount)).Add("country", "Страна", country.Name);
@@ -502,12 +502,12 @@ namespace BankOrBali.Core
             string oldCountry = c.Country != null ? _c.Country(c.Country).Name : null, oldAmount = c.Amount.ToString(), oldColor = c.CardColor;
             if (svc == "transfer")
             {
-                double r = _r.Next();
-                if (r < 0.10) ApplyFraud(c, "stoplist");
-                else if (r < 0.20) ApplyFraud(c, "limit");
+                var gt = _c.N["genTricks"]; double r = _r.Next();
+                if (r < Num2(gt["stoplist"])) ApplyFraud(c, "stoplist");
+                else if (r < Num2(gt["stoplist"]) + Num2(gt["limit"])) ApplyFraud(c, "limit");
             }
             if (svc == "card" && Rules.BannedColor != null && _r.Next() < Num("colorFraud", 0.3)) ApplyFraud(c, "color");
-            if (svc == "exchange" && _r.Next() < 0.12) ApplyFraud(c, "fake");
+            if (svc == "exchange" && _r.Next() < Num2(_c.N["genTricks"]["fake"])) ApplyFraud(c, "fake");
             // Реплика следует за документом, как setCountry/setAmount/setColor
             string h = c.Line("hello");
             if (oldCountry != null && c.Country != null) h = h.Replace(oldCountry, _c.Country(c.Country).Name);
@@ -518,6 +518,7 @@ namespace BankOrBali.Core
         }
 
         /// <summary>Осложнение (applyComplication): в 60% случаев проверка подписи или фото; из них 30% — подделка.</summary>
+        private static double Num2(JNode n) => n.Raw is double d ? d : 0;
         private double Num(string k, double def) => _c.N[k].Raw is double d ? d : def;
 
         private void Complication(Client c, bool featured)
