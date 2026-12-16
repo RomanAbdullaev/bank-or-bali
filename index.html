@@ -263,7 +263,7 @@ const CS = DS.camp, CB = CS.brief; // тексты недель 2–4
 const fill = (t, o) => String(t == null ? '' : t).replace(/\{(\w+)\}/g, (m, k) => o[k] != null ? o[k] : m);
 const PAGE_SRC = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
 const SEED = JSON.parse(document.getElementById('seed').textContent);
-const VERSION = '0.40'; // версия прототипа: меняется только здесь
+const VERSION = '0.41'; // версия прототипа: меняется только здесь
 const $ = id => document.getElementById(id);
 $('ver').textContent = 'v' + VERSION;
 const rnd = n => Math.floor(Math.random() * n);
@@ -820,8 +820,9 @@ function chooseUnique(i) {
 const OUT_KEY = { ok: 'ok', caught: 'refuse', refused: 'refuse', shadow: 'shadow' };
 const OUT_BASE = () => ({ ok: CFG.rep.ok, caught: CFG.rep.caught, refused: CFG.rep.refusedHonest, shadow: CFG.rep.shadow });
 const numSet = v => v !== '' && v != null && !isNaN(Number(v));
+const RETURNS_ON = false; // возвращенцы — на «Парковке» до этапа 2 (PLAN.md): механизм заморожен, вкладка «Возврат» скрыта
 function scheduleReturn(c, done) {
-  const rt = c.ret; if (!rt || !rt.on || c.isReturn) return;
+  const rt = c.ret; if (!RETURNS_ON || !rt || !rt.on || c.isReturn) return;
   if ((rt.cond === 'если выполнили' && !done) || (rt.cond === 'если не выполнили' && done)) return;
   S.returns = S.returns || []; S.returns.push({ id: c.id, day: S.day + Math.max(1, Number(rt.after) || 1) });
 }
@@ -1366,8 +1367,8 @@ function txt(k, label, opts = {}) { // текстовое поле
 }
 function tabsFor(d) {
   if (isNpc(d)) return [['main', 'Основное'], ['look', 'Внешность'], ['notes', 'Заметки']];
-  if (choiceMode(d)) return [['main', 'Основное'], ['task', 'Сценарий'], ['lines', 'Реплики'], ['char', 'Характер'], ['ret', 'Возврат'], ['look', 'Внешность'], ['notes', 'Заметки']];
-  return [['main', 'Основное'], ['task', d.kind === 'Уникальный' ? 'Сценарий и задача' : 'Задача'], ['lines', 'Реплики'], ['docs', 'Документы'], ['char', 'Характер и исходы'], ['ret', 'Возврат'], ['look', 'Внешность'], ['notes', 'Заметки']];
+  if (choiceMode(d)) return [['main', 'Основное'], ['task', 'Сценарий'], ['lines', 'Реплики'], ['char', 'Характер'], ['look', 'Внешность'], ['notes', 'Заметки']];
+  return [['main', 'Основное'], ['task', d.kind === 'Уникальный' ? 'Сценарий и задача' : 'Задача'], ['lines', 'Реплики'], ['docs', 'Документы'], ['char', 'Характер и исходы'], ['look', 'Внешность'], ['notes', 'Заметки']];
 }
 function tabMain(d) {
   if (isNpc(d)) return `<div class="grid">${txt('name', 'Имя (как подписан в игре)', { wide: true })}${txt('role', 'Роль: где появляется', { wide: true })}</div>
