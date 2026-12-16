@@ -757,7 +757,7 @@ namespace BankOrBali.Core
             a.doc.SetMark(a.key, same ? Mark.Ok : Mark.Bad);
             d.SetMark(key, same ? Mark.Ok : Mark.Bad);
             Patience(c, C.N["patience"]["loupe"].Int * TemperK(c));
-            Say(same ? C.Msg("match") : Txt.Fill(C.Msg("mismatch"), "reason", grp == "sig" ? C.ReasonText("signature") : "данные"), !same);
+            Say(same ? C.Msg("match") : Txt.Fill(C.Msg("mismatch"), "reason", grp == "sig" ? C.ReasonText("signature") : C.Ui("mismatchData")), !same);
             Select(reason, d, key, null);
             CheckLesson();
         }
@@ -1010,15 +1010,15 @@ namespace BankOrBali.Core
                 if (r == null) return l;
                 l.Add(("", Txt.Fill(C.Ui("memoToday"), "date", Txt.Date(r.Today))));
                 if (Day <= 5) l.Add(("", C.Ui("memoCheck")));
-                if (r.ShowRates) l.Add(("КУРС", $"USD {r.Rates["USD"]} · EUR {r.Rates["EUR"]} · GBP {r.Rates["GBP"]}"));
+                if (r.ShowRates) l.Add((C.Ui("memoTagRates"), $"USD {r.Rates["USD"]} · EUR {r.Rates["EUR"]} · GBP {r.Rates["GBP"]}"));
                 if (r.ShowTransfer)
                 {
-                    l.Add(("СТОП", string.Join(", ", r.Stop.Select(id => C.Country(id).Name))));
-                    l.Add(("ЛИМИТ", Txt.Money(r.Limit)));
+                    l.Add((C.Ui("memoTagStop"), string.Join(", ", r.Stop.Select(id => C.Country(id).Name))));
+                    l.Add((C.Ui("memoTagLimit"), Txt.Money(r.Limit)));
                 }
-                if (r.BannedColor != null) l.Add(("ЗАПРЕТ", "карты цвета: " + r.BannedColor));
-                if (r.ShowDeposit) l.Add(("ВКЛАД", "свыше " + Txt.Money(r.CertSum) + " — со справкой"));
-                if (r.ShowCrypto) l.Add(("КРИПТО", "чёрный список:\n" + string.Join("\n", r.Blacklist)));
+                if (r.BannedColor != null) l.Add((C.Ui("memoTagBan"), Txt.Fill(C.Ui("memoColorLong"), "color", r.BannedColor)));
+                if (r.ShowDeposit) l.Add((C.Ui("memoTagDeposit"), Txt.Fill(C.Ui("memoDepositLong"), "sum", Txt.Money(r.CertSum))));
+                if (r.ShowCrypto) l.Add((C.Ui("memoTagCrypto"), C.Ui("memoCryptoLong") + "\n" + string.Join("\n", r.Blacklist)));
                 return l;
             }
         }

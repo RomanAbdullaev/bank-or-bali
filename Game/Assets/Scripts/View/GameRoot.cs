@@ -326,7 +326,7 @@ namespace BankOrBali.View
             _titlePic = _ui.Image("Pic", _titleRoot, "title_0", 0, 0, W, H, null, true);
             _titleLogo = _ui.Image1("Logo", _titleRoot, "logo-title", 0, 56);
             Ui.Move(_titleLogo, (W - _titleLogo.rectTransform.sizeDelta.x) / 2, 56);
-            _ui.Label("Sub", _titleRoot, "ЧЕСТНОБАНК · СЕРОГОРСК", 0, 106, W, 14, Ui.Phos, TextAnchor.UpperCenter);
+            _ui.Label("Sub", _titleRoot, U("titleSub"), 0, 106, W, 14, Ui.Phos, TextAnchor.UpperCenter);
             var p = _ui.Image("Text", _titleRoot, "dlg_b4", 16, 232, 376, 116);
             _ui.Label("T", p.transform, Content.G["title"]["text"].Str, 10, 8, 356, 100, Ui.Fog);
             var m = _ui.Image("Menu", _titleRoot, "dlg_b4", 416, 252, 208, 76);
@@ -394,8 +394,8 @@ namespace BankOrBali.View
             _ui.Image("Head", t, "pixel", 1, 1, 338, 22, Ui.Green);
             _ui.Image("HeadLine", t, "pixel", 1, 23, 338, 1, Ui.Gold);
             _ui.Image1("Logo", t, "logo", 8, 5);
-            _ui.Label("Bank", t, "ЧЕСТНОБАНК", 36, 5, 120, 14, Ui.Lamp, TextAnchor.UpperLeft, true);
-            _ui.Label("No", t, "форма № 3-К", 200, 7, 132, 12, Ui.Phos, TextAnchor.UpperRight);
+            _ui.Label("Bank", t, U("bank"), 36, 5, 120, 14, Ui.Lamp, TextAnchor.UpperLeft, true);
+            _ui.Label("No", t, U("createForm"), 200, 7, 132, 12, Ui.Phos, TextAnchor.UpperRight);
             _ui.Label("Title", t, U("createTitle"), 0, 30, 340, 14, Ui.Ink, TextAnchor.UpperCenter, true);
             _ui.Image("Line", t, "pixel", 16, 46, 308, 1, Ui.Ink);
             _ui.Label("LName", t, U("createName"), 16, 54, 150, 12, Ui.PaperDim);
@@ -411,11 +411,11 @@ namespace BankOrBali.View
             _ui.Button("Prev", t, "blue", "◂", 208, 98, 18, 18, Ui.Paper, () => _cFace = (_cFace + 23) % 24);
             _ui.Button("Next", t, "blue", "▸", 304, 98, 18, 18, Ui.Paper, () => _cFace = (_cFace + 1) % 24);
             _ui.Button("Random", t, "blue", U("random"), 230, 152, 70, 18, Ui.Paper, RandomHero);
-            _ui.Label("Note", t, "Палыч обращается по имени. Полное имя — на доске почёта и в финале.", 16, 182, 308, 28, Ui.PaperDim);
+            _ui.Label("Note", t, U("createNote"), 16, 182, 308, 28, Ui.PaperDim);
             _ui.Image("SigLine", t, "pixel", 16, 256, 170, 1, Ui.Ink);
-            _ui.Label("SigL", t, "подпись сотрудника", 16, 258, 170, 12, Ui.Mist);
+            _ui.Label("SigL", t, U("createSig"), 16, 258, 170, 12, Ui.Mist);
             _ui.Image("StampZone", t, "pixel", 230, 218, 70, 1, Ui.Mist);
-            _ui.Label("MP", t, "М. П.", 230, 220, 70, 12, Ui.Mist, TextAnchor.UpperCenter);
+            _ui.Label("MP", t, U("createStamp"), 230, 220, 70, 12, Ui.Mist, TextAnchor.UpperCenter);
             _createNeed = _ui.Label("Need", t, U("createNeed"), 16, 280, 308, 12, Ui.RedDark, TextAnchor.UpperCenter);
             _bSign = _ui.Button("Sign", t, "green", U("createGo"), 100, 298, 140, 22, Ui.Paper, () =>
             {
@@ -426,16 +426,16 @@ namespace BankOrBali.View
             _targets["last"] = (RectTransform)_inLast.transform;
         }
 
-        private static readonly string[] FirstM = { "Артём", "Денис", "Кирилл", "Олег", "Макс", "Егор" }, FirstF = { "Алёна", "Вика", "Ксения", "Ольга", "Таня", "Дина" },
-            LastM = { "Смирнов", "Кузнецов", "Тучин", "Серов", "Дождиков" }, LastF = { "Смирнова", "Кузнецова", "Тучина", "Серова", "Дождикова" };
+        private List<string> HeroNames(string k) => Content.G["hero"]["randomNames"][k].Strings();
 
         private void RandomHero()
         {
             var r = new System.Random();
             _cGender = r.Next(2) == 0 ? "m" : "f";
             _cFace = r.Next(24);
-            _inFirst.text = _cGender == "m" ? FirstM[r.Next(FirstM.Length)] : FirstF[r.Next(FirstF.Length)];
-            _inLast.text = _cGender == "m" ? LastM[r.Next(LastM.Length)] : LastF[r.Next(LastF.Length)];
+            var first = HeroNames(_cGender == "m" ? "firstM" : "firstF"); var last = HeroNames(_cGender == "m" ? "lastM" : "lastF");
+            _inFirst.text = first[r.Next(first.Count)];
+            _inLast.text = last[r.Next(last.Count)];
         }
 
         private void OpenCreate()

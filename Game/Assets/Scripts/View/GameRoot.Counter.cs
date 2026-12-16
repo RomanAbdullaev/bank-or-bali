@@ -93,13 +93,13 @@ namespace BankOrBali.View
             _sky = _ui.Image2("Sky", r, "sky-3", 400, 0);
             _rain = _ui.Image2("Rain", r, "rain-0", 400, 0);
             _ui.Image2("Bg", r, "counter-bg", 0, 0);
-            _ui.Label("Plate", r, "ОКНО №3", 232, 179, 56, 12, Ui.Ink, TextAnchor.UpperCenter);
+            _ui.Label("Plate", r, U("windowPlate"), 232, 179, 56, 12, Ui.Ink, TextAnchor.UpperCenter);
 
             // Памятка: жёлтый листок на пробковой доске во всю левую колонку; высота — по тексту
             _memoNote = _ui.Image("Memo", r, "note_b5", MemoX, MemoY, MemoW, 60, null, true);
             _memoNote.gameObject.AddComponent<ClickRelay>().OnClick = OpenMemo;
             _memoNote.gameObject.AddComponent<Hover>();
-            _ui.Label("T", _memoNote.transform, "ПАМЯТКА", 0, 6, MemoW, 12, Ui.Ink, TextAnchor.UpperCenter, true);
+            _ui.Label("T", _memoNote.transform, U("memoNote"), 0, 6, MemoW, 12, Ui.Ink, TextAnchor.UpperCenter, true);
             _memoText = _ui.Label("Text", _memoNote.transform, "", 6, 21, MemoW - 12, 160, Ui.Ink);
             _targets["memo"] = (RectTransform)_memoNote.transform;
 
@@ -247,15 +247,15 @@ namespace BankOrBali.View
             var l = new List<string>();
             l.Add("<color=#" + Ui.Hex(Ui.PaperDim) + ">" + Content.Weekday(g.Day) + " " + g.Today.ToString("dd.MM") + "</color>");
             if (g.Day <= 5) l.Add(U("memoCheckShort"));
-            if (r.ShowRates) l.Add(Tag("КУРС", Ui.Green) + $"${r.Rates["USD"]} €{r.Rates["EUR"]} £{r.Rates["GBP"]}");
+            if (r.ShowRates) l.Add(Tag(U("memoTagRates"), Ui.Green) + $"${r.Rates["USD"]} €{r.Rates["EUR"]} £{r.Rates["GBP"]}");
             if (r.ShowTransfer)
             {
-                l.Add(Tag("СТОП", Ui.RedDark) + string.Join(", ", r.Stop.Select(id => Content.Country(id).Name)));
-                l.Add(Tag("ЛИМИТ", Ui.Blue) + Txt.Money(r.Limit));
+                l.Add(Tag(U("memoTagStop"), Ui.RedDark) + string.Join(", ", r.Stop.Select(id => Content.Country(id).Name)));
+                l.Add(Tag(U("memoTagLimit"), Ui.Blue) + Txt.Money(r.Limit));
             }
-            if (r.BannedColor != null) l.Add(Tag("НЕТ", Ui.RedDark) + "карт: " + r.BannedColor);
-            if (r.ShowDeposit) l.Add(Tag("ВКЛАД", Ui.Blue) + Txt.Fill(U("memoDepositShort"), "sum", Txt.Money(r.CertSum)));
-            if (r.ShowCrypto) l.Add(Tag("КРИПТО", Ui.RedDark) + "стоп:\n" + string.Join("\n", r.Blacklist));
+            if (r.BannedColor != null) l.Add(Tag(U("memoTagColor"), Ui.RedDark) + Txt.Fill(U("memoColorShort"), "color", r.BannedColor));
+            if (r.ShowDeposit) l.Add(Tag(U("memoTagDeposit"), Ui.Blue) + Txt.Fill(U("memoDepositShort"), "sum", Txt.Money(r.CertSum)));
+            if (r.ShowCrypto) l.Add(Tag(U("memoTagCrypto"), Ui.RedDark) + U("memoCryptoList") + "\n" + string.Join("\n", r.Blacklist));
             return string.Join("\n", l);
         }
 
@@ -451,7 +451,7 @@ namespace BankOrBali.View
             Ui.Show(_nameTag, hasSpeech && g.Mode != Mode.Bribe && !c.Grey);
             if (c != null)
             {
-                string name = c.Name + (c.Vip ? " · VIP" : "");
+                string name = c.Name + (c.Vip ? " · " + U("vipTag") : "");
                 if (_nameText.text != name) { Ui.SetText(_nameText, name); Ui.Place(_nameTag.rectTransform, BubX + 4, 2, _ui.Width(name) + 10, 15); }
             }
             Ui.SetText(_bubbleText, _speech.Step(dt, () => _sfx.Play("type")));
@@ -498,7 +498,7 @@ namespace BankOrBali.View
         {
             var g = Game;
             var c = g.Current;
-            Ui.SetText(_termHeader, Content.Weekday(g.Day).ToUpperInvariant() + " " + g.Today.ToString("dd.MM") + " · ДЕНЬ " + g.Day);
+            Ui.SetText(_termHeader, Content.Weekday(g.Day).ToUpperInvariant() + " " + g.Today.ToString("dd.MM") + " · " + Txt.Fill(U("dayN"), "n", g.Day));
             var q = g.Quota;
             string right = c != null && c.Vip ? Txt.Fill(U("vipOp"), "i", c.OpIndex + 1, "n", c.Ops.Count) : q.need > 0 ? Txt.Fill(U("quota"), "n", g.DoneToday, "m", q.need) : "";
             Ui.SetText(_termRight, right);
@@ -568,9 +568,9 @@ namespace BankOrBali.View
             else if (has && refuse) { status = g.Refusal != null ? Txt.Fill(U("reason"), "reason", g.Refusal.Label) : U("refuseHint"); sc = g.Refusal != null ? Ui.Red : Ui.Lamp; }
             else if (has && c.Dealt) { status = Txt.Fill(U("deal"), "n", c.Deal); sc = Ui.Gold; }
             else if (has && !c.Vip && c.Bills.Count > 0 && g.BillsChecked < c.Bills.Count) { status = Txt.Fill(U("uvChecked"), "n", g.BillsChecked, "m", c.Bills.Count) + "\n" + U("dragBill"); sc = Ui.Lamp; }
-            else if (has && g.Op == null) { status = "Выберите операцию на вкладке."; sc = Ui.PhosDim; }
+            else if (has && g.Op == null) { status = U("pickOp"); sc = Ui.PhosDim; }
             else if (has && g.NeedField != null) status = Content.Msg("fillAll");
-            else if (has && g.Op != null) { status = "Кликайте значения в документах — они перенесутся сюда."; sc = Ui.PhosDim; }
+            else if (has && g.Op != null) { status = U("clickValues"); sc = Ui.PhosDim; }
             Ui.SetText(_termStatus, status);
             _termStatus.color = sc;
             Ui.Show(_termStatus, !mini && status != "");
@@ -713,7 +713,7 @@ namespace BankOrBali.View
                 float nh = Mathf.Max(24, _ui.Measure(d["name"], 76) + 2);
                 Field(d, "name", t, 2, 19, 78, 12 + nh, p =>
                 {
-                    _ui.Label("L", p, "ФИО", 2, 0, 76, 12, Ui.PaperDim);
+                    _ui.Label("L", p, d.LabelOf("name"), 2, 0, 76, 12, Ui.PaperDim);
                     _ui.Label("V", p, d["name"], 2, 11, 76, nh, Ui.Ink);
                 });
                 float y = 76;
@@ -729,7 +729,7 @@ namespace BankOrBali.View
                 }
                 Field(d, "sig", t, 3, y + 1, DocW - 6, 16, p =>
                 {
-                    _ui.Label("L", p, "Подпись", 2, 2, 48, 12, Ui.PaperDim);
+                    _ui.Label("L", p, d.LabelOf("sig"), 2, 2, 48, 12, Ui.PaperDim);
                     _ui.Image1("Sig", p, "sig" + d.Sig.ToString("00"), 52, 2);
                 });
                 AddScan(d, t);
@@ -739,7 +739,7 @@ namespace BankOrBali.View
             float yy;
             if (blank)
             {
-                _ui.Label("Bank", t, "ЧЕСТНОБАНК", 22, 5, 100, 12, Ui.Lamp, TextAnchor.UpperLeft, true);
+                _ui.Label("Bank", t, U("bank"), 22, 5, 100, 12, Ui.Lamp, TextAnchor.UpperLeft, true);
                 _ui.Label("Title", t, d.Title, 6, 26, DocW - 12, 12, Ui.Ink, TextAnchor.UpperLeft, true);
                 yy = 39;
             }
@@ -787,7 +787,7 @@ namespace BankOrBali.View
                 Field(d, "sig", t, 4, DocH - 32, 86, 30, p =>
                 {
                     _ui.Image1("Sig", p, "sig" + d.Sig.ToString("00"), 6, 2);
-                    _ui.Label("L", p, "подпись", 4, 19, 70, 10, Ui.Mist);
+                    _ui.Label("L", p, U("sigCaption"), 4, 19, 70, 10, Ui.Mist);
                 });
             }
             AddScan(d, t);

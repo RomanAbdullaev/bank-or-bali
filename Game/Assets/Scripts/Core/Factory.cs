@@ -30,6 +30,13 @@ namespace BankOrBali.Core
 
         public Factory(Content c, Rng r, State s) { _c = c; _r = r; _s = s; }
 
+        /// <summary>Документ по шаблону data/game.json → docs: заголовок, подзаголовок, подписи полей.</summary>
+        private Doc NewDoc(DocKind kind, string tpl)
+        {
+            var t = _c.G["docs"][tpl];
+            return new Doc(kind, t["title"].Str ?? tpl, t["sub"].Str) { Labels = t["labels"], Common = _c.G["docs"]["common"] };
+        }
+
         // ---------- Памятка ----------
         public DayRules MakeRules(int day)
         {
@@ -136,20 +143,20 @@ namespace BankOrBali.Core
         private Doc NewPassport(Client c, string passName)
         {
             int sig = _r.Int(Signatures);
-            var d = new Doc(DocKind.Passport, "ПАСПОРТ") { Face = c.Face, Sig = sig };
-            d.Add("name", "ФИО", passName)
-             .Add("number", "Номер", PassNo())
-             .Add("birth", "Рождён", Txt.Date(new DateTime(1950 + _r.Int(55), 1 + _r.Int(12), 1 + _r.Int(28))))
-             .Add("expires", "Годен до", DateStr(60 + _r.Int(3000)))
-             .Add("photo", "Фото", "")
-             .Add("sig", "Подпись", "");
+            var d = NewDoc(DocKind.Passport, "passport"); d.Face = c.Face; d.Sig = sig;
+            d.Put("name", passName)
+             .Put("number", PassNo())
+             .Put("birth", Txt.Date(new DateTime(1950 + _r.Int(55), 1 + _r.Int(12), 1 + _r.Int(28))))
+             .Put("expires", DateStr(60 + _r.Int(3000)))
+             .Put("photo", "")
+             .Put("sig", "");
             return d;
         }
 
         private Doc Signed(Doc d, Doc passport)
         {
             d.Sig = passport.Sig;
-            d.Add("sig", "Подпись", "");
+            d.Put("sig", "");
             return d;
         }
 
@@ -184,8 +191,8 @@ namespace BankOrBali.Core
                     var colors = _c.G["cardColors"].Strings();
                     c.CardColor = sp.Color ?? _r.Pick(colors);
                     if (sp.Color == null && sp.Fraud == null && c.CardColor == Rules.BannedColor) c.CardColor = _r.Pick(colors.Where(x => x != Rules.BannedColor).ToList());
-                    var f = new Doc(DocKind.Form, "ЗАЯВЛЕНИЕ", "на открытие карты").Add("name", "ФИО", passName);
-                    f.Add("color", "Цвет карты", c.CardColor);
+                    var f = NewDoc(DocKind.Form, "card").Put("name", passName);
+                    f.Put("color", c.CardColor);
                     c.Docs.Add(Signed(f, pass));
                     break;
                 }
@@ -193,7 +200,7 @@ namespace BankOrBali.Core
                 {
                     c.Currency = sp.Cur ?? _r.Pick(_c.G["currencies"].Strings());
                     c.Amount = sp.Amount > 0 ? sp.Amount : Round(100 + _r.Int(week == 1 ? 400 : 900), 50);
-                    var cash = new Doc(DocKind.Cash, "КУПЮРЫ", "бланк обмена").Add("currency", "Валюта", c.Currency).Add("amount", "Сумма", Txt.Money(c.Amount));
+                    var cash = NewDoc(DocKind.Cash, "cash").Put("currency", c.Currency).Put("amount", Txt.Money(c.Amount));
                     c.Docs.Add(Signed(cash, pass));
                     int left = c.Amount;
                     foreach (var den in new[] { 100, 50 })
@@ -215,7 +222,7 @@ namespace BankOrBali.Core
                     var country = sp.Hints == null && fictOk.Count > 0 && _r.Chance(Num2(_c.N["genTricks"]["fictional"])) ? _r.Pick(fictOk) : _r.Pick(real);
                     c.Country = country.Id;
                     c.Amount = Round(1000 + _r.Int(Math.Max(1, Rules.Limit - 1000)), 500);
-                    var f = new Doc(DocKind.Form, "ЗАЯВЛЕНИЕ", "на перевод за рубеж").Add("name", "ФИО", passName).Add("amount", "Сумма", Txt.Money(c.Amount)).Add("country", "Страна", country.Name);
+                    var f = NewDoc(DocKind.Form, "transfer").Put("name", passName).Put("amount", Txt.Money(c.Amount)).Put("country", country.Name);
                     c.Docs.Add(Signed(f, pass));
                     c.Expected["amount"] = f["amount"];
                     c.Expected["country"] = country.Name;
@@ -223,7 +230,7 @@ namespace BankOrBali.Core
                 }
                 case "close":
                 {
-                    var st = new Doc(DocKind.Statement, "ЗАЯВЛЕНИЕ", "на закрытие счёта").Add("name", "Владелец", passName).Add("account", "Счёт", Account()).Add("balance", "Остаток", Txt.Money(_r.Int(50) * 1000 + _r.Int(10) * 100));
+                    var st = NewDoc(DocKind.Statement, "close").Put("name", passName).Put("account", Account()).Put("balance", Txt.Money(_r.Int(50) * 1000 + _r.Int(10) * 100));
                     c.Docs.Add(Signed(st, pass));
                     c.Expected["account"] = st["account"];
                     if (Rules.Day > 5 && sp.Fraud == null && _r.Chance(0.25)) AddProxy(c, st, false);
@@ -235,10 +242,10 @@ namespace BankOrBali.Core
                     // Как c2Client: сумма кратна 500; без справки и со справкой на чужое имя — всегда выше порога справки
                     bool big = sp.Fraud == "nocert" || sp.Fraud == "mismatch";
                     c.Amount = sp.Amount > 0 ? sp.Amount : (big ? 32 + _r.Int(50) : 10 + _r.Int(60)) * 500;
-                    var f = new Doc(DocKind.Form, "ЗАЯВЛЕНИЕ", "на открытие вклада").Add("name", "ФИО", passName).Add("amount", "Сумма", Txt.Money(c.Amount)).Add("term", "Срок", _r.Pick(new[] { "6 мес.", "12 мес.", "24 мес." }));
+                    var f = NewDoc(DocKind.Form, "deposit").Put("name", passName).Put("amount", Txt.Money(c.Amount)).Put("term", _r.Pick(_c.G["docs"]["deposit"]["terms"].Strings()));
                     c.Docs.Add(Signed(f, pass));
                     if (c.Amount > Rules.CertSum && sp.Fraud != "nocert")
-                        c.Docs.Add(new Doc(DocKind.Certificate, "СПРАВКА", "о происхождении денег").Add("name", "Кому", sp.Fraud == "mismatch" ? OtherName(c.Gender, passName) : passName).Add("src", "Источник", _r.Pick(_c.G["camp"]["source"].Strings())));
+                        c.Docs.Add(NewDoc(DocKind.Certificate, "cert").Put("name", sp.Fraud == "mismatch" ? OtherName(c.Gender, passName) : passName).Put("src", _r.Pick(_c.G["camp"]["source"].Strings())));
                     // Пачки для счётной машинки (countMachine): 3–5 пачек, доли кратны 500, фальшивка — в одной из них
                     int stacks = 3 + _r.Int(3), rest = c.Amount;
                     for (int i = 0; i < stacks; i++)
@@ -255,7 +262,7 @@ namespace BankOrBali.Core
                 {
                     var black = Rules.Blacklist;
                     string addr = sp.Fraud == "blacklist" && black.Count > 0 ? _r.Pick(black) : black.Count > 0 && _r.Next() < 0.4 ? Lookalike(_r.Pick(black)) : Address();
-                    c.Docs.Add(new Doc(DocKind.Wallet, "КОШЕЛЁК", "адрес для зачисления").Add("address", "Адрес", addr).Add("coin", "Монета", _r.Pick(new[] { "BTC", "ETH", "Т-Коин" })));
+                    c.Docs.Add(NewDoc(DocKind.Wallet, "wallet").Put("address", addr).Put("coin", _r.Pick(_c.G["docs"]["wallet"]["coins"].Strings())));
                     c.Expected["address"] = addr;
                     break;
                 }
@@ -266,12 +273,12 @@ namespace BankOrBali.Core
                     bool proxy = sp.Fraud == "mismatch" || (sp.Fraud == null && _r.Next() < 0.25);
                     string owner = proxy ? OtherName(_r.Chance(0.5) ? "m" : "f", passName) : passName;
                     int keyBox = sp.Fraud == "key" ? (box + 1 + _r.Int(90)) % 500 + 100 : box;
-                    c.Docs.Add(new Doc(DocKind.Key, "КЛЮЧ", "от ячейки").Add("box", "№", keyBox.ToString()));
-                    c.Docs.Add(new Doc(DocKind.Contract, "ДОГОВОР", "аренды ячейки").Add("name", "Арендатор", owner).Add("box", "Ячейка №", box.ToString())
-                        .Add("expires", "Действует до", sp.Fraud == "contract" ? DateStr(-(5 + _r.Int(90))) : DateStr(30 + _r.Int(300))));
+                    c.Docs.Add(NewDoc(DocKind.Key, "key").Put("box", keyBox.ToString()));
+                    c.Docs.Add(NewDoc(DocKind.Contract, "contract").Put("name", owner).Put("box", box.ToString())
+                        .Put("expires", sp.Fraud == "contract" ? DateStr(-(5 + _r.Int(90))) : DateStr(30 + _r.Int(300))));
                     if (proxy)
-                        c.Docs.Add(new Doc(DocKind.Proxy, "ДОВЕРЕННОСТЬ", "на доступ к ячейке").Add("from", "Доверитель", owner)
-                            .Add("name", "Представитель", sp.Fraud == "mismatch" ? OtherName(c.Gender, passName) : passName).Add("expires", "Действует до", DateStr(20 + _r.Int(300))));
+                        c.Docs.Add(NewDoc(DocKind.Proxy, "proxySafe").Put("from", owner)
+                            .Put("name", sp.Fraud == "mismatch" ? OtherName(c.Gender, passName) : passName).Put("expires", DateStr(20 + _r.Int(300))));
                     c.Expected["box"] = box.ToString();
                     // Опись: 4 предмета клиента; в ячейке — они и ещё 8 чужих
                     var all = Enumerable.Range(0, _c.G["safeItems"].Count).ToList();
@@ -312,7 +319,7 @@ namespace BankOrBali.Core
             var pass = c.Passport;
             string owner = OtherName(_r.Chance(0.5) ? "m" : "f", pass["name"]);
             st["name"] = owner;
-            c.Docs.Add(new Doc(DocKind.Proxy, "ДОВЕРЕННОСТЬ", "на закрытие счёта").Add("from", "Доверитель", owner).Add("name", "Представитель", pass["name"]).Add("expires", "Действует до", expired ? DateStr(-(5 + _r.Int(200))) : DateStr(20 + _r.Int(300))));
+            c.Docs.Add(NewDoc(DocKind.Proxy, "proxyClose").Put("from", owner).Put("name", pass["name"]).Put("expires", expired ? DateStr(-(5 + _r.Int(200))) : DateStr(20 + _r.Int(300))));
         }
 
         private void ApplyFraud(Client c, string t)
@@ -381,7 +388,7 @@ namespace BankOrBali.Core
                 {
                     c.CardColor = Rules.BannedColor;
                     var f = c.Doc(DocKind.Form);
-                    if (f.F("color") == null) f.Add("color", "Цвет карты", c.CardColor); else f["color"] = c.CardColor;
+                    if (f.F("color") == null) f.Put("color", c.CardColor); else f["color"] = c.CardColor;
                     break;
                 }
             }
@@ -544,7 +551,7 @@ namespace BankOrBali.Core
             if (who == "ilya") { name = h["ilyaName"].Str; face = "ilya"; g = "m"; }
             var sp = new Spec
             {
-                Svc = o["svc"].Str, Fraud = o["trick"].Str, Name = name, Pass = o["pass"].Str ?? (who == "ilya" ? "Илья Соседов" : who == "palych" ? "Аркадий Палыч" : null), Gender = g, Face = face,
+                Svc = o["svc"].Str, Fraud = o["trick"].Str, Name = name, Pass = o["pass"].Str ?? (who == "ilya" ? _c.G["hero"]["ilyaFull"].Str : who == "palych" ? _c.G["hero"]["bossName"].Str : null), Gender = g, Face = face,
                 Hello = o["hello"].Str, Ask = o["ask"].Str, Q2 = o["q2"].Str, Lesson = o["lesson"].Str, Color = o["color"].Str, Cur = o["cur"].Str, Amount = o["amount"].Int,
                 Hints = o["hints"].Exists ? o["hints"].Strings() : null,
             };
@@ -678,6 +685,6 @@ namespace BankOrBali.Core
             return null;
         }
 
-        public Client Grey() => new Client { Id = "grey", Name = "Человек в сером", Face = "grey", Grey = true, Gender = "m", Patience = 100, Service = "card" };
+        public Client Grey() => new Client { Id = "grey", Name = _c.S["camp"]["morning"]["watcher"].Str, Face = "grey", Grey = true, Gender = "m", Patience = 100, Service = "card" };
     }
 }

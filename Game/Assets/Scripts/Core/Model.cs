@@ -39,6 +39,14 @@ namespace BankOrBali.Core
             set { var f = F(key); if (f != null) f.Value = value; }
         }
 
+        /// <summary>Подписи полей из data/game.json → docs (шаблон документа и общие).</summary>
+        public JNode Labels, Common;
+
+        /// <summary>Поле с подписью из шаблона.</summary>
+        public Doc Put(string key, string value) => Add(key, Labels[key].Str ?? Common[key].Str ?? key, value);
+
+        public string LabelOf(string key) => F(key)?.Label ?? Labels[key].Str ?? Common[key].Str ?? key;
+
         public Doc Add(string key, string label, string value)
         {
             Fields.Add(new DocField { Key = key, Label = label, Value = value });
