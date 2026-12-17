@@ -35,6 +35,7 @@ namespace BankOrBali.View
         // Кнопки клиента, «благодарность», подсказка
         private Button _bAsk;
         private RectTransform _bribeBox;
+        private Button _bBribeCancel;
         private Image _hintBox;
         private Text _hintTitle, _hintText;
         private Button _bHint;
@@ -175,7 +176,7 @@ namespace BankOrBali.View
                 var b = _ui.Button("Tier" + i, _bribeBox, "amber", tiers[i], 7 + i * 67, 19, 64, 20, Ui.Ink, () => Game.BribeTier(k));
                 _targets["tier" + i] = (RectTransform)b.transform;
             }
-            _ui.Button("Cancel", _bribeBox, "blue", G(U("bribeCancel")), 56, 40, 100, 18, Ui.Paper, () => Game.BribeCancel());
+            _bBribeCancel = _ui.Button("Cancel", _bribeBox, "blue", G(U("bribeCancel")), 56, 40, 100, 18, Ui.Paper, () => Game.BribeCancel());
 
             // Подсказка — жёлтый стикер слева от клиента; высота — по тексту
             _hintBox = _ui.Image("Hint", r, "note_b5", 400, 70, HintW, 60);
@@ -349,13 +350,20 @@ namespace BankOrBali.View
             _speechPages.Clear();
             _speechPage = 0;
             float w = BubW - 18, h = BubH - 10;
-            var words = (text ?? "").Split(' ');
+            // Страница — целые предложения; по словам режем только предложение, которое само не влезает
+            var sentences = System.Text.RegularExpressions.Regex.Split((text ?? "").Trim(), @"(?<=[.!?…][»""]?)\s+");
             string page = "";
-            foreach (var word in words)
+            foreach (var sentence in sentences)
             {
-                string probe = page.Length == 0 ? word : page + " " + word;
-                if (page.Length > 0 && _ui.Measure(probe, w) > h) { _speechPages.Add(page); page = word; }
-                else page = probe;
+                string probe = page.Length == 0 ? sentence : page + " " + sentence;
+                if (_ui.Measure(probe, w) <= h) { page = probe; continue; }
+                if (page.Length > 0) { _speechPages.Add(page); page = ""; }
+                foreach (var word in sentence.Split(' '))
+                {
+                    probe = page.Length == 0 ? word : page + " " + word;
+                    if (page.Length > 0 && _ui.Measure(probe, w) > h) { _speechPages.Add(page); page = word; }
+                    else page = probe;
+                }
             }
             _speechPages.Add(page);
             _speech.Set(_speechPages[0]);
@@ -478,6 +486,7 @@ namespace BankOrBali.View
                 else _ui.SetButton(_bAsk, normal, "blue");
             }
             Ui.Show(_bribeBox, g.Mode == Mode.Bribe);
+            if (g.Mode == Mode.Bribe) Ui.SetLabel(_bBribeCancel, G(U("bribeCancel"))); // пол героя известен только после анкеты
 
             string hint = g.Hint;
             bool showHint = hint != null && c != null && !g.Busy && ClientArrived;
@@ -697,6 +706,21 @@ namespace BankOrBali.View
 
         private float _tipT = -1;
 
+        /// <summary>Слово шире строки переносится с дефисом, а не рвётся посреди буквы как попало.</summary>
+        private string Hyphenate(string text, float w)
+        {
+            var words = (text ?? "").Split(' ');
+            for (int i = 0; i < words.Length; i++)
+            {
+                string word = words[i];
+                if (_ui.Width(word) <= w) continue;
+                int cut = word.Length - 2;
+                while (cut > 2 && _ui.Width(word.Substring(0, cut) + "-") > w) cut--;
+                words[i] = word.Substring(0, cut) + "-\n" + word.Substring(cut);
+            }
+            return string.Join(" ", words);
+        }
+
         private string Id(Doc d) => DocId[(int)d.Kind];
 
         /// <summary>Документ на столе: картинка бланка 128×156 и кликабельные строки поверх.</summary>
@@ -710,11 +734,12 @@ namespace BankOrBali.View
             {
                 _ui.Label("Title", t, d.Title, 20, 4, 100, 12, Ui.Gold);
                 Field(d, "photo", t, 81, 19, 44, 54, p => _ui.Image("Face", p, d.Face, 2, 3, 40, 48));
-                float nh = Mathf.Max(24, _ui.Measure(d["name"], 76) + 2);
+                string pname = Hyphenate(d["name"], 74);
+                float nh = Mathf.Max(24, _ui.Measure(pname, 76) + 2);
                 Field(d, "name", t, 2, 19, 78, 12 + nh, p =>
                 {
                     _ui.Label("L", p, d.LabelOf("name"), 2, 0, 76, 12, Ui.PaperDim);
-                    _ui.Label("V", p, d["name"], 2, 11, 76, nh, Ui.Ink);
+                    _ui.Label("V", p, pname, 2, 11, 76, nh, Ui.Ink);
                 });
                 float y = 76;
                 foreach (var k in new[] { "number", "birth", "expires" })
