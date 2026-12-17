@@ -52,7 +52,7 @@ namespace BankOrBali.View
             var c = Resources.Load<TextAsset>("Data/characters");
             if (g == null || s == null) { Debug.LogError("[BankOrBali] Нет Resources/Data/*.json — Bank or Bali → Настроить проект"); enabled = false; return; }
             Content = new Content(g.text, s.text, c != null ? c.text : null);
-            Game = new Game(Content) { TrialOnly = Trial };
+            Game = new Game(Content) { TrialOnly = Trial, WaitLeave = true };
             _ui = new Ui(Art);
             _cam = Camera.main;
             _sfx = gameObject.AddComponent<Sfx>();
@@ -160,7 +160,7 @@ namespace BankOrBali.View
             _sfx.Music(!shift && !_menuOpen);
             if (scene && !create) RefreshScene(dt);
             if (create) RefreshCreate();
-            if (shift) RefreshCounter(dt);
+            if (shift) RefreshCounter(dt); else ResetClientView(); // после обеда за стойкой не остаётся прежний клиент
             if (Game.Phase == Phase.Title) RefreshTitle(dt);
             Ui.Show(_menuBtn, Game.Phase != Phase.Title && !create);
             if (_menuOpen) RefreshMenu();
@@ -513,12 +513,15 @@ namespace BankOrBali.View
         {
             if (!_sceneTyper.Done) { _sceneTyper.Finish(); return; }
             var sc = Game.Scene;
-            if (sc != null && _page < sc.Pages.Count - 1) { _page++; _sceneTyper.Set(sc.Pages[_page]); _sfx.Play("page"); }
+            if (sc != null && _page < sc.Pages.Count - 1) { _page++; _sceneTyper.Set(sc.Pages[_page]); _sfx.Play("page"); return; }
+            // Гипотеза плейтеста: клик в любом месте листает дальше — если выбор единственный, он и срабатывает
+            if (sc != null && sc.Kind != "summary" && sc.Choices.Count == 1 && sc.Choices[0].Enabled) { _sfx.Play("click"); Game.Choose(0); }
         }
 
         private static string Pic(Scene sc, Game g)
         {
             if (sc.Pic != null) return sc.Pic;
+            if (sc.Bg == "home" && g.S != null && g.W1) return "homew1"; // банка «НА БАЛИ» появляется только в пятницу учебной недели
             if (sc.Bg == "home" && g.S != null && !g.W1) return g.S.Life + g.S.EveningsOut >= 8 ? "home2" : g.S.EveningsOut + g.S.Life <= 1 && g.Day > 8 ? "home0" : "home";
             return sc.Bg;
         }

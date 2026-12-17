@@ -124,7 +124,8 @@ namespace BankOrBali.Core
             return _r.Pick(pool);
         }
 
-        private string PassNo() => $"{10 + _r.Int(89)} {10 + _r.Int(89)} {100000 + _r.Int(899999)}";
+        /// <summary>Номер паспорта: две заглавные латинские буквы и 7 цифр (AB1234567). Три вызова генератора, как раньше, — остальная случайность дня не сдвигается.</summary>
+        private string PassNo() { char a = (char)('A' + _r.Int(26)), b = (char)('A' + _r.Int(26)); return $"{a}{b}{1000000 + _r.Int(8999999)}"; }
         private string Account() => $"40817-810-{1000 + _r.Int(8999)}-{1000 + _r.Int(8999)}";
         private string DateStr(int daysFromToday) => Txt.Date(Rules.Today.AddDays(daysFromToday));
         private int Round(int v, int step) => Math.Max(step, v / step * step);

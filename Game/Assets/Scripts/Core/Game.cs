@@ -34,6 +34,10 @@ namespace BankOrBali.Core
 
         /// <summary>Сборка для тестировщиков: только учебная неделя — после пятницы «Спасибо, что играли!» и конец игры.</summary>
         public bool TrialOnly;
+        /// <summary>Половина дня не кончается сама: игрок жмёт «Отправиться на перерыв» / «Отправиться домой» (включает View; сверки и тесты — без него).</summary>
+        public bool WaitLeave;
+        /// <summary>Очередь половины дня пуста — кнопка вызова ведёт на перерыв или домой.</summary>
+        public bool LeavePending => WaitLeave && Phase == Phase.Shift && !Paused && Current == null && !Busy && QueueEmpty;
 
         public Phase Phase { get; private set; } = Phase.Title;
         public int Day => S?.Day ?? 1;
@@ -47,7 +51,7 @@ namespace BankOrBali.Core
         /// <summary>Кто ещё придёт в эту половину дня (игрок не видит очередь — только кнопку «Следующий клиент»).</summary>
         private readonly List<Client> _queue = new List<Client>();
         public int Waiting => _queue.Count(q => !q.Grey);
-        public bool CanCallNext => Phase == Phase.Shift && !Paused && Current == null && !Busy && _queue.Count > 0;
+        public bool CanCallNext => Phase == Phase.Shift && !Paused && Current == null && !Busy && (_queue.Count > 0 || LeavePending);
         private readonly List<Client> _later = new List<Client>();
         private int _split;
         private Client _vipPending;
@@ -170,6 +174,7 @@ namespace BankOrBali.Core
         public void NextClient()
         {
             if (!CanCallNext) return;
+            if (LeavePending) { EndHalf(); return; }
             int index = Math.Max(0, _queue.FindIndex(q => q.Lesson != null));
             var c = _queue[index];
             _queue.RemoveAt(index);
@@ -234,7 +239,7 @@ namespace BankOrBali.Core
                 if (_memoryT <= 0) MemoryOpen.RemoveWhere(i => !MemoryDone.Contains(i));
             }
             if (Current != null) Current.Served += dt;
-            if (Current == null && QueueEmpty) { EndHalf(); return; }
+            if (Current == null && QueueEmpty) { if (!WaitLeave) EndHalf(); return; }
             if (!PatienceOn) return;
             if (Mini == Mini.Inventory) return; // опись — очередь на паузе
             var pn = C.N["patience"];
@@ -932,7 +937,7 @@ namespace BankOrBali.Core
             ResetDesk();
             SetSpeech("");
             if (!grey && AfterClientEvent()) return;
-            if (QueueEmpty) { EndHalf(); return; }
+            if (QueueEmpty) { if (!WaitLeave) EndHalf(); return; }
             AutoLesson();
         }
 

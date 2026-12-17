@@ -86,12 +86,15 @@ namespace BankOrBali.View
                 else if (g.Mode == Mode.Refuse) shot = g.Refusal != null ? "refuse-picked" : null;
                 else if (g.Mode == Mode.Bribe) shot = "bribe";
                 else if (c.Vip) shot = "vip";
+                else if (g.Op == "transfer" && g.Mode == Mode.Normal) shot = "term-transfer";
+                else if (g.Op == "close" && g.Mode == Mode.Normal) shot = "term-close";
                 else if (g.Day == 1) shot = "counter-lesson";
                 else if (g.Day == 3) shot = "counter-day3";
                 else if (g.Day == 8 && c.Bills.Count > 0) shot = "counter-uv";
                 else if (g.Day == 11) shot = "counter-deposit";
             }
             else if (g.Phase == Phase.Shift && c == null && g.CanCallNext && g.Day == 2) shot = "counter-empty";
+            else if (g.Phase == Phase.Shift && c == null && g.LeavePending && g.Day == 1) shot = g.Half == 0 ? "leave-break" : "leave-home";
             return shot != null && !_taken.Contains(shot) ? shot : null;
         }
 

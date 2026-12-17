@@ -244,7 +244,7 @@ namespace BankOrBali.Core
             Phase = Phase.Shift;
             ResetDesk();
             SetSpeech("");
-            if (!AfterClientEvent() && QueueEmpty) EndHalf();
+            if (!AfterClientEvent() && QueueEmpty && !WaitLeave) EndHalf();
         }
 
         /// <summary>После каждого клиента: счётчик события смены и запуск нового (afterClient). true — показана сцена события.</summary>
@@ -280,7 +280,7 @@ namespace BankOrBali.Core
             var E = Camp["shift"];
             if (type == "robbery") { S.RobberyDone = true; Robbery(); return; }
             EventType = type; _eventLeft = 2;
-            if (type == "boss") { if (QueueEmpty && Current == null) EndHalf(); return; } // Палыч молча встал за спиной: сцены нет
+            if (type == "boss") { if (QueueEmpty && Current == null && !WaitLeave) EndHalf(); return; } // Палыч молча встал за спиной: сцены нет
             var sc = Talk("office", E[type]["title"].Str, null, null, E[type]["text"].Str, E["note"].Str);
             sc.Choices.Add(new Choice { Label = E["go"].Str, Act = type == "cb" ? (Action)CbAsk : BackToShiftQuiet });
             Show(sc);
@@ -290,7 +290,7 @@ namespace BankOrBali.Core
         {
             Scene = null;
             Phase = Phase.Shift;
-            if (QueueEmpty && Current == null) EndHalf();
+            if (QueueEmpty && Current == null && !WaitLeave) EndHalf();
         }
 
         private void CbAsk()

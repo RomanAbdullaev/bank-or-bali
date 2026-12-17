@@ -302,14 +302,15 @@ def archive():
     return im
 
 
-def home(state=1):
+def home(state=1, jar_on=True):
     wall = ['slate1', 'slate3', 'woodl'][state]
     im = base(wall, 'woodd', 130)
     stripes(im, 0, W, 0, 129, 'slate2' if state < 2 else 'wood', 12)
     window(im, 30, 20, 80, 70, 3 if state < 2 else 2)
-    # Стол с банкой
+    # Стол с банкой (в учебную неделю банки ещё нет — она появляется в пятницу)
     table(im, 130, 110, 120)
-    jar(im, 180, 78, 3)
+    if jar_on:
+        jar(im, 180, 78, 3)
     im.rect(140, 104, 20, 6, 'white')
     # Кровать
     im.rect(250, 120, 70, 30, 'slate3' if state == 0 else 'red'); im.rect(250, 116, 20, 10, 'white')
@@ -669,7 +670,7 @@ def all_scenes():
     out = [
         ('office', office()), ('briefing', office()), ('boss', office()), ('corridor', corridor()), ('walk', corridor(True)), ('walkhome', walkhome()),
         ('canteen', canteen()), ('canteen2', canteen(False)), ('smoke', smoke()), ('street', street()), ('archive', archive()),
-        ('home', home(1)), ('home0', home(0)), ('home2', home(2)), ('cinema', cinema()), ('cafe', cafe()), ('friends', friends()),
+        ('home', home(1)), ('homew1', home(1, jar_on=False)), ('home0', home(0)), ('home2', home(2)), ('cinema', cinema()), ('cafe', cafe()), ('friends', friends()),
         ('ad', ad()), ('jar', jar_close()), ('plane', plane()), ('hotel', hotel()), ('show', show()),
         ('beach', beach()), ('phone', beach(phone=True, hammock=False)), ('sunset', beach(sunset=True, hammock=False, lone=True)), ('call', call()), ('alone', beach(lone=True)),
         ('door', door()), ('chart', chart()), ('intern', intern()), ('party', party(True)), ('lamp', lamp_alone()),

@@ -58,6 +58,23 @@ namespace BankOrBali.Tests
         }
 
         [Test]
+        public void LeaveButtonEndsHalves()
+        {
+            // Как в игре: половина дня ждёт «Отправиться на перерыв» / «Отправиться домой», а не кончается сама
+            var c = Load();
+            foreach (Bot.Style style in System.Enum.GetValues(typeof(Bot.Style)))
+            {
+                var g = new Game(c) { TrialOnly = true, WaitLeave = true };
+                g.NewGame(31);
+                Assert.That(new Bot(g, style, 3).Play(), Is.EqualTo("trial"), style.ToString());
+                Assert.That(g.Day, Is.EqualTo(5), style.ToString());
+            }
+            var w = new Game(c) { WaitLeave = true };
+            w.NewGame(7);
+            Assert.That(new Bot(w, Bot.Style.Honest, 1).Play(), Is.Not.Null, "полная кампания с кнопкой ухода");
+        }
+
+        [Test]
         public void SaveRoundTrip()
         {
             var c = Load();

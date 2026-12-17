@@ -43,6 +43,7 @@ namespace BankOrBali.View
         // Терминал
         private Text _termHeader, _termRight, _termStatus, _termEmpty, _termOp;
         private readonly Dictionary<string, (Button b, Image icon)> _tabs = new Dictionary<string, (Button, Image)>();
+        private readonly Dictionary<string, Text> _tabNames = new Dictionary<string, Text>();
         private RectTransform _fieldsRoot;
         private string _fieldsFor;
         private readonly List<(string f, Image box, Text val)> _fieldUi = new List<(string, Image, Text)>();
@@ -58,6 +59,7 @@ namespace BankOrBali.View
         private RectTransform _desk;
         private Button _bCall;
         private Text _callText;
+        private TextAnchor _callAlign;
         private string _deskKey = "";
         private readonly List<(Doc d, string key, Image mark)> _docMarks = new List<(Doc, string, Image)>();
         private readonly List<(Bill b, Image img, Image dot, Image mark)> _billUi = new List<(Bill, Image, Image, Image)>();
@@ -203,6 +205,8 @@ namespace BankOrBali.View
                 var tip = img.gameObject.AddComponent<Tip>(); tip.Root = this; tip.Text = Content.Svc(s);
                 var icon = _ui.Image("Icon", img.transform, "ico-" + s + "-off", 3, 2, 12, 10);
                 _tabs[s] = (b, icon);
+                // Гипотеза плейтеста: рядом с иконкой — короткое название услуги, пока вкладок немного
+                _tabNames[s] = _ui.Label("Name", img.transform, Content.Tab(s), 17, 1, 60, 12, Ui.PhosDim);
                 _targets["op:" + s] = img.rectTransform;
             }
             _termOp = _ui.Label("Op", r, "", TermX + order.Count * 20 + 4, TermY + 17, TermW - order.Count * 20 - 4, 12, Ui.Lamp);
@@ -224,6 +228,7 @@ namespace BankOrBali.View
             _lampHead = _ui.Image2("LampHead", r, "lamp-head-0", 6, 206);
             _bCall = _ui.Button("Call", r, "red", "", 518, 198, 120, 26, Ui.Phos, () => { if (Game.CanCallNext) _sfx.Play("bell"); Game.NextClient(); });
             _callText = _bCall.GetComponent<PressFx>().Label;
+            _callAlign = _callText.alignment;
             _bCall.GetComponent<PressFx>().Custom = "call-";
             Ui.Place(_callText.rectTransform, 21, 7, 96, 12);
             Ui.SetText(_callText, U("nextClient"));
@@ -341,7 +346,9 @@ namespace BankOrBali.View
         private void BubbleClick()
         {
             if (!_speech.Done) { _speech.Finish(); return; }
-            if (_speechPage < _speechPages.Count - 1) { _speechPage++; _speech.Set(_speechPages[_speechPage]); }
+            if (_speechPage < _speechPages.Count - 1) { _speechPage++; _speech.Set(_speechPages[_speechPage]); return; }
+            // Гипотеза плейтеста: клик по реплике работает как «Дальше»
+            if (_bNext != null && _bNext.gameObject.activeSelf && _bNext.interactable) Game.Next();
         }
 
         /// <summary>Делит реплику на страницы, которые целиком влезают в облачко.</summary>
@@ -400,21 +407,30 @@ namespace BankOrBali.View
             Ui.Show(_client, _approach > 0 && face != null);
             if (_approach == 0) return;
             float bob = _approach == 3 && !_leaving ? ((int)(Time.time * 1.5f) % 2) : 0;
+            // Приходит слева, уходит направо: вдали сбоку → силуэт ближе к окошку → у окошка
+            float side = _leaving ? 1 : -1;
             if (_approach == 1)
             {
                 _ui.SetSprite(_client, face);
-                Ui.Place(_client.rectTransform, ClientRest.x + 20, ClientRest.y + 34, 40, 48);
+                Ui.Place(_client.rectTransform, ClientRest.x + 20 + side * 62, ClientRest.y + 34, 40, 48);
                 _client.color = Far;
             }
             else
             {
                 _ui.SetSprite(_client, _approach == 3 && c != null && _clientShown == c.Id ? FaceFrame(face, !_speech.Done, c.Id.GetHashCode() % 7) : face);
-                Ui.Place(_client.rectTransform, ClientRest.x, ClientRest.y + bob, 80, 96);
+                Ui.Place(_client.rectTransform, ClientRest.x + (_approach == 2 ? side * 34 : 0), ClientRest.y + bob, 80, 96);
                 _client.color = _approach == 2 ? Silhouette : Color.white;
             }
         }
 
         private string _clientFace;
+
+        /// <summary>Вне смены (обед, вечер) — у окошка никого: анимация прежнего клиента не доигрывает после сцены.</summary>
+        private void ResetClientView()
+        {
+            _approach = 0; _leaving = false; _clientShown = null; _approachT = 0;
+            if (_client != null) Ui.Show(_client, false);
+        }
         public bool ClientArrived => _approach == 3 && !_leaving;
 
         /// <summary>Реплика в облачке — без кавычек-ёлочек по краям (это речь, а не цитата).</summary>
@@ -422,6 +438,13 @@ namespace BankOrBali.View
         {
             if (string.IsNullOrEmpty(t)) return t ?? "";
             t = t.Replace("» «", " ").Replace("»«", " ");
+            // «Реплика» Цвет — синий. → Реплика. Цвет — синий. (вступление клиента + цвет карты)
+            var lead = System.Text.RegularExpressions.Regex.Match(t, @"^«([^«»]+)»\.?\s+(\S.*)$");
+            if (lead.Success)
+            {
+                string q = lead.Groups[1].Value;
+                t = q + (".!?…".IndexOf(q[q.Length - 1]) >= 0 ? " " : ". ") + lead.Groups[2].Value;
+            }
             if (t.StartsWith("«") && t.EndsWith("»") && t.IndexOf('«', 1) < 0) t = t.Substring(1, t.Length - 2);
             else if (t.StartsWith("«") && t.EndsWith("»"))
             {
@@ -450,7 +473,7 @@ namespace BankOrBali.View
             Ui.Show(_patience, bar);
             if (bar) SetBar(_patience, c.Patience, 114);
 
-            Ui.SetText(_hallHint, c == null && !g.Busy && g.Waiting > 0 && g.CanCallNext ? U("invite") + " ▸" : "");
+            Ui.SetText(_hallHint, ""); // вместо надписи мигает сама кнопка вызова
 
             // Облачко: появляется, когда клиент подошёл
             if (g.SpeechSeq != _speechSeen && (ClientArrived || c == null)) { _speechSeen = g.SpeechSeq; Paginate(Unquote(g.Speech)); _bubblePop = 0.12f; }
@@ -516,17 +539,29 @@ namespace BankOrBali.View
             bool refuse = g.Mode == Mode.Refuse;
             bool has = c != null && !c.Grey;
             var unlocked = g.Unlocked;
+            int visCount = _tabs.Keys.Count(k => unlocked.Contains(k));
+            bool named = visCount <= 4;
+            float tx = TermX;
             foreach (var kv in _tabs)
             {
                 bool vis = has && !mini && unlocked.Contains(kv.Key);
                 Ui.Show(kv.Value.b, vis);
                 if (!vis) continue;
                 bool on = g.Op == kv.Key;
+                var nameText = _tabNames[kv.Key];
+                Ui.Show(nameText, named);
+                float tw = named ? 21 + _ui.Width(nameText.text) : 18;
+                Ui.Place(((Image)kv.Value.b.targetGraphic).rectTransform, tx, TermY + 16, tw, 14);
+                tx += tw + 2;
+                nameText.color = on ? Ui.Ink : Ui.Phos;
                 _ui.SetSprite((Image)kv.Value.b.targetGraphic, on ? "tab-on_b2" : "tab-off_b2");
                 _ui.SetSprite(kv.Value.icon, "ico-" + kv.Key + (on ? "-on" : "-off"));
                 kv.Value.icon.color = refuse && !on ? new Color(1, 1, 1, 0.4f) : Color.white;
             }
-            Ui.Show(_termOp, has && !mini);
+            // Название операции — сразу за вкладками и в одну строку (не налезает на поля); при подписанных вкладках оно лишнее
+            Ui.Show(_termOp, has && !mini && !named);
+            Ui.Place(_termOp.rectTransform, tx + 4, TermY + 17, Mathf.Max(10, TermX + TermW - tx - 4), 12);
+            _termOp.horizontalOverflow = HorizontalWrapMode.Overflow;
             Ui.SetText(_termOp, g.Op != null ? Content.Svc(g.Op) : "");
 
             // Поля операции
@@ -609,6 +644,16 @@ namespace BankOrBali.View
             // Кнопка вызова: горит, когда можно позвать следующего
             bool can = g.CanCallNext;
             _ui.SetButton(_bCall, can);
+            string callLabel = g.LeavePending ? U(g.Half == 0 ? "toBreak" : "toHome") : U("nextClient");
+            if (_callText.text != callLabel)
+            {
+                Ui.SetText(_callText, callLabel);
+                // Две строки — по центру той же рамки подписи (её y держит эффект нажатия)
+                bool two = callLabel.Contains("\n");
+                _callText.alignment = two ? TextAnchor.MiddleCenter : _callAlign;
+                _callText.verticalOverflow = VerticalWrapMode.Overflow;
+                _callText.lineSpacing = two ? 0.9f : 1f;
+            }
             _callText.color = can ? ((int)(Time.time * 2) % 2 == 0 ? Ui.Phos : Ui.Lamp) : Ui.PhosDim;
             Ui.SetText(_waiting, Txt.Fill(U("waiting"), "n", g.Waiting));
 
@@ -854,7 +899,8 @@ namespace BankOrBali.View
 
 
             // Подсветка урока
-            var hl = g.Highlights;
+            var hl = new List<string>(g.Highlights);
+            if (g.CanCallNext && g.Current == null && !hl.Contains("call") && !hl.Contains("next")) hl.Add("call");
             int n = 0;
             float blink = (Mathf.Sin(Time.time * 6) + 1) / 2;
             foreach (var id in hl)
