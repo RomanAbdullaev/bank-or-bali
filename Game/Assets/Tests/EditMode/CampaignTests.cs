@@ -75,6 +75,36 @@ namespace BankOrBali.Tests
         }
 
         [Test]
+        public void HonestFirstAnswerIsNotAHurryHint()
+        {
+            // Плейтест (Q352): «Я спешу…» звучит как намёк на «благодарность» — честный (и строгий, и подкупный)
+            // не говорит так на первый вопрос, иначе игрок предлагает и получает отказ с уходом клиента
+            var c = Load();
+            int asked = 0;
+            for (int seed = 1; seed <= 40; seed++)
+            {
+                var g = new Game(c) { TrialOnly = true };
+                g.NewGame(seed);
+                var bot = new Bot(g, Bot.Style.Honest, seed);
+                int guard = 0;
+                while (g.Phase != Phase.Ended && guard++ < 20000)
+                {
+                    var cur = g.Current;
+                    if (g.Phase == Phase.Shift && cur != null && cur.Honest && !cur.Vip && cur.Lesson == null && !g.InLesson
+                        && cur.Asked == 0 && !g.Busy && g.Mode == Mode.Normal && g.Day >= 3)
+                    {
+                        g.Ask();
+                        if (cur.Asked != 1) { bot.Step(); continue; }
+                        asked++;
+                        StringAssert.DoesNotContain("спеш", g.Speech.ToLowerInvariant(), $"сид {seed}, день {g.Day}, {cur.Name}");
+                    }
+                    bot.Step();
+                }
+            }
+            Assert.That(asked, Is.GreaterThan(100), "тест действительно спрашивал честных");
+        }
+
+        [Test]
         public void SaveRoundTrip()
         {
             var c = Load();
