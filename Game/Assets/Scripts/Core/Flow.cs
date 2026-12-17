@@ -235,7 +235,7 @@ namespace BankOrBali.Core
         {
             var l = St["w1Lunch"][Day.ToString()];
             string who = l["who"].Str;
-            var sc = Talk("canteen", St["titles"]["lunch"].Str, who == "ilya" ? St["titles"]["ilyaWho"].Str : NpcName(who), NpcFace(who), l["line"].Str);
+            var sc = Talk(who == "valya" ? "canteen" : "canteen2", St["titles"]["lunch"].Str, who == "ilya" ? St["titles"]["ilyaWho"].Str : NpcName(who), NpcFace(who), l["line"].Str);
             sc.Choices.Add(new Choice { Label = C.Ui("afterLunch") });
             Show(sc);
         }

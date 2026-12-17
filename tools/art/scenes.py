@@ -204,7 +204,7 @@ def corridor(door=False):
     return im
 
 
-def walkhome():
+def walkhome(hero_x=130):
     im = base('night', 'slate1', 130)
     rng = random.Random(9)
     x = 0
@@ -221,15 +221,15 @@ def walkhome():
     im.rect(190, 80, 90, 40, 'slate3'); im.dither_rect(190, 80, 90, 40, 'slate4', 3)
     im.rect(200, 82, 30, 18, 'cyan'); im.rect(204, 86, 22, 2, 'white')
     im.rect(196, 120, 80, 4, 'wood')
-    figure(im, 130, 92, 'slate3', 'woodd', 44)
-    im.rect(122, 82, 16, 2, 'ink')
+    figure(im, hero_x, 92, 'slate3', 'woodd', 44)
+    im.rect(hero_x - 8, 82, 16, 2, 'ink')
     for y in range(130, 180, 8):
         im.hline(0, 319, y, 'slate2')
     rainfall(im, 400)
     return im
 
 
-def canteen():
+def canteen(cook=True):
     im = base('slate4', 'slate2', 124)
     for y in range(124, 180, 8):
         for x in range((y // 8 % 2) * 8, W, 16):
@@ -243,7 +243,8 @@ def canteen():
         im.ellipse(x, 58, 14, 6, 'slate4'); im.ellipse(x, 56, 12, 4, 'mist')
         s = (FRAME + x // 40) % 4
         im.line(x - 4 + s % 2, 50 - s, x - 2 + (s + 1) % 2, 40 - s, 'white')
-    person(im, 'valya', 200, 22)
+    if cook:
+        person(im, 'valya', 200, 22)
     im.rect(150, 66, 170, 58, 'mist'); im.rect(150, 66, 170, 4, 'white')
     # Меню на стене
     text_block(im, 20, 30, 50, 60, 'paper', 8)
@@ -657,8 +658,9 @@ def bum():
 
 
 def title():
-    im = walkhome()
-    im.rect(60, 20, 200, 80, 'night'); im.frame(60, 20, 200, 80, 'slate3', 2)
+    # Герой ждёт под навесом остановки (виден над меню), табло — по высоте логотипа и подзаголовка
+    im = walkhome(hero_x=236)
+    im.rect(60, 20, 200, 48, 'night'); im.frame(60, 20, 200, 48, 'slate3', 2)
     logo(im, 147, 40, 'phos', 'cyan')
     return im
 
@@ -666,7 +668,7 @@ def title():
 def all_scenes():
     out = [
         ('office', office()), ('briefing', office()), ('boss', office()), ('corridor', corridor()), ('walk', corridor(True)), ('walkhome', walkhome()),
-        ('canteen', canteen()), ('smoke', smoke()), ('street', street()), ('archive', archive()),
+        ('canteen', canteen()), ('canteen2', canteen(False)), ('smoke', smoke()), ('street', street()), ('archive', archive()),
         ('home', home(1)), ('home0', home(0)), ('home2', home(2)), ('cinema', cinema()), ('cafe', cafe()), ('friends', friends()),
         ('ad', ad()), ('jar', jar_close()), ('plane', plane()), ('hotel', hotel()), ('show', show()),
         ('beach', beach()), ('phone', beach(phone=True, hammock=False)), ('sunset', beach(sunset=True, hammock=False, lone=True)), ('call', call()), ('alone', beach(lone=True)),

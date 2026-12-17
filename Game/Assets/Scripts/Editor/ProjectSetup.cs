@@ -39,7 +39,7 @@ namespace BankOrBali.EditorTools
             PlayerSettings.bundleVersion = Core.GameVersion.Value;
 
             // Окно 1280×720 (×2 от 640×360), можно растягивать; на 1080p — ровно ×3, масштаб всегда целый.
-            PlayerSettings.fullScreenMode = FullScreenMode.Windowed;
+            PlayerSettings.fullScreenMode = FullScreenMode.FullScreenWindow; // окно без рамки на весь экран: крупный целый масштаб; Alt+Enter — в окно
             PlayerSettings.defaultScreenWidth = PixelScreen.Width * 2;
             PlayerSettings.defaultScreenHeight = PixelScreen.Height * 2;
             PlayerSettings.resizableWindow = true;

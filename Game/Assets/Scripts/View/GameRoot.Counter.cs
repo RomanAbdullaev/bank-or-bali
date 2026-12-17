@@ -83,8 +83,8 @@ namespace BankOrBali.View
         private const float TermX = 142, TermY = 18, TermW = 236;
         private static readonly Vector2 StampRest = new Vector2(600, 246);
         private const float BubX = 402, BubY = 12, BubW = 212, BubH = 54;
-        private const float BtnX = 536, BtnW = 102, HintW = 86;
-        private static readonly Vector2 ClientRest = new Vector2(80, 68); // внутри окошка (x от 400)
+        private const float BtnX = 541, BtnW = 97, HintW = 84; // лицо клиента (x 486–539) — между советом и кнопками
+        private static readonly Vector2 ClientRest = new Vector2(74, 68); // внутри окошка (x от 400)
 
         private void BuildCounter()
         {

@@ -334,7 +334,7 @@ namespace BankOrBali.View
             Ui.Move(_titleLogo, (W - _titleLogo.rectTransform.sizeDelta.x) / 2, 56);
             _ui.Label("Sub", _titleRoot, Trial ? U("titleSubTrial") : U("titleSub"), 0, 106, W, 14, Ui.Phos, TextAnchor.UpperCenter);
             var p = _ui.Image("Text", _titleRoot, "dlg_b4", 16, 232, 376, 116);
-            _ui.Label("T", p.transform, Content.G["title"]["text"].Str, 10, 8, 356, 100, Ui.Fog);
+            _ui.Label("T", p.transform, Content.G["title"]["text"].Str.Replace(" — ", "\u00A0— "), 10, 8, 356, 100, Ui.Fog); // тире не уходит в начало строки
             var m = _ui.Image("Menu", _titleRoot, "dlg_b4", 416, 252, 208, 76);
             _rowContinue = Row(m.transform, "continue", "", 10, 8, 188, () => { var s = ReadSave(); if (s != null) { _savedSeq = -1; Game.Load(s); } });
             var rowNew = Row(m.transform, "new", Content.G["title"]["new"].Str, 10, 28, 188, () => { _savedSeq = -1; Game.NewGame(Seed != 0 ? Seed : Environment.TickCount & 0x7fffffff); OpenCreate(); });

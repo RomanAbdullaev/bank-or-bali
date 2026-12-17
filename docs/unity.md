@@ -70,6 +70,8 @@ GitHub Desktop → File → Clone repository → `romanabdullaev/bank-or-bali`, 
 
 `powershell -File tools/unity.ps1 build-trial` — Windows-сборка только с учебной неделей (символ `BOB_TRIAL`, `Game.TrialOnly`) в `Game/Builds/Trial` и архив `Game/Builds/BankOrBali-test-<версия>.zip` — его и отправлять тестировщикам. После пятницы недели 1 — итог недели со средним временем на клиента и «Спасибо, что играли!», затем титул. Своё сохранение (`save-trial.json`), на титуле — «тестовая версия». Тестировщик распаковывает архив и запускает `BankOrBali.exe`.
 
+Игра (обе сборки) запускается во весь экран без рамки — так масштаб пикселя крупный и целый на любом мониторе; Alt+Enter переключает в окно. Проверка перед отправкой: бот `-bob-shots <папка>` на `Game/Builds/Trial/BankOrBali.exe` проходит неделю и снимает ключевые экраны (как `selfcheck`).
+
 ### 6. Веб-сборка для плейтестов
 
 Unity собирает платформу **Web** в `play/`; GitHub Pages публикует её вместе с сайтом: `…/bank-or-bali/play/`. Pages не отдаёт заголовки сжатия, поэтому в Player Settings → Publishing Settings: сжатие Gzip + **Decompression Fallback**.
