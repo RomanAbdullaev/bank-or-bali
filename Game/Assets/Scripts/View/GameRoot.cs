@@ -55,6 +55,8 @@ namespace BankOrBali.View
             Game = new Game(Content) { TrialOnly = Trial, WaitLeave = true };
             _ui = new Ui(Art);
             _cam = Camera.main;
+            // Без слушателя Unity молчит: сцена собирается кодом и его не содержит
+            if (_cam.GetComponent<AudioListener>() == null) _cam.gameObject.AddComponent<AudioListener>();
             _sfx = gameObject.AddComponent<Sfx>();
             _sfx.On = PlayerPrefs.GetInt("sound", 1) == 1;
             _ui.OnClickSound = () => _sfx.Play("click");

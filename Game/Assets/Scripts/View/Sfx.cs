@@ -42,6 +42,17 @@ namespace BankOrBali.View
             _clips["pop"] = Make(0.09f, t => Sine(t, 500 + t * 5000) * Env(t, 0.09f, 0.002f) * 0.12f);
             _clips["page"] = Make(0.06f, t => (Tri(t, 880) * 0.5f + Hp() * 0.3f) * Env(t, 0.06f, 0.002f) * 0.12f);
 
+            // Терминал: клавиша вкладки, строка документа ушла в поле, «Выполнить» — треск обмена и два сигнала
+            _clips["key"] = Make(0.07f, t => (Hp() * Env(t, 0.02f, 0.001f) * 0.5f + Sq(t, 980) * Env(t, 0.07f, 0.004f) * 0.12f) * 0.5f);
+            _clips["pick"] = Make(0.06f, t => Tri(t, t < 0.025f ? 1050 : 1400) * Env(t, 0.06f, 0.002f) * 0.16f);
+            _clips["exec"] = Make(0.42f, t => t < 0.22f
+                ? Sq(t, 700 + 400 * ((int)(t * 45) * 7 % 5)) * 0.06f
+                : Tri(t, t < 0.32f ? 988 : 1319) * Env(t - 0.22f, 0.2f, 0.004f) * 0.18f);
+            // Деньги: счётная машинка — частые шлепки купюр; касса — лязг ящика и звонок
+            _clips["count"] = Make(0.75f, t => (Hp() * Mathf.Exp(-(t % 0.045f) * 90) * 0.4f + Sine(t, 130) * 0.08f) * Mathf.Clamp01((0.75f - t) * 8) * 0.6f);
+            _clips["drawer"] = Make(0.6f, t => (Noise() * Mathf.Exp(-t * 45) * 0.35f + Sine(t, 110) * Mathf.Exp(-t * 25) * 0.5f
+                + (t > 0.09f ? (Sine(t, 2093) + Sine(t, 2637) * 0.6f) * Mathf.Exp(-(t - 0.09f) * 8) * 0.22f : 0)) * 0.6f);
+
             _amb.clip = MakeAmbience();
             _music.clip = MakeMusic();
         }

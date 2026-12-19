@@ -83,8 +83,8 @@ def counter_bg():
     im.line(13, 172, 6, 140, 'brass'); im.line(14, 172, 7, 140, 'gold')
     im.line(6, 140, 14, 112, 'brass'); im.line(7, 140, 15, 112, 'gold')
     # Лоток для купюр (сюда клиент кладёт деньги)
-    im.rect(258, 146, 40, 32, 'ink'); im.rect(259, 147, 38, 30, 'slate4'); im.rect(261, 149, 34, 26, 'slate2')
-    im.hline(259, 296, 147, 'fog'); im.hline(261, 294, 174, 'slate1')
+    im.rect(58, 146, 40, 32, 'ink'); im.rect(59, 147, 38, 30, 'slate4'); im.rect(61, 149, 34, 26, 'slate2')
+    im.hline(59, 96, 147, 'fog'); im.hline(61, 94, 174, 'slate1')
     return im
 
 

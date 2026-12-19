@@ -26,14 +26,15 @@ namespace BankOrBali.View
             if (i < 0 || i + 1 >= args.Length) { enabled = false; return; }
             _dir = args[i + 1];
             Directory.CreateDirectory(_dir);
+            Application.runInBackground = true; // бот не должен замирать, когда окно теряет фокус
             StartCoroutine(Run());
         }
 
-        private IEnumerator Shot(GameRoot root, string name)
+        private IEnumerator Shot(GameRoot root, string name, bool finish = true)
         {
             if (!_taken.Add(name)) yield break;
             yield return null;
-            root.FinishTyping();
+            if (finish) root.FinishTyping();
             yield return null;
             yield return new WaitForEndOfFrame();
             ScreenCapture.CaptureScreenshot(Path.Combine(_dir, $"{++_n:00}-{name}.png"));
@@ -53,6 +54,24 @@ namespace BankOrBali.View
             var top = hits[0].gameObject.transform;
             bool ok = top == rt || top.IsChildOf(rt);
             return $"{(ok ? "OK" : "FAIL")} {id}: экран {screen}, попал в {top.name}";
+        }
+
+        /// <summary>Доходит ли звук до слушателя: без AudioListener игра молчит, а ошибок нет.</summary>
+        private IEnumerator SoundCheck(GameRoot root)
+        {
+            var buf = new float[1024];
+            foreach (var name in new[] { "stamp", "exec", "key", "pick", "count", "cash", "drawer" })
+            {
+                root.Sound(name);
+                float peak = 0, until = Time.unscaledTime + 0.4f;
+                while (Time.unscaledTime < until)
+                {
+                    AudioListener.GetOutputData(buf, 0);
+                    foreach (var v in buf) peak = Mathf.Max(peak, Mathf.Abs(v));
+                    yield return null;
+                }
+                _report.Add($"{(peak > 0.02f ? "OK" : "FAIL")} sound {name}: пик {peak:0.000}");
+            }
         }
 
         private IEnumerator Check(GameRoot root, params string[] ids)
@@ -126,7 +145,14 @@ namespace BankOrBali.View
                 if (!counterChecked && g.Phase == Phase.Shift && g.Day == 1 && g.Current != null && !g.Busy && g.Mode == Mode.Normal && g.Current.Docs.Count >= 2 && g.Current.Lesson != null)
                 {
                     counterChecked = true;
-                    yield return null;
+                    yield return new WaitForSeconds(0.8f);
+                    foreach (var (stage, leaving, name) in new[] { (1, false, "enter-far"), (2, false, "enter-near"), (2, true, "leave-near"), (1, true, "leave-far") })
+                    {
+                        root.HoldApproach(stage, leaving);
+                        yield return Shot(root, name, false);
+                    }
+                    root.HoldApproach(3, false);
+                    yield return SoundCheck(root);
                     yield return Check(root, "op:card", "passport:name", "passport:number", "passport:sig", "form:sig", "client", "memo", "menu");
                 }
                 if (shot != null)

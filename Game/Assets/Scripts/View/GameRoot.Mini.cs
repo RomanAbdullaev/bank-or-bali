@@ -78,7 +78,7 @@ namespace BankOrBali.View
                     _ui.Image("TrayBg", r, "panel_b3", 142, 16, 96, 92);
                     var need = _ui.Label("Need", r, "", 147, 21, 88, 40, Ui.Lamp);
                     var tray = _ui.Label("Tray", r, "", 147, 62, 88, 40, Ui.Phos);
-                    var give = _ui.Button("Give", r, "green", U("cashGive"), 142, 112, 50, 20, Ui.Paper, () => Game.CashGive());
+                    var give = _ui.Button("Give", r, "green", U("cashGive"), 142, 112, 50, 20, Ui.Paper, () => { _sfx.Play("drawer"); Game.CashGive(); });
                     _ui.Button("Undo", r, "blue", "◂", 196, 112, 18, 20, Ui.Paper, () => Game.CashUndo());
                     var reset = _ui.Button("Reset", r, "red", "×", 218, 112, 20, 20, Ui.Paper, () => Game.CashReset());
                     var tip = reset.gameObject.AddComponent<Tip>(); tip.Root = this; tip.Text = U("cashReset");
@@ -129,7 +129,7 @@ namespace BankOrBali.View
                     for (int i = 0; i < g.MemoryCards.Count; i++)
                     {
                         int k = i;
-                        var img = Clickable(_ui.Image("M" + i, r, "mem-back", 42 + (i % 4) * 42, 18 + (i / 4) * 52, 28, 34), () => Game.MemoryFlip(k));
+                        var img = Clickable(_ui.Image("M" + i, r, "mem-back", 42 + (i % 4) * 42, 18 + (i / 4) * 52, 28, 34), () => Game.MemoryFlip(k), "page");
                         imgs.Add(img);
                         _targets["mem" + i] = img.rectTransform;
                     }
@@ -153,7 +153,7 @@ namespace BankOrBali.View
                     for (int i = 0; i < c.Stacks.Count; i++)
                     {
                         int k = i;
-                        var img = Clickable(_ui.Image2("S" + i, r, "stack", 4 + (i % 2) * 68, 27 + (i / 2) * 36), () => Game.CounterFeed(k), "coin");
+                        var img = Clickable(_ui.Image2("S" + i, r, "stack", 4 + (i % 2) * 68, 27 + (i / 2) * 36), () => Game.CounterFeed(k), "count");
                         stacks.Add(img);
                         _targets["stack" + i] = img.rectTransform;
                     }

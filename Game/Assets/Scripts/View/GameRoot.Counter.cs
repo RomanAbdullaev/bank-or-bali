@@ -59,7 +59,6 @@ namespace BankOrBali.View
         private RectTransform _desk;
         private Button _bCall;
         private Text _callText;
-        private TextAnchor _callAlign;
         private string _deskKey = "";
         private readonly List<(Doc d, string key, Image mark)> _docMarks = new List<(Doc, string, Image)>();
         private readonly List<(Bill b, Image img, Image dot, Image mark)> _billUi = new List<(Bill, Image, Image, Image)>();
@@ -81,9 +80,11 @@ namespace BankOrBali.View
         // Раскладка (docs/art.md «Раскладка стойки»)
         private const float MemoX = 8, MemoY = 8, MemoW = 106, MemoMaxH = 184;
         private static readonly Rect Pool = new Rect(2, 248, 112, 104);
-        private const float DocsX = 120, DocsY = 198, DocW = 128, DocH = 156, DocGap = 4;
+        private const float DocsY = 198, DocW = 128, DocH = 156;
+        // Документы — под окошком клиента: первые два листа справа, третий ложится левее (места не прыгают, когда лист добавился)
+        private static readonly float[] DocSlots = { 376, 508, 244 };
         private const float TermX = 142, TermY = 18, TermW = 236;
-        private static readonly Vector2 StampRest = new Vector2(600, 246);
+        private static readonly Vector2 StampRest = new Vector2(200, 246);
         private const float BubX = 402, BubY = 12, BubW = 212, BubH = 54;
         private const float BtnX = 541, BtnW = 97, HintW = 84; // лицо клиента (x 486–539) — между советом и кнопками
         private static readonly Vector2 ClientRest = new Vector2(74, 68); // внутри окошка (x от 400)
@@ -96,7 +97,7 @@ namespace BankOrBali.View
             _sky = _ui.Image2("Sky", r, "sky-3", 400, 0);
             _rain = _ui.Image2("Rain", r, "rain-0", 400, 0);
             _ui.Image2("Bg", r, "counter-bg", 0, 0);
-            _ui.Label("Plate", r, U("windowPlate"), 232, 179, 56, 12, Ui.Ink, TextAnchor.UpperCenter);
+            _ui.Label("Plate", r, U("windowPlate"), 232, 176, 56, 12, Ui.Ink, TextAnchor.UpperCenter);
 
             // Памятка: жёлтый листок на пробковой доске во всю левую колонку; высота — по тексту
             _memoNote = _ui.Image("Memo", r, "note_b5", MemoX, MemoY, MemoW, 60, null, true);
@@ -200,7 +201,7 @@ namespace BankOrBali.View
                 var b = img.gameObject.AddComponent<Button>();
                 b.transition = Selectable.Transition.None;
                 b.targetGraphic = img;
-                b.onClick.AddListener(() => { _sfx.Play("click"); Game.SelectOp(s); });
+                b.onClick.AddListener(() => { _sfx.Play("key"); Game.SelectOp(s); });
                 img.gameObject.AddComponent<Hover>();
                 var tip = img.gameObject.AddComponent<Tip>(); tip.Root = this; tip.Text = Content.Svc(s);
                 var icon = _ui.Image("Icon", img.transform, "ico-" + s + "-off", 3, 2, 12, 10);
@@ -212,7 +213,7 @@ namespace BankOrBali.View
             _termOp = _ui.Label("Op", r, "", TermX + order.Count * 20 + 4, TermY + 17, TermW - order.Count * 20 - 4, 12, Ui.Lamp);
             _fieldsRoot = Ui.Rect("Fields", r, TermX, TermY + 34, TermW, 70);
             _termStatus = _ui.Label("Status", r, "", TermX, TermY + 102, TermW, 24, Ui.Red);
-            _bDo = _ui.Button("Do", r, "green", U("do"), TermX, TermY + 128, 114, 22, Ui.Paper, () => Game.Execute());
+            _bDo = _ui.Button("Do", r, "green", U("do"), TermX, TermY + 128, 114, 22, Ui.Paper, () => { _sfx.Play("exec"); Game.Execute(); });
             _bRefuse = _ui.Button("Refuse", r, "red", U("refuse"), TermX + 122, TermY + 128, 114, 22, Ui.Paper, () => Game.ToggleRefuse());
             _bRefOk = _ui.Button("RefuseOk", r, "red", U("refuseOk"), TermX, TermY + 128, 114, 22, Ui.Paper, () => Game.ConfirmRefuse());
             _bRefBack = _ui.Button("RefuseBack", r, "blue", U("refuseBack"), TermX + 122, TermY + 128, 114, 22, Ui.Paper, () => Game.BackFromRefuse());
@@ -226,17 +227,16 @@ namespace BankOrBali.View
         {
             _lampPool = _ui.Image2("LampPool", r, "lamp-pool-0", Pool.x, Pool.y);
             _lampHead = _ui.Image2("LampHead", r, "lamp-head-0", 6, 206);
-            _bCall = _ui.Button("Call", r, "red", "", 518, 198, 120, 26, Ui.Phos, () => { if (Game.CanCallNext) _sfx.Play("bell"); Game.NextClient(); });
+            _bCall = _ui.Button("Call", r, "red", "", 118, 198, 120, 26, Ui.Phos, () => { if (Game.CanCallNext) _sfx.Play(Game.LeavePending ? "steps" : "bell"); Game.NextClient(); });
             _callText = _bCall.GetComponent<PressFx>().Label;
-            _callAlign = _callText.alignment;
             _bCall.GetComponent<PressFx>().Custom = "call-";
             Ui.Place(_callText.rectTransform, 21, 7, 96, 12);
             Ui.SetText(_callText, U("nextClient"));
             _targets["call"] = (RectTransform)_bCall.transform;
-            _waiting = _ui.Label("Waiting", r, "", 520, 227, 60, 12, Ui.Fog);
-            _jarText = _ui.Label("JarText", r, "", 566, 227, 72, 12, Ui.Lamp, TextAnchor.UpperRight);
-            _jar = _ui.Image1("Jar", r, "jar-0", 524, 242);
-            _coffee = _ui.Image2("Coffee", r, "coffee", 562, 248);
+            _waiting = _ui.Label("Waiting", r, "", 120, 227, 60, 12, Ui.Fog);
+            _jarText = _ui.Label("JarText", r, "", 166, 227, 72, 12, Ui.Lamp, TextAnchor.UpperRight);
+            _jar = _ui.Image1("Jar", r, "jar-0", 124, 242);
+            _coffee = _ui.Image2("Coffee", r, "coffee", 162, 248);
             _desk = Ui.Rect("Desk", r, 0, 0, W, H);
             _stamp = _ui.Image1("Stamp", r, "stamp", StampRest.x, StampRest.y);
         }
@@ -303,17 +303,17 @@ namespace BankOrBali.View
                 Ui.SetText(_jarText, Txt.Fill(U("wallet"), "n", Txt.Money(S.Money)));
                 _ui.SetSprite(_jar, "wallet");
                 _jar.rectTransform.sizeDelta = new Vector2(36, 28);
-                Ui.Move(_jar, 524, 256);
+                Ui.Move(_jar, 124, 256);
             }
             else
             {
                 int price = Content.N["baliPrice"].Int;
                 _ui.SetSprite(_jar, "jar-" + Mathf.Clamp(S.Money * 4 / Mathf.Max(1, price), 0, 3));
                 _jar.rectTransform.sizeDelta = new Vector2(32, 46);
-                Ui.Move(_jar, 524, 242);
+                Ui.Move(_jar, 124, 242);
                 Ui.SetText(_jarText, Txt.Money(S.Money));
             }
-            if (_moneySeen != int.MinValue && S.Money > _moneySeen) FloatText("+" + Txt.Money(S.Money - _moneySeen), 560, 236, Ui.Lamp);
+            if (_moneySeen != int.MinValue && S.Money > _moneySeen) FloatText("+" + Txt.Money(S.Money - _moneySeen), 180, 236, Ui.Lamp);
             _moneySeen = S.Money;
 
             string memoKey = g.Day + ":" + g.Half;
@@ -411,8 +411,9 @@ namespace BankOrBali.View
             float side = _leaving ? 1 : -1;
             if (_approach == 1)
             {
+                // Низ силуэта — на линии стойки, как у клиента: обрез бюста прячет стойка
                 _ui.SetSprite(_client, face);
-                Ui.Place(_client.rectTransform, ClientRest.x + 20 + side * 62, ClientRest.y + 34, 40, 48);
+                Ui.Place(_client.rectTransform, ClientRest.x + 20 + side * 62, ClientRest.y + 48, 40, 48);
                 _client.color = Far;
             }
             else
@@ -431,6 +432,8 @@ namespace BankOrBali.View
             _approach = 0; _leaving = false; _clientShown = null; _approachT = 0;
             if (_client != null) Ui.Show(_client, false);
         }
+        /// <summary>Для самопроверки (AutoShots): задержать кадр входа или ухода, чтобы снять его.</summary>
+        public void HoldApproach(int stage, bool leaving) { _approach = stage; _leaving = leaving; _approachT = 1f; }
         public bool ClientArrived => _approach == 3 && !_leaving;
 
         /// <summary>Реплика в облачке — без кавычек-ёлочек по краям (это речь, а не цитата).</summary>
@@ -645,15 +648,7 @@ namespace BankOrBali.View
             bool can = g.CanCallNext;
             _ui.SetButton(_bCall, can);
             string callLabel = g.LeavePending ? U(g.Half == 0 ? "toBreak" : "toHome") : U("nextClient");
-            if (_callText.text != callLabel)
-            {
-                Ui.SetText(_callText, callLabel);
-                // Две строки — по центру той же рамки подписи (её y держит эффект нажатия)
-                bool two = callLabel.Contains("\n");
-                _callText.alignment = two ? TextAnchor.MiddleCenter : _callAlign;
-                _callText.verticalOverflow = VerticalWrapMode.Overflow;
-                _callText.lineSpacing = two ? 0.9f : 1f;
-            }
+            Ui.SetText(_callText, callLabel);
             _callText.color = can ? ((int)(Time.time * 2) % 2 == 0 ? Ui.Phos : Ui.Lamp) : Ui.PhosDim;
             Ui.SetText(_waiting, Txt.Fill(U("waiting"), "n", g.Waiting));
 
@@ -702,7 +697,7 @@ namespace BankOrBali.View
             for (int i = 0; i < c.Docs.Count && i < 3; i++)
             {
                 var d = c.Docs[i];
-                float x = DocsX + i * (DocW + DocGap);
+                float x = DocSlots[i];
                 var paper = BuildDoc(d, x);
                 if (_stampDoc == null && (d.Kind == DocKind.Form || d.Kind == DocKind.Statement)) _stampDoc = paper;
                 if (animate) { _tw.Move(paper, new Vector2(x, H + 4), new Vector2(x, DocsY), 0.3f, 0.12f * i); if (i == 0) _sfx.Play("paper"); }
@@ -711,12 +706,12 @@ namespace BankOrBali.View
 
             var bills = c.Vip ? new List<Bill>() : c.Bills.ToList();
             if (c.Ejected != null) bills.Add(c.Ejected);
-            var tray = Ui.Rect("Tray", _desk, 516, 292, 80, 64);
+            var tray = Ui.Rect("Tray", _desk, 116, 292, 80, 64);
             _targets["bills"] = tray;
             for (int i = 0; i < bills.Count; i++)
             {
                 var b = bills[i];
-                var slot = new Vector2(520 + (i % 3) * 6, 296 + i * 6);
+                var slot = new Vector2(120 + (i % 3) * 6, 296 + i * 6);
                 var img = _ui.Image2("Bill" + i, _desk, b.Currency != null ? "bill-" + b.Currency : "note-1000", slot.x, slot.y);
                 img.raycastTarget = true;
                 img.gameObject.AddComponent<Hover>();
@@ -745,7 +740,7 @@ namespace BankOrBali.View
                 var mark = _ui.Image("Mark", img.transform, "mark-ok_b2", -2, -2, 60, 32);
                 _billUi.Add((b, img, dot, mark));
                 if (_billPos.TryGetValue(b, out var kept)) Ui.Move(img, kept.x, kept.y);
-                else if (animate) _tw.Move(img, new Vector2(W + 10, slot.y), slot, 0.3f, 0.3f + 0.06f * i);
+                else if (animate) _tw.Move(img, new Vector2(400, 190), slot, 0.3f, 0.3f + 0.06f * i, i == 0 ? () => _sfx.Play("cash") : (Action)null);
             }
         }
 
@@ -876,7 +871,7 @@ namespace BankOrBali.View
         {
             var hit = _ui.Image("F-" + key, parent, "pixel", x, y, w, h, new Color(1, 1, 1, 0), true);
             content(hit.transform);
-            hit.gameObject.AddComponent<ClickRelay>().OnClick = () => Game.ClickField(d, key);
+            hit.gameObject.AddComponent<ClickRelay>().OnClick = () => { _sfx.Play("pick"); Game.ClickField(d, key); };
             hit.gameObject.AddComponent<Hover>();
             var mark = _ui.Image("Mark", hit.transform, "mark-ok_b2", -1, -1, w + 2, h + 2);
             Ui.Show(mark, false);
@@ -941,11 +936,13 @@ namespace BankOrBali.View
             {
                 _sfx.Play("stamp");
                 Shake(0.14f);
-                var parent = doc != null ? doc.transform : (Transform)_desk;
-                var local = doc != null ? new Vector2(58, 128) : at;
-                var imp = _ui.Image1("Imprint", parent, "imprint-" + kind, local.x, local.y);
-                imp.transform.localRotation = Quaternion.identity;
-                _ui.Label("T", imp.transform, text, 0, 5, 68, 12, col, TextAnchor.UpperCenter);
+                // Бланк уже забрали — оттиск на голом столе не нужен
+                if (doc != null)
+                {
+                    var imp = _ui.Image1("Imprint", doc.transform, "imprint-" + kind, 58, 128);
+                    imp.transform.localRotation = Quaternion.identity;
+                    _ui.Label("T", imp.transform, text, 0, 5, 68, 12, col, TextAnchor.UpperCenter);
+                }
                 _tw.Move(_stamp, target, StampRest, 0.25f, 0.12f);
             });
         }
