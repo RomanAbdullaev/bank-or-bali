@@ -60,9 +60,9 @@ namespace BankOrBali.View
         private IEnumerator SoundCheck(GameRoot root)
         {
             var buf = new float[1024];
-            foreach (var name in new[] { "stamp", "exec", "key", "pick", "count", "cash", "drawer" })
+            foreach (var name in new[] { "stamp", "exec", "key", "pick", "count", "cash", "drawer", "envelope", "голос palych", "голос valya" })
             {
-                root.Sound(name);
+                if (name.StartsWith("голос ")) root.SoundVoice(name.Substring(6), null, 'а'); else root.Sound(name);
                 float peak = 0, until = Time.unscaledTime + 0.4f;
                 while (Time.unscaledTime < until)
                 {

@@ -488,7 +488,7 @@ namespace BankOrBali.View
                 string name = c.Name + (c.Vip ? " · " + U("vipTag") : "");
                 if (_nameText.text != name) { Ui.SetText(_nameText, name); Ui.Place(_nameTag.rectTransform, BubX + 4, 2, _ui.Width(name) + 10, 15); }
             }
-            Ui.SetText(_bubbleText, _speech.Step(dt, () => _sfx.Play("type")));
+            Ui.SetText(_bubbleText, _speech.Step(dt, (ch, i) => Say(c?.Face, c?.Gender, ch, i, _speech.Full)));
             bool morePages = _speechPage < _speechPages.Count - 1;
             Ui.Show(_bubbleMore, _speech.Done && morePages);
             Ui.Move(_bubbleMore, BubW - 12, BubH - 14 + ((int)(Time.time * 3) % 2));
@@ -606,7 +606,7 @@ namespace BankOrBali.View
                 _toastSeen = g.ToastSeq;
                 _toastT = 3f;
                 if (g.ToastBad) _sfx.Play("bad");
-                else if (g.Toast.StartsWith("«Благодарность»")) _sfx.Play("coin");
+                else if (g.Toast.StartsWith("«Благодарность»")) _sfx.Play("envelope");
             }
             _toastT -= dt;
             string status = "";

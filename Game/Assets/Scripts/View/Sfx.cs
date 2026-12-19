@@ -5,14 +5,14 @@ using UnityEngine;
 namespace BankOrBali.View
 {
     /// <summary>
-    /// Звук, синтезированный в коде (docs/tech.md «Звук»): клики, печать, штамп, колокольчик вызова, шаги, бумага, купюры, монеты;
+    /// Звук, синтезированный в коде (docs/tech.md «Звук»): клики, печать, штамп, колокольчик вызова, шаги, бумага, купюры, конверт, голоса;
     /// фон стойки — дождь и гул зала (громкость — по погоде); в сценах и на титуле — тихая музыкальная петля.
     /// </summary>
     public sealed class Sfx : MonoBehaviour
     {
         private bool _on = true;
         public bool On { get => _on; set { _on = value; if (!value && _amb != null) { _amb.Stop(); _music.Stop(); } } }
-        private AudioSource _src, _type, _amb, _music;
+        private AudioSource _src, _type, _voice, _amb, _music;
         private readonly Dictionary<string, AudioClip> _clips = new Dictionary<string, AudioClip>();
         private const int Rate = 22050;
         private static readonly System.Random Rnd = new System.Random(1);
@@ -21,6 +21,7 @@ namespace BankOrBali.View
         {
             _src = gameObject.AddComponent<AudioSource>();
             _type = gameObject.AddComponent<AudioSource>();
+            _voice = gameObject.AddComponent<AudioSource>();
             _amb = gameObject.AddComponent<AudioSource>();
             _music = gameObject.AddComponent<AudioSource>();
             _amb.loop = true; _amb.volume = 0;
@@ -29,7 +30,11 @@ namespace BankOrBali.View
             _clips["click"] = Make(0.05f, t => (Tri(t, 1200) * 0.6f + Tri(t, 2400) * 0.2f) * Env(t, 0.05f, 0.002f) * 0.3f);
             _clips["type"] = Make(0.035f, t => Sq(t, 620) * Env(t, 0.035f, 0.001f) * 0.05f);
             _clips["stamp"] = Make(0.3f, t => (Mathf.Sin(2 * Mathf.PI * (90 - t * 120) * t) * 0.8f + Noise() * Env(t, 0.06f, 0.001f) * 0.7f) * Env(t, 0.3f, 0.002f) * 0.6f);
-            _clips["coin"] = Make(0.4f, t => (Sine(t, t < 0.07f ? 1568 : 2093) + Sine(t, t < 0.07f ? 3136 : 4186) * 0.3f) * Env(t, 0.4f, 0.002f) * 0.16f);
+            // «Благодарность»: конверт скользит по стойке, короткий шорох купюр внутри и хлопок ладони — тихо, чтобы никто не слышал
+            _clips["envelope"] = Make(0.62f, t =>
+                (t < 0.3f ? Hp() * Mathf.Sin(Mathf.PI * t / 0.3f) * 0.16f : 0)
+                + (t > 0.3f && t < 0.46f ? Hp() * Mathf.Exp(-((t - 0.3f) % 0.04f) * 110) * 0.2f : 0)
+                + (t > 0.48f ? (Sine(t - 0.48f, 120) * 0.5f + Noise() * 0.15f) * Mathf.Exp(-(t - 0.48f) * 45) * 0.45f : 0));
             _clips["bad"] = Make(0.28f, t => (Sq(t, 150 - t * 80) * 0.5f + Sq(t, 153 - t * 80) * 0.5f) * Env(t, 0.28f, 0.004f) * 0.14f);
             _clips["ok"] = Make(0.3f, t => (Tri(t, t < 0.1f ? 784 : 1175) + Sine(t, t < 0.1f ? 1568 : 2350) * 0.3f) * Env(t, 0.3f, 0.003f) * 0.2f);
             _clips["uv"] = Make(0.35f, t => (Sine(t, 220 + t * 300) * 0.5f + Sine(t, 440 + t * 600) * 0.3f + Noise() * 0.05f) * Env(t, 0.35f, 0.02f) * 0.22f);
@@ -53,6 +58,13 @@ namespace BankOrBali.View
             _clips["drawer"] = Make(0.6f, t => (Noise() * Mathf.Exp(-t * 45) * 0.35f + Sine(t, 110) * Mathf.Exp(-t * 25) * 0.5f
                 + (t > 0.09f ? (Sine(t, 2093) + Sine(t, 2637) * 0.6f) * Mathf.Exp(-(t - 0.09f) * 8) * 0.22f : 0)) * 0.6f);
 
+            // Голоса: слоги-гласные двух тембров, высота — своя у каждого лица
+            for (int v = 0; v < Formants.Length; v++)
+            {
+                _clips["voice-m" + v] = MakeVowel(125, 1f, Formants[v]);
+                _clips["voice-f" + v] = MakeVowel(215, 1.17f, Formants[v]);
+            }
+
             _amb.clip = MakeAmbience();
             _music.clip = MakeMusic();
         }
@@ -71,6 +83,33 @@ namespace BankOrBali.View
             float u = t - at;
             if (u < 0 || u > 0.12f) return 0;
             return (Sine(u, 70 - u * 200) * 0.7f + Noise() * 0.25f) * Mathf.Exp(-u * 40) * 0.35f;
+        }
+
+        // Первые две форманты гласных: а, э, и, о, у
+        private static readonly (float f1, float f2)[] Formants = { (750, 1250), (530, 1800), (300, 2250), (480, 880), (330, 700) };
+        private const string Vowels = "аяэеиыйоёую";
+        private static readonly int[] VowelOf = { 0, 0, 1, 1, 2, 2, 2, 3, 3, 4, 4 };
+
+        /// <summary>Короткий слог: гармоники голоса, усиленные вблизи двух формант гласной.</summary>
+        private static AudioClip MakeVowel(float pitch, float tract, (float f1, float f2) v)
+        {
+            const float len = 0.1f;
+            var amp = new List<(float f, float a)>();
+            float sum = 0;
+            for (int h = 1; h * pitch < 4000; h++)
+            {
+                float f = h * pitch;
+                float Peak(float at, float w) { float d = (f - at * tract) / w; return 1f / (1f + d * d); }
+                float a = (Peak(v.f1, 110) + 0.55f * Peak(v.f2, 160) + 0.04f) / Mathf.Sqrt(h);
+                amp.Add((f, a)); sum += a * a;
+            }
+            float norm = 0.12f / Mathf.Sqrt(sum / 2); // у всех гласных одна громкость
+            return Make(len, t =>
+            {
+                float s = 0;
+                foreach (var (f, a) in amp) s += Sine(t, f) * a;
+                return s * norm * Mathf.Clamp01(t / 0.012f) * Mathf.Clamp01((len - t) / 0.045f);
+            });
         }
 
         private static AudioClip Make(float len, Func<float, float> f, string name = "sfx")
@@ -157,6 +196,36 @@ namespace BankOrBali.View
                 return;
             }
             _src.PlayOneShot(c);
+        }
+
+        // Высота голоса главных лиц; остальным — по имени лица
+        private static readonly Dictionary<string, float> CastPitch = new Dictionary<string, float>
+        { { "palych", 0.78f }, { "valya", 0.84f }, { "npc_tolik", 0.84f }, { "ilya", 1.12f }, { "granny", 1.2f }, { "c_granny", 1.2f } };
+        private static readonly HashSet<string> FemaleFaces = new HashSet<string>
+        { "valya", "granny", "c_granny", "npc_rimma", "npc_masha", "npc_mom", "npc_zina", "npc_neigh", "npc_friend2", "vip2" };
+        private float _voiceNext;
+
+        /// <summary>
+        /// «Бормотание» говорящего: слог на гласную реплики. Тембр — по полу, высота — по лицу:
+        /// у персонажа один голос везде. Честность клиента на голос не влияет — это не подсказка.
+        /// </summary>
+        public void Voice(string face, string gender, char ch, bool asking)
+        {
+            if (!_on) return;
+            int v = Vowels.IndexOf(char.ToLowerInvariant(ch));
+            if (v < 0 || Time.unscaledTime < _voiceNext) return;
+            _voiceNext = Time.unscaledTime + 0.095f;
+            bool female = gender != null ? gender == "f" : FemaleFaces.Contains(face) || (face.Length == 3 && face[0] == 'f');
+            if (!CastPitch.TryGetValue(face, out float pitch))
+            {
+                int h = 17;
+                foreach (char c in face) h = unchecked(h * 31 + c);
+                pitch = 0.86f + (h & 1023) / 1023f * 0.32f;
+            }
+            _voice.Stop();
+            _voice.clip = _clips[(female ? "voice-f" : "voice-m") + VowelOf[v]];
+            _voice.pitch = pitch * (0.96f + (float)Rnd.NextDouble() * 0.08f) * (asking ? 1.15f : 1f);
+            _voice.Play();
         }
 
         /// <summary>Фон стойки: дождь и гул; громче в непогоду (weather 0–4).</summary>

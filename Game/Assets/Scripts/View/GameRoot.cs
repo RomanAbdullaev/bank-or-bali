@@ -75,6 +75,7 @@ namespace BankOrBali.View
 
         private string U(string key) => Content.Ui(key);
         public void Sound(string name) => _sfx.Play(name);
+        public void SoundVoice(string face, string gender, char ch) => _sfx.Voice(face, gender, ch, false);
 
         /// <summary>Допечатать текст и доиграть анимации сразу (самопроверка снимает экран без ожидания).</summary>
         public void FinishTyping()
@@ -267,7 +268,7 @@ namespace BankOrBali.View
             public bool Done => Shown >= Full.Length;
             public void Set(string s) { if (s != Full) { Full = s ?? ""; Shown = 0; } }
             public void Finish() { Shown = Full.Length; }
-            public string Step(float dt, Action tick)
+            public string Step(float dt, Action<char, int> tick)
             {
                 if (!Done)
                 {
@@ -275,10 +276,17 @@ namespace BankOrBali.View
                     char prev = before > 0 && before <= Full.Length ? Full[before - 1] : ' ';
                     float speed = ".!?…".IndexOf(prev) >= 0 ? 12 : ",;:—".IndexOf(prev) >= 0 ? 22 : 50;
                     Shown = Mathf.Min(Full.Length, Shown + dt * speed);
-                    if ((int)Shown != before && Full[(int)Shown - 1] != ' ' && (int)Shown % 3 == 0) tick?.Invoke();
+                    for (int i = before; i < (int)Shown; i++) if (Full[i] != ' ') tick?.Invoke(Full[i], i);
                 }
                 return Full.Substring(0, (int)Shown);
             }
+        }
+
+        /// <summary>Звук печати: у говорящего с лицом — его голос, у рассказчика (без лица) — стук букв.</summary>
+        private void Say(string face, string gender, char ch, int i, string full)
+        {
+            if (string.IsNullOrEmpty(face)) { if (i % 3 == 0) _sfx.Play("type"); }
+            else _sfx.Voice(face, gender, ch, full.TrimEnd().EndsWith("?") && i > full.Length - 9);
         }
 
         // ================= Живое лицо =================
@@ -578,7 +586,7 @@ namespace BankOrBali.View
             if (sc.Who != null) Ui.Move(_whoTag, Ui.Pos(_whoTag).x, Ui.Pos(_sceneBox).y - 12);
             string pic = _scenePicName + "_" + Frame;
             _ui.SetSprite(_scenePic, _ui.Has(pic) ? pic : _scenePicName + "_0");
-            string shown = _sceneTyper.Step(dt, () => _sfx.Play("type"));
+            string shown = _sceneTyper.Step(dt, (ch, i) => Say(_sceneFaceName, null, ch, i, _sceneTyper.Full));
             Ui.SetText(_sceneText, shown);
             if (_sceneFaceName != null) _ui.SetSprite(_sceneFace, FaceFrame(_sceneFaceName, !_sceneTyper.Done, 0.7f));
             bool last = _page >= sc.Pages.Count - 1;
