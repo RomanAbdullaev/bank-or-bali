@@ -1001,6 +1001,7 @@ namespace BankOrBali.Core
             if (u == "billsAll") return c.Bills.All(b => b.Scanned);
             if (u.StartsWith("asked:")) return c.Asked >= int.Parse(u.Substring(6));
             if (u == "deal") return c.Dealt;
+            if (u == "mini") return Mode == Mode.Mini;
             return false;
         }
 

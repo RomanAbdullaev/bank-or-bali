@@ -1,4 +1,5 @@
-﻿using System.IO;
+﻿using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using BankOrBali.Core;
 using NUnit.Framework;
@@ -102,6 +103,25 @@ namespace BankOrBali.Tests
                 }
             }
             Assert.That(asked, Is.GreaterThan(100), "тест действительно спрашивал честных");
+        }
+
+        [Test]
+        public void PalychTalksAboutTheMiniGameWhileItIsOpen()
+        {
+            // Плейтест: в уроках карты и обмена Палыч твердил «Жми «Выполнить»», когда мини-игра уже открыта
+            var c = Load();
+            var g = new Game(c) { TrialOnly = true };
+            g.NewGame(1);
+            var bot = new Bot(g, Bot.Style.Honest, 1);
+            // Реплика, сказанная, пока открыта мини-игра урока
+            var said = new Dictionary<Mini, string>();
+            g.OnSpeech = line => { if (g.InLesson && g.Mode == Mode.Mini && !said.ContainsKey(g.Mini)) said[g.Mini] = line; };
+            int guard = 0;
+            while (g.Day <= 3 && g.Phase != Phase.Ended && guard++ < 20000) bot.Step();
+            said.TryGetValue(Mini.CardColor, out var card);
+            said.TryGetValue(Mini.Cash, out var cash);
+            Assert.That(card, Is.EqualTo("Глянь в заявление: какой цвет — такую карту и жми."));
+            Assert.That(cash, Is.EqualTo("Отсчитывай. Сумма в лотке должна совпасть копейка в копейку. Потом «ВЫДАТЬ»."));
         }
 
         [Test]
