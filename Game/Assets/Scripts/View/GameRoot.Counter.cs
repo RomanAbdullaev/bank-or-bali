@@ -86,10 +86,11 @@ namespace BankOrBali.View
         private const float TermX = 142, TermY = 18, TermW = 236;
         private static readonly Vector2 StampRest = new Vector2(200, 246);
         private const float BubX = 402, BubY = 12, BubW = 212, BubH = 54;
-        // Клиент — у правого края окошка; кнопки и совет — слева от него, под облачком
-        private const float BtnX = 402, BtnW = 102, HintW = 102;
-        private static readonly Vector2 ClientRest = new Vector2(132, 68); // лицо 40×48 ×2, внутри окошка (x от 400)
-        private static readonly Vector2 BigRest = new Vector2(108, 56);    // портрет дизайнера 128×128 ×1: плечи прячет стойка (y 164)
+        // Клиент — портрет 128×128 у правого края окошка, совет — слева от него; кнопки клиента — внизу, на стойке перед столом
+        private const float PatienceW = 234;
+        private const float BtnY = 167, BtnH = 18, HintW = 102;
+        private static readonly Vector2 ClientRest = new Vector2(132, 68); // запасное лицо 40×48 ×2, внутри окошка (x от 400)
+        private static readonly Vector2 BigRest = new Vector2(108, 56);    // портрет 128×128 ×1: плечи прячет стойка (y 164)
 
         private void BuildCounter()
         {
@@ -142,7 +143,7 @@ namespace BankOrBali.View
             _client.gameObject.AddComponent<ClickRelay>().OnClick = () => Game.ClickClient();
             _targets["client"] = _client.rectTransform;
             _ui.Image2("Front", r, "counter-front", 394, 164);
-            _patience = _ui.Image("Patience", r, "pixel", 486, 178, 114, 4, Ui.Phos);
+            _patience = _ui.Image("Patience", r, "pixel", 400, 190, PatienceW, 3, Ui.Phos); // кромка стола под кнопками
             _hallHint = _ui.Label("HallHint", r, "", 402, 136, 236, 14, Ui.Lamp, TextAnchor.UpperCenter);
             var hs = _hallHint.gameObject.AddComponent<Shadow>(); hs.effectColor = Ui.Ink; hs.effectDistance = new Vector2(1, -1);
 
@@ -155,7 +156,7 @@ namespace BankOrBali.View
             _bubbleMore = _ui.Label("More", _bubble, "▾", BubW - 12, BubH - 14, 10, 12, Ui.RedDark);
             _nameTag = _ui.Image("NameTag", r, "tag_b3", BubX + 4, 2, 100, 15);
             _nameText = _ui.Label("Name", _nameTag.transform, "", 5, 1, 300, 12, Ui.Ink);
-            _bNext = _ui.Button("Next", r, "amber", U("next"), BtnX, 70, BtnW, 20, Ui.Ink, () =>
+            _bNext = _ui.Button("Next", r, "amber", U("next"), 400, BtnY, 110, BtnH, Ui.Ink, () =>
             {
                 if (!SpeechDone) { BubbleClick(); return; }
                 Game.Next();
@@ -163,7 +164,7 @@ namespace BankOrBali.View
             _targets["next"] = (RectTransform)_bNext.transform;
 
             // Одна кнопка вопросов: «Спросить» → «Ещё спросить» → «Благодарность»
-            _bAsk = _ui.Button("Ask", r, "blue", U("ask"), BtnX, 96, BtnW, 20, Ui.Paper, () =>
+            _bAsk = _ui.Button("Ask", r, "blue", U("ask"), 514, BtnY, 120, BtnH, Ui.Paper, () =>
             {
                 var c = Game.Current;
                 if (c == null) return;
@@ -184,7 +185,7 @@ namespace BankOrBali.View
             _bBribeCancel = _ui.Button("Cancel", _bribeBox, "blue", G(U("bribeCancel")), 56, 40, 100, 18, Ui.Paper, () => Game.BribeCancel());
 
             // Подсказка — жёлтый стикер слева от клиента; высота — по тексту
-            _hintBox = _ui.Image("Hint", r, "note_b5", BtnX, 122, HintW, 60);
+            _hintBox = _ui.Image("Hint", r, "note_b5", 402, 70, HintW, 60);
             _hintTitle = _ui.Label("T", _hintBox.transform, "", 6, 4, 60, 12, Ui.RedDark);
             _hintText = _ui.Label("Text", _hintBox.transform, "", 6, 20, HintW - 12, 100, Ui.Ink);
             _bHint = _ui.Button("HintNext", _hintBox.transform, "paper", "✓", HintW - 26, 3, 22, 16, Ui.Ink, () => Game.NextHint());
@@ -408,7 +409,7 @@ namespace BankOrBali.View
             var face = _clientFace;
             Ui.Show(_client, _approach > 0 && face != null);
             if (_approach == 0) return;
-            // Портрет дизайнера (big_<лицо>, 128×128) — крупнее и без кадров анимации
+            // Портрет 128×128 (big_<лицо>): рисунок дизайнера или свой в его манере
             bool big = _ui.Has("big_" + face);
             float bob = _approach == 3 && !_leaving ? ((int)(Time.time * 1.5f) % 2) : 0;
             // Приходит слева, уходит направо: вдали сбоку → силуэт ближе к окошку → у окошка
@@ -426,7 +427,7 @@ namespace BankOrBali.View
                 float dx = _approach == 2 ? side * 34 : 0;
                 if (big)
                 {
-                    _ui.SetSprite(_client, _approach == 2 ? "big_" + face + "_s" : "big_" + face);
+                    _ui.SetSprite(_client, _approach == 2 ? "big_" + face + "_s" : c != null && _clientShown == c.Id ? FaceFrame("big_" + face, !_speech.Done, c.Id.GetHashCode() % 7) : "big_" + face);
                     Ui.Place(_client.rectTransform, BigRest.x + dx, BigRest.y + bob, 128, 128);
                     _client.color = Color.white;
                     return;
@@ -490,7 +491,7 @@ namespace BankOrBali.View
 
             bool bar = c != null && g.PatienceOn && !g.Busy && !c.Grey && ClientArrived;
             Ui.Show(_patience, bar);
-            if (bar) SetBar(_patience, c.Patience, 114);
+            if (bar) SetBar(_patience, c.Patience, PatienceW);
 
             Ui.SetText(_hallHint, ""); // вместо надписи мигает сама кнопка вызова
 
@@ -539,7 +540,7 @@ namespace BankOrBali.View
                 Ui.SetText(_hintText, hint);
                 float h = _ui.Measure(hint, HintW - 12);
                 _hintText.rectTransform.sizeDelta = new Vector2(HintW - 12, h + 2);
-                _hintBox.rectTransform.sizeDelta = new Vector2(HintW, Mathf.Min(160, h + 27));
+                _hintBox.rectTransform.sizeDelta = new Vector2(HintW, Mathf.Min(92, h + 27)); // до стойки
             }
         }
 

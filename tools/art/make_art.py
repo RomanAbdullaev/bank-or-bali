@@ -12,6 +12,7 @@ import sys
 sys.path.insert(0, os.path.dirname(__file__))
 from pix import Img, PAL, rgb, load_png, shrink  # noqa: E402
 from faces import face, look_random, NAMED, look_from_words  # noqa: E402
+from portraits import portrait  # noqa: E402
 import scenes  # noqa: E402
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
@@ -746,11 +747,25 @@ def props():
     lg.outline('ink'); save(lg, 'logo')
 
 
+def small_of(big):
+    """Копия 40×48 портрета 128×128 — для фото в паспорте, окна диалога и выбора лица героя."""
+    top = min(y for y in range(big.h) for x in range(big.w) if big.get(x, y) is not None)
+    return shrink(big, (14, max(0, min(top - 2, big.h - 120)), 100, 120), 40, 48)
+
+
 def face3(lk, name):
-    """Лицо и два кадра анимации: _t — говорит (рот открыт), _b — моргает."""
-    save(face(lk), name, 'Faces')
-    save(face(dict(lk, talk=True)), name + '_t', 'Faces')
-    save(face(dict(lk, blink=True)), name + '_b', 'Faces')
+    """Портрет 128×128 в манере дизайнера (big_<лицо>) с кадрами _t — говорит, _b — моргает, _s — силуэт;
+    и копии 40×48 под прежним именем. Лица из tools/art/hand/faces делает hand_art()."""
+    if os.path.exists(os.path.join(HAND, 'faces', name + '.png')):
+        return
+    for suf, extra in (('', {}), ('_t', {'talk': True}), ('_b', {'blink': True})):
+        big = portrait(dict(lk, **extra))
+        save(big, 'big_' + name + suf, 'Faces')
+        save(small_of(big), name + suf, 'Faces')
+        if not suf:
+            sil = Img(big.w, big.h)
+            sil.px = [rgb('night') if p is not None else None for p in big.px]
+            save(sil, 'big_' + name + '_s', 'Faces')
 
 
 def all_faces():
@@ -799,8 +814,7 @@ def hand_art():
         sil = Img(src.w, src.h)  # ровный силуэт для подхода к окошку (тонировка рисунка проявляет лицо)
         sil.px = [rgb('night') if p is not None else None for p in src.px]
         save(sil, 'big_' + name + '_s', 'Faces')
-        top = min(y for y in range(src.h) for x in range(src.w) if src.get(x, y) is not None)
-        small = shrink(src, (14, max(0, min(top - 2, src.h - 120)), 100, 120), 40, 48)
+        small = small_of(src)
         for suf in ('', '_t', '_b'):
             save(small, name + suf, 'Faces')
     sd = os.path.join(HAND, 'scenes')

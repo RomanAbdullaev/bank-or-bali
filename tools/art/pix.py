@@ -192,6 +192,9 @@ def load_png(path):
     return im
 
 
+_NEAR = {}
+
+
 def shrink(src, box, w, h):
     """Уменьшить область box=(x, y, bw, bh) до w×h: среднее по площади, затем ближайший цвет из цветов самого рисунка."""
     bx, by, bw, bh = box
@@ -211,7 +214,9 @@ def shrink(src, box, w, h):
                         cov += k
             if cov < (bw / w) * (bh / h) * 0.5:
                 continue
-            m = [v / cov for v in acc]
-            c = min(colors, key=lambda q: (q[0] - m[0]) ** 2 + (q[1] - m[1]) ** 2 + (q[2] - m[2]) ** 2)
-            out.px[ty * w + tx] = c + (255,)
+            m = tuple(int(v / cov) >> 2 for v in acc)
+            if m not in _NEAR:
+                _NEAR[m] = min(colors, key=lambda q: (q[0] - m[0] * 4) ** 2 + (q[1] - m[1] * 4) ** 2 + (q[2] - m[2] * 4) ** 2)
+            out.px[ty * w + tx] = _NEAR[m] + (255,)
+    _NEAR.clear()
     return out
