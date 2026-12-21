@@ -18,9 +18,10 @@ namespace BankOrBali.View
 
         public static Color C(string hex) => ColorUtility.TryParseHtmlString("#" + hex, out var c) ? c : Color.magenta;
 
-        public static readonly Color Ink = C("0b0b12"), Night = C("161a26"), Paper = C("ebe0c8"), PaperDim = C("7d5238"), Phos = C("8fe3a0"), PhosDim = C("3f7a55"),
-            Red = C("d0675a"), RedDark = C("a8433f"), Gold = C("d9a84e"), Lamp = C("f4d68a"), Fog = C("b9c4d4"), Mist = C("8797b0"), White = C("f7f3ea"), Yellow = C("f0c43a"),
-            Green = C("3f7a55"), Slate = C("415069"), Wood = C("5a3a2c"), Blue = C("3a5a8c");
+        // Те же цвета, что в tools/art/pix.py (палитра на основе цветов дизайнера, docs/art.md)
+        public static readonly Color Ink = C("2a191c"), Night = C("161a26"), Paper = C("ffe5ce"), PaperDim = C("99543a"), Phos = C("8fe3a0"), PhosDim = C("5e6c37"),
+            Red = C("c03a5b"), RedDark = C("9e1e26"), Gold = C("debd52"), Lamp = C("fce497"), Fog = C("b9c4d4"), Mist = C("8797b0"), White = C("ffffff"), Yellow = C("f0c43a"),
+            Green = C("5e6c37"), Slate = C("415069"), Wood = C("80432e"), Blue = C("456fa6");
 
         public static string Hex(Color c) => ColorUtility.ToHtmlStringRGB(c);
 

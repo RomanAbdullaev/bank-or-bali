@@ -1,10 +1,10 @@
 fileFormatVersion: 2
-guid: b89fe046ac5345b459105547621020e5
+guid: 6ec50b706b918d14aa60240e6b81e2d6
 TextureImporter:
   internalIDToNameTable:
   - first:
-      213: 5624308805789748915
-    second: boss_2_0
+      213: -5951545468737327411
+    second: big_palych_0
   externalObjects: {}
   serializedVersion: 13
   mipmaps:
@@ -115,13 +115,13 @@ TextureImporter:
     serializedVersion: 2
     sprites:
     - serializedVersion: 2
-      name: boss_2_0
+      name: big_palych_0
       rect:
         serializedVersion: 2
         x: 0
         y: 0
-        width: 320
-        height: 180
+        width: 128
+        height: 125
       alignment: 0
       pivot: {x: 0, y: 0}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -130,8 +130,8 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: -1
       bones: []
-      spriteID: 3be033c5f0f8d0e40800000000000000
-      internalID: 5624308805789748915
+      spriteID: dce6357cdecd76da0800000000000000
+      internalID: -5951545468737327411
       vertices: []
       indices: 
       edges: []

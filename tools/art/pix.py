@@ -5,12 +5,14 @@ import zlib
 
 # Палитра игры: 32 цвета (docs/art/palette.hex). Имена — для кода рисования.
 PAL = {
-    'ink': '0b0b12', 'night': '161a26', 'slate1': '222838', 'slate2': '2f3749', 'slate3': '415069', 'slate4': '5b6d89', 'mist': '8797b0', 'fog': 'b9c4d4',
-    'woodd': '3a2622', 'wood': '5a3a2c', 'woodl': '7d5238', 'brass': 'b07c3c', 'gold': 'd9a84e', 'lamp': 'f4d68a', 'papers': 'c9b593', 'paper': 'ebe0c8', 'white': 'f7f3ea',
-    'skin1': 'f1c9a5', 'skin2': 'd9a27a', 'skin3': 'a86b48', 'skin4': '6e432d',
-    'redd': '7a2f33', 'red': 'a8433f', 'redl': 'd0675a',
-    'greend': '2c5240', 'green': '3f7a55', 'phos': '8fe3a0',
-    'blue': '3d5fa8', 'cyan': '5fb6d6', 'uv': '3b2d6b', 'violet': '9b7bff', 'yellow': 'f0c43a',
+    # Тёплые семейства, красные и синие — из цветов дизайнера (портреты Палыча и Зинаиды, кабинет: tools/art/hand/).
+    # Холодная «ночь и сталь», фосфор терминала, UV и жёлтый — свои: у дизайнера таких ролей нет.
+    'ink': '2a191c', 'night': '161a26', 'slate1': '222838', 'slate2': '2f3749', 'slate3': '415069', 'slate4': '5b6d89', 'mist': '8797b0', 'fog': 'b9c4d4',
+    'woodd': '402b2f', 'wood': '80432e', 'woodl': '99543a', 'brass': 'cd8d59', 'gold': 'debd52', 'lamp': 'fce497', 'papers': 'd6c0c7', 'paper': 'ffe5ce', 'white': 'ffffff',
+    'skin1': 'ffc6b5', 'skin2': 'f8a691', 'skin3': 'a26342', 'skin4': '94432e',
+    'redd': '820f0f', 'red': '9e1e26', 'redl': 'c03a5b',
+    'greend': '3c4a31', 'green': '5e6c37', 'phos': '8fe3a0',
+    'blue': '456fa6', 'cyan': '81b7e2', 'uv': '263b84', 'violet': '9b7bff', 'yellow': 'f0c43a',
 }
 # 32 цвета строго: yellow заменяет «лишний» оттенок — проверяется в make_art.py.
 
@@ -149,3 +151,67 @@ class Img:
             chunk(b'IDAT', zlib.compress(bytes(raw), 9)) + chunk(b'IEND', b'')
         with open(path, 'wb') as f:
             f.write(data)
+
+
+def load_png(path):
+    """PNG 8 бит RGB/RGBA без чересстрочности (так сдаёт дизайнер) → Img. Только стандартная библиотека."""
+    with open(path, 'rb') as f:
+        data = f.read()
+    pos, idat = 8, b''
+    while pos < len(data):
+        n, t = struct.unpack('>I4s', data[pos:pos + 8])
+        body = data[pos + 8:pos + 8 + n]
+        if t == b'IHDR':
+            w, h, depth, ctype, _, _, inter = struct.unpack('>IIBBBBB', body)
+            assert depth == 8 and ctype in (2, 6) and inter == 0, (path, depth, ctype, inter)
+        elif t == b'IDAT':
+            idat += body
+        pos += 12 + n
+    bpp = 4 if ctype == 6 else 3
+    raw, stride = zlib.decompress(idat), w * bpp
+    prev, rows, i = bytearray(stride), [], 0
+    for _ in range(h):
+        ft, line = raw[i], bytearray(raw[i + 1:i + 1 + stride])
+        i += 1 + stride
+        for x in range(stride):
+            a = line[x - bpp] if x >= bpp else 0
+            b, c = prev[x], prev[x - bpp] if x >= bpp else 0
+            if ft == 1: line[x] = (line[x] + a) & 255
+            elif ft == 2: line[x] = (line[x] + b) & 255
+            elif ft == 3: line[x] = (line[x] + (a + b) // 2) & 255
+            elif ft == 4:
+                pa, pb, pc = abs(b - c), abs(a - c), abs(a + b - 2 * c)
+                line[x] = (line[x] + (a if pa <= pb and pa <= pc else b if pb <= pc else c)) & 255
+        rows.append(line)
+        prev = line
+    im = Img(w, h)
+    for y, line in enumerate(rows):
+        for x in range(w):
+            p = tuple(line[x * bpp:x * bpp + bpp]) + ((255,) if bpp == 3 else ())
+            im.px[y * w + x] = p if p[3] > 0 else None
+    return im
+
+
+def shrink(src, box, w, h):
+    """Уменьшить область box=(x, y, bw, bh) до w×h: среднее по площади, затем ближайший цвет из цветов самого рисунка."""
+    bx, by, bw, bh = box
+    colors = sorted({p[:3] for p in src.px if p is not None})
+    out = Img(w, h)
+    for ty in range(h):
+        for tx in range(w):
+            x0, x1 = bx + tx * bw / w, bx + (tx + 1) * bw / w
+            y0, y1 = by + ty * bh / h, by + (ty + 1) * bh / h
+            acc, cov = [0.0, 0.0, 0.0], 0.0
+            for sy in range(int(y0), int(math.ceil(y1))):
+                for sx in range(int(x0), int(math.ceil(x1))):
+                    k = (min(sx + 1, x1) - max(sx, x0)) * (min(sy + 1, y1) - max(sy, y0))
+                    p = src.get(sx, sy)
+                    if p is not None and k > 0:
+                        acc = [acc[j] + p[j] * k for j in range(3)]
+                        cov += k
+            if cov < (bw / w) * (bh / h) * 0.5:
+                continue
+            m = [v / cov for v in acc]
+            c = min(colors, key=lambda q: (q[0] - m[0]) ** 2 + (q[1] - m[1]) ** 2 + (q[2] - m[2]) ** 2)
+            out.px[ty * w + tx] = c + (255,)
+    return out

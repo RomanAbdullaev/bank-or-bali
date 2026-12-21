@@ -10,7 +10,7 @@ import random
 import sys
 
 sys.path.insert(0, os.path.dirname(__file__))
-from pix import Img, PAL, rgb  # noqa: E402
+from pix import Img, PAL, rgb, load_png, shrink  # noqa: E402
 from faces import face, look_random, NAMED, look_from_words  # noqa: E402
 import scenes  # noqa: E402
 
@@ -782,8 +782,41 @@ def guess_gender(full):
     return 'm'
 
 
+# ================= Рисунки дизайнера (tools/art/hand/) =================
+HAND = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'hand')
+# Сцена дизайнера → какие сцены игры она заменяет (кабинет Палыча — и брифинг, и разговоры у начальника)
+HAND_SCENES = {'briefing': ('briefing', 'boss')}
+
+
+def hand_art():
+    """Портрет 128×128 → big_<лицо> для окошка (×1, как нарисован) и уменьшенная копия 40×48 под прежнее имя
+    (фото в паспорте, портрет в окне диалога). Сцена 512×300 → <сцена>_0, кадров анимации у неё нет."""
+    fd = os.path.join(HAND, 'faces')
+    for fn in sorted(os.listdir(fd)) if os.path.isdir(fd) else []:
+        name = fn[:-4]
+        src = load_png(os.path.join(fd, fn))
+        save(src, 'big_' + name, 'Faces')
+        sil = Img(src.w, src.h)  # ровный силуэт для подхода к окошку (тонировка рисунка проявляет лицо)
+        sil.px = [rgb('night') if p is not None else None for p in src.px]
+        save(sil, 'big_' + name + '_s', 'Faces')
+        top = min(y for y in range(src.h) for x in range(src.w) if src.get(x, y) is not None)
+        small = shrink(src, (14, max(0, min(top - 2, src.h - 120)), 100, 120), 40, 48)
+        for suf in ('', '_t', '_b'):
+            save(small, name + suf, 'Faces')
+    sd = os.path.join(HAND, 'scenes')
+    for fn in sorted(os.listdir(sd)) if os.path.isdir(sd) else []:
+        src = load_png(os.path.join(sd, fn))
+        for target in HAND_SCENES.get(fn[:-4], (fn[:-4],)):
+            save(src, target + '_0', 'Scenes')
+            for f in (1, 2, 3):
+                p = os.path.join(OUT, 'Scenes', '%s_%d.png' % (target, f))
+                for q in (p, p + '.meta'):
+                    if os.path.exists(q):
+                        os.remove(q)
+
+
 def check_palette():
-    assert len(PAL) == 32, len(PAL)
+    assert len(PAL) == 32 and len(set(PAL.values())) == 32, len(set(PAL.values()))
     with open(os.path.join(ROOT, 'docs', 'art', 'palette.hex'), 'w') as f:
         f.write('\n'.join(PAL.values()) + '\n')
 
@@ -806,4 +839,5 @@ if __name__ == '__main__':
         scenes.FRAME = f
         for name, img in scenes.all_scenes():
             save(img, '%s_%d' % (name, f), 'Scenes')
+    hand_art()  # после генерации: рисунки дизайнера заменяют свои
     print('OK:', OUT)

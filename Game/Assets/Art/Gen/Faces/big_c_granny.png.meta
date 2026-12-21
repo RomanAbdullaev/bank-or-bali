@@ -1,10 +1,10 @@
 fileFormatVersion: 2
-guid: b6c414f2f639a0a49b6e426c96656069
+guid: 3aa06a52ab50c014c8d97f7d74a6546c
 TextureImporter:
   internalIDToNameTable:
   - first:
-      213: -5480956570902087930
-    second: boss_1_0
+      213: -2696662589693127549
+    second: big_c_granny_0
   externalObjects: {}
   serializedVersion: 13
   mipmaps:
@@ -115,13 +115,13 @@ TextureImporter:
     serializedVersion: 2
     sprites:
     - serializedVersion: 2
-      name: boss_1_0
+      name: big_c_granny_0
       rect:
         serializedVersion: 2
         x: 0
         y: 0
-        width: 320
-        height: 180
+        width: 128
+        height: 115
       alignment: 0
       pivot: {x: 0, y: 0}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -130,8 +130,8 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: -1
       bones: []
-      spriteID: 607b902c90bbfe3b0800000000000000
-      internalID: -5480956570902087930
+      spriteID: 384914689a7839ad0800000000000000
+      internalID: -2696662589693127549
       vertices: []
       indices: 
       edges: []

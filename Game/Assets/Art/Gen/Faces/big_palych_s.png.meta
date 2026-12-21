@@ -1,10 +1,10 @@
 fileFormatVersion: 2
-guid: b04ad625bf6b3734094bcdbb247ee0d3
+guid: a5e3759684c8b4a43a7d81d1d170438f
 TextureImporter:
   internalIDToNameTable:
   - first:
-      213: 5157159071457858356
-    second: briefing_1_0
+      213: -3884376806912837093
+    second: big_palych_s_0
   externalObjects: {}
   serializedVersion: 13
   mipmaps:
@@ -115,13 +115,13 @@ TextureImporter:
     serializedVersion: 2
     sprites:
     - serializedVersion: 2
-      name: briefing_1_0
+      name: big_palych_s_0
       rect:
         serializedVersion: 2
         x: 0
         y: 0
-        width: 320
-        height: 180
+        width: 128
+        height: 125
       alignment: 0
       pivot: {x: 0, y: 0}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -130,8 +130,8 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: -1
       bones: []
-      spriteID: 433dd680ad8e19740800000000000000
-      internalID: 5157159071457858356
+      spriteID: b1ab13adfdbe71ac0800000000000000
+      internalID: -3884376806912837093
       vertices: []
       indices: 
       edges: []

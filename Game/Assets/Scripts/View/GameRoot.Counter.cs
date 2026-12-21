@@ -86,8 +86,10 @@ namespace BankOrBali.View
         private const float TermX = 142, TermY = 18, TermW = 236;
         private static readonly Vector2 StampRest = new Vector2(200, 246);
         private const float BubX = 402, BubY = 12, BubW = 212, BubH = 54;
-        private const float BtnX = 541, BtnW = 97, HintW = 84; // лицо клиента (x 486–539) — между советом и кнопками
-        private static readonly Vector2 ClientRest = new Vector2(74, 68); // внутри окошка (x от 400)
+        // Клиент — у правого края окошка; кнопки и совет — слева от него, под облачком
+        private const float BtnX = 402, BtnW = 102, HintW = 102;
+        private static readonly Vector2 ClientRest = new Vector2(132, 68); // лицо 40×48 ×2, внутри окошка (x от 400)
+        private static readonly Vector2 BigRest = new Vector2(108, 56);    // портрет дизайнера 128×128 ×1: плечи прячет стойка (y 164)
 
         private void BuildCounter()
         {
@@ -135,7 +137,7 @@ namespace BankOrBali.View
             // Клиент за стеклом: маска окошка; подходит и уходит в три кадра (силуэт вдали → силуэт → клиент)
             _hall = Ui.Rect("Hall", r, 400, 0, 240, 188);
             _hall.gameObject.AddComponent<RectMask2D>();
-            _ficus = _ui.Image2("Ficus", _hall, "ficus", 196, 120);
+            _ficus = _ui.Image2("Ficus", _hall, "ficus", 4, 118);
             _client = _ui.Image("Client", _hall, null, ClientRest.x, ClientRest.y, 80, 96, null, true);
             _client.gameObject.AddComponent<ClickRelay>().OnClick = () => Game.ClickClient();
             _targets["client"] = _client.rectTransform;
@@ -148,7 +150,7 @@ namespace BankOrBali.View
             _bubble = Ui.Rect("Bubble", r, BubX, BubY, BubW, BubH + 10);
             _bubbleBg = _ui.Image("Bg", _bubble, "bubble_b4", 0, 0, BubW, BubH, null, true);
             _bubbleBg.gameObject.AddComponent<ClickRelay>().OnClick = BubbleClick;
-            _ui.Image1("Tail", _bubble, "bubble-tail", 112, BubH - 2);
+            _ui.Image1("Tail", _bubble, "bubble-tail", 166, BubH - 2);
             _bubbleText = _ui.Label("Text", _bubble, "", 8, 7, BubW - 18, BubH - 10, Ui.Ink);
             _bubbleMore = _ui.Label("More", _bubble, "▾", BubW - 12, BubH - 14, 10, 12, Ui.RedDark);
             _nameTag = _ui.Image("NameTag", r, "tag_b3", BubX + 4, 2, 100, 15);
@@ -182,7 +184,7 @@ namespace BankOrBali.View
             _bBribeCancel = _ui.Button("Cancel", _bribeBox, "blue", G(U("bribeCancel")), 56, 40, 100, 18, Ui.Paper, () => Game.BribeCancel());
 
             // Подсказка — жёлтый стикер слева от клиента; высота — по тексту
-            _hintBox = _ui.Image("Hint", r, "note_b5", 400, 70, HintW, 60);
+            _hintBox = _ui.Image("Hint", r, "note_b5", BtnX, 122, HintW, 60);
             _hintTitle = _ui.Label("T", _hintBox.transform, "", 6, 4, 60, 12, Ui.RedDark);
             _hintText = _ui.Label("Text", _hintBox.transform, "", 6, 20, HintW - 12, 100, Ui.Ink);
             _bHint = _ui.Button("HintNext", _hintBox.transform, "paper", "✓", HintW - 26, 3, 22, 16, Ui.Ink, () => Game.NextHint());
@@ -406,20 +408,34 @@ namespace BankOrBali.View
             var face = _clientFace;
             Ui.Show(_client, _approach > 0 && face != null);
             if (_approach == 0) return;
+            // Портрет дизайнера (big_<лицо>, 128×128) — крупнее и без кадров анимации
+            bool big = _ui.Has("big_" + face);
             float bob = _approach == 3 && !_leaving ? ((int)(Time.time * 1.5f) % 2) : 0;
             // Приходит слева, уходит направо: вдали сбоку → силуэт ближе к окошку → у окошка
             float side = _leaving ? 1 : -1;
             if (_approach == 1)
             {
                 // Низ силуэта — на линии стойки, как у клиента: обрез бюста прячет стойка
-                _ui.SetSprite(_client, face);
-                Ui.Place(_client.rectTransform, ClientRest.x + 20 + side * 62, ClientRest.y + 48, 40, 48);
-                _client.color = Far;
+                _ui.SetSprite(_client, big ? "big_" + face + "_s" : face);
+                if (big) Ui.Place(_client.rectTransform, BigRest.x + 32 + side * 62, BigRest.y + 64, 64, 64);
+                else Ui.Place(_client.rectTransform, ClientRest.x + 20 + side * 62, ClientRest.y + 48, 40, 48);
+                _client.color = big ? new Color(1, 1, 1, Far.a) : Far;
             }
             else
             {
-                _ui.SetSprite(_client, _approach == 3 && c != null && _clientShown == c.Id ? FaceFrame(face, !_speech.Done, c.Id.GetHashCode() % 7) : face);
-                Ui.Place(_client.rectTransform, ClientRest.x + (_approach == 2 ? side * 34 : 0), ClientRest.y + bob, 80, 96);
+                float dx = _approach == 2 ? side * 34 : 0;
+                if (big)
+                {
+                    _ui.SetSprite(_client, _approach == 2 ? "big_" + face + "_s" : "big_" + face);
+                    Ui.Place(_client.rectTransform, BigRest.x + dx, BigRest.y + bob, 128, 128);
+                    _client.color = Color.white;
+                    return;
+                }
+                else
+                {
+                    _ui.SetSprite(_client, _approach == 3 && c != null && _clientShown == c.Id ? FaceFrame(face, !_speech.Done, c.Id.GetHashCode() % 7) : face);
+                    Ui.Place(_client.rectTransform, ClientRest.x + dx, ClientRest.y + bob, 80, 96);
+                }
                 _client.color = _approach == 2 ? Silhouette : Color.white;
             }
         }

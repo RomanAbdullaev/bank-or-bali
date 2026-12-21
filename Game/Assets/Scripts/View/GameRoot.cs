@@ -492,6 +492,8 @@ namespace BankOrBali.View
         private void BuildScene()
         {
             _sceneRoot = Ui.Rect("SceneScreen", _screen, 0, 0, W, H);
+            // Подложка — для сцен дизайнера, которые меньше экрана (кабинет 512×300)
+            _ui.Image("Back", _sceneRoot, "pixel", 0, 0, W, H, Ui.Ink, true).gameObject.AddComponent<ClickRelay>().OnClick = SceneClick;
             _scenePic = _ui.Image("Pic", _sceneRoot, "office_0", 0, 0, W, H, null, true);
             _scenePic.gameObject.AddComponent<ClickRelay>().OnClick = SceneClick;
             _sceneTitleBg = _ui.Image("TitleBg", _sceneRoot, "tag_b3", 8, 8, 200, 18);
@@ -586,6 +588,10 @@ namespace BankOrBali.View
             if (sc.Who != null) Ui.Move(_whoTag, Ui.Pos(_whoTag).x, Ui.Pos(_sceneBox).y - 12);
             string pic = _scenePicName + "_" + Frame;
             _ui.SetSprite(_scenePic, _ui.Has(pic) ? pic : _scenePicName + "_0");
+            // Свои сцены 320×180 — ×2 на весь экран; сцена дизайнера — ×1, как нарисована, по центру сверху
+            var ps = _scenePic.sprite;
+            if (ps != null && ps.rect.width != W / 2) Ui.Place(_scenePic.rectTransform, (W - ps.rect.width) / 2, 0, ps.rect.width, ps.rect.height);
+            else Ui.Place(_scenePic.rectTransform, 0, 0, W, H);
             string shown = _sceneTyper.Step(dt, (ch, i) => Say(_sceneFaceName, null, ch, i, _sceneTyper.Full));
             Ui.SetText(_sceneText, shown);
             if (_sceneFaceName != null) _ui.SetSprite(_sceneFace, FaceFrame(_sceneFaceName, !_sceneTyper.Done, 0.7f));
@@ -674,7 +680,7 @@ namespace BankOrBali.View
                     var t = _ui.Label("T", _sceneRows, r.Text, 248, y, 226, 24, r.Good ? Ui.Green : Ui.RedDark);
                     float h = Mathf.Max(_ui.Measure(r.Name, 140), _ui.Measure(r.Service, 100), _ui.Measure(r.Text, 226), 12) + 3;
                     y += h;
-                    _ui.Image("L", _sceneRows, "pixel", 0, y - 2, 474, 1, Ui.C("c9b593"));
+                    _ui.Image("L", _sceneRows, "pixel", 0, y - 2, 474, 1, Ui.C("d6c0c7"));
                 }
             }
             Ui.Place(_sheetInfo.rectTransform, 14, 34 + Mathf.Min(y, 214), 474, 270 - Mathf.Min(y, 214));
