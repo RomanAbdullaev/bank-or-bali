@@ -13,8 +13,8 @@ SKIN = {
     '4': ('a26342', '94432e', '80432e', '6c2418', '2a191c'),
 }
 HAIR = {
-    'black': ('6a4d58', '402b2f', '2d1b1e', '2a191c'),
-    'dark': ('6a4d58', '402b2f', '2d1b1e', '2a191c'),
+    'black': ('415069', '2f2a36', '221a22', '161016'),
+    'dark': ('80543f', '5a382c', '432820', '2a191c'),
     'brown': ('ae6942', '99543a', '80432e', '55160c'),
     'blond': ('fce497', 'debd52', 'cd8d59', 'ae6942'),
     'red': ('cb7053', 'b86640', '94432e', '6c2418'),
@@ -38,7 +38,15 @@ CLOTH = {
     'brass': ('ffc086', 'cd8d59', 'ae6942', '80432e'), 'gold': ('fce497', 'debd52', 'cd8d59', 'ae6942'),
     'yellow': ('fce497', 'debd52', 'cd8d59', 'ae6942'), 'lamp': ('fff0d9', 'fce497', 'debd52', 'cd8d59'),
 }
-IRIS = [('456fa6', '263b84'), ('5e6c37', '3c4a31'), ('99543a', '55160c'), ('997d84', '6a4d58'), ('81b7e2', '456fa6')]
+IRIS = {'blue': ('4f86c6', '263b84'), 'green': ('6f9a3e', '3c4a31'), 'brown': ('99543a', '55160c'),
+        'grey': ('997d84', '6a4d58'), 'hazel': ('cd8d59', '80432e')}
+# форма глаза: полуширина, полувысота, полуширина радужки, наклон (внешний угол: + вниз, - вверх)
+EYE = {'big': (8.5, 5.5, 3, 0), 'small': (5, 2.6, 2, 0), 'narrow': (8, 2.2, 2, 0), 'round': (6, 5, 2.5, 0),
+       'droopy': (7.5, 3.4, 2.5, 2.5), 'cat': (8, 3.4, 2.5, -3)}
+LIP_W = {'narrow': 6, 'medium': 10, 'wide': 15, 'full': 10, 'thin': 11}
+# голова: полуширина, полувысота, центр по y, показатель кривой сверху и снизу (меньше 2 — острый подбородок, больше — квадратный)
+HEAD = {'oval': (29, 38, 50, 2, 2), 'round': (33, 36, 51, 2.1, 2.2), 'square': (31, 37, 50, 2.2, 3.4),
+        'long': (26, 41, 51, 2.1, 2.4), 'heart': (31, 39, 50, 2.1, 1.55)}
 SCLERA, PUPIL, SHINE = 'ffffff', '060546', 'ffffff'
 LIPS = ('c03a5b', '9e1e26', '820f0f', '5b1018')
 MOUTH_IN, TEETH, TONGUE = '5b1018', 'fff0d9', 'c03a5b'
@@ -101,12 +109,94 @@ def seed_of(lk):
 
 
 class Head:
-    def __init__(self, fat):
-        self.cx, self.cy = 64, 50
-        self.rx, self.ry = (33, 38) if fat else (29, 38)
+    def __init__(self, shape, fat):
+        self.rx, self.ry, self.cy, self.top, self.jaw = HEAD.get(shape, HEAD['oval'])
+        self.cx = 64
+        if fat:
+            self.rx += 3
+            self.jaw = max(self.jaw, 2.3)
 
-    def inside(self, x, y, pad=0):
-        return ((x + .5 - self.cx) / (self.rx + pad)) ** 2 + ((y + .5 - self.cy) / (self.ry + pad)) ** 2 <= 1
+    def inside(self, x, y, pad=0, dx=0, dy=0):
+        u = abs(x + .5 - self.cx - dx) / (self.rx + pad)
+        v = (y + .5 - self.cy - dy) / (self.ry + pad)
+        n = self.jaw if v > 0 else self.top
+        return u ** n + abs(v) ** n <= 1
+
+    def paint(self, im, r):
+        for y in range(S):
+            for x in range(S):
+                if self.inside(x, y):
+                    im.set(x, y, r[2] if not self.inside(x, y, 0, -6, -5) else r[0] if not self.inside(x, y, 0, 2, 2) else r[1])
+
+
+def braid(im, pts, r, hr, tie):
+    """Коса: звенья внахлёст, у каждого — тень снизу; на конце резинка."""
+    n = len(pts)
+    for i, (x, y) in enumerate(pts):
+        blob(im, x + (2 if i % 2 else -2), y, r, r * .8, hr)
+        thick(im, [(x - r + 2, y + 1), (x, y + 4), (x + r - 2, y + 1)], hr[3], 1)
+    x, y = pts[-1]
+    im.rect(int(x - 4), int(y + 4), 9, 3, tie)
+
+
+def draw_nose(im, kind, sk):
+    """Возвращает низ носа."""
+    if kind == 'small':
+        thick(im, [(61, 63), (64, 64), (67, 63)], sk[3], 2); im.rect(62, 59, 3, 2, sk[0])
+        return 65
+    if kind == 'long':
+        thick(im, [(68, 48), (69, 62), (71, 68), (66, 71)], sk[3], 2); im.rect(59, 69, 4, 2, sk[3])
+        im.rect(62, 52, 3, 14, sk[0])
+        return 71
+    if kind == 'wide':
+        ell(im, 64, 63, 11, 5, sk[2]); ell(im, 63, 61, 6, 5, sk[1]); im.rect(60, 58, 4, 3, sk[0])
+        im.rect(57, 65, 5, 2, sk[4]); im.rect(67, 65, 5, 2, sk[4])
+        thick(im, [(53, 62), (54, 66)], sk[3], 2); thick(im, [(75, 62), (74, 66)], sk[3], 2)
+        return 67
+    if kind == 'hook':
+        thick(im, [(67, 47), (72, 54), (71, 62), (67, 69), (62, 68)], sk[3], 2); im.rect(64, 50, 3, 7, sk[0]); im.rect(62, 60, 3, 5, sk[0])
+        im.rect(58, 65, 3, 2, sk[3])
+        return 70
+    if kind == 'snub':
+        ell(im, 64, 61, 6, 5, sk[2]); ell(im, 63, 60, 5, 4, sk[1]); im.rect(61, 57, 3, 2, sk[0])
+        im.rect(60, 63, 3, 2, sk[4]); im.rect(66, 63, 3, 2, sk[4])
+        return 65
+    thick(im, [(67, 52), (69, 62), (66, 65)], sk[3], 2)
+    im.rect(58, 65, 4, 2, sk[3]); im.rect(67, 65, 4, 2, sk[3]); im.rect(61, 56, 3, 6, sk[0])
+    return 67
+
+
+def draw_facial(im, hd, kind, hr, sk, my, hw):
+    """Щетина, усы, борода. Рот рисуется после."""
+    if kind == 'stubble':
+        for y in range(58, 96):
+            for x in range(26, 102):
+                if hd.inside(x, y, -1) and y > 62 + (30 - abs(x - 64)) * .28 and (x + y) % 2 == 0:
+                    im.set(x, y, sk[3] if (x // 2 + y) % 3 else hr[2])
+        return
+    if kind in ('beard', 'fullbeard'):
+        low = 112 if kind == 'fullbeard' else 100
+        for y in range(54, low):
+            for x in range(24, 104):
+                a = abs(x + .5 - 64)
+                body = hd.inside(x, y, 2) or (kind == 'fullbeard' and y > 74 and a < 25 * (1 - ((y - 74) / 38) ** 2) ** .5)
+                if body and y > 57 + max(0, 24 - a) * .55:
+                    im.set(x, y, hr[2] if x > 80 or y > low - 8 else hr[1])
+        for i in range(9):
+            x = 42 + i * 5.5
+            thick(im, [(x, 80 + i % 3 * 2), (64 + (x - 64) * .8, 90 + i % 2 * 3)], hr[0 if i % 3 == 0 else 3], 1)
+    if kind == 'goatee':
+        ell(im, 64, my + 11, 10, 9, hr[1]); ell(im, 67, my + 13, 7, 7, hr[2]); thick(im, [(60, my + 7), (61, my + 15)], hr[0], 1)
+        for s in (-1, 1):
+            thick(im, [(64 + s * (hw + 2), my - 3), (64 + s * (hw + 2), my + 5), (64 + s * 8, my + 9)], hr[1], 3)
+    if kind != 'none':
+        w = max(12, hw + 2)
+        im.poly([(64 - w, my - 2), (58, my - 7), (64, my - 6), (70, my - 7), (64 + w, my - 2), (64 + w - 3, my - 1), (64, my - 3), (64 - w + 3, my - 1)], hr[1])
+        thick(im, [(64 - w + 1, my - 2), (64, my - 4), (64 + w - 1, my - 2)], hr[2], 1)
+    if kind == 'handlebar':
+        for s in (-1, 1):
+            thick(im, [(64 + s * 5, my - 5), (64 + s * 13, my - 2), (64 + s * 20, my - 4), (64 + s * 22, my - 9)], hr[1], 3)
+            thick(im, [(64 + s * 6, my - 3), (64 + s * 13, my), (64 + s * 20, my - 2)], hr[2], 1)
 
 
 def portrait(lk, silhouette=False):
@@ -117,22 +207,29 @@ def portrait(lk, silhouette=False):
     fat, age = lk.get('fat', False), lk.get('age', 0) or 0
     st = lk.get('style', 'short')
     seed = seed_of(lk)
-    hd = Head(fat)
+    hd = Head(lk.get('head', 'oval'), fat)
     im = Img(S, S)
 
     # ---------- волосы сзади (длинные, каре, кудри, хвост) ----------
-    if st in ('long', 'bob', 'curly', 'pony') and (g == 'f' or st == 'long'):
-        if st == 'long':
-            blob(im, 64, 64, 42, 50, hr)
-            im.rect(24, 64, 80, 40, hr[2])
-        elif st == 'bob':
-            blob(im, 64, 50, 40, 38, hr)
-        elif st == 'curly':
-            for (cx, cy, r) in [(30, 40, 16), (98, 40, 16), (34, 66, 15), (94, 66, 15), (40, 84, 12), (88, 84, 12)]:
-                blob(im, cx, cy, r, r, hr)
-        else:
-            blob(im, 64, 46, 37, 36, hr)
-            blob(im, 104, 66, 10, 22, hr)
+    if st in ('long', 'part'):
+        blob(im, 64, 64, 42, 50, hr)
+        im.rect(24, 64, 80, 40, hr[2])
+    elif st == 'wavy':
+        blob(im, 64, 56, 40, 46, hr)
+        for i in range(5):
+            blob(im, 28 - i % 2 * 4, 44 + i * 13, 11, 10, hr); blob(im, 100 + i % 2 * 4, 44 + i * 13, 11, 10, hr)
+    elif st == 'medium':
+        blob(im, 64, 50, hd.rx + 9, 38, hr)
+        im.rect(64 - hd.rx - 8, 52, (hd.rx + 8) * 2, 28, hr[2])
+    elif st == 'bob':
+        blob(im, 64, 50, 40, 38, hr)
+        im.rect(25, 54, 78, 26, hr[2])
+    elif st == 'curly' and g == 'f':
+        for (cx, cy, r) in [(30, 40, 16), (98, 40, 16), (34, 66, 15), (94, 66, 15), (40, 84, 12), (88, 84, 12)]:
+            blob(im, cx, cy, r, r, hr)
+    elif st == 'pony':
+        blob(im, 64, 46, 37, 36, hr)
+        blob(im, 104, 66, 10, 24, hr); thick(im, [(103, 50), (106, 82)], hr[3], 1)
 
     # ---------- плечи и одежда ----------
     sw = 66 if fat else 60
@@ -192,7 +289,7 @@ def portrait(lk, silhouette=False):
 
     # ---------- голова (отдельный слой: пригодится, чтобы вырезать линию волос) ----------
     head = Img(S, S)
-    blob(head, hd.cx, hd.cy, hd.rx, hd.ry, sk)
+    hd.paint(head, sk)
     if fat:
         ell(head, 64, 80, 22, 9, sk[2]); ell(head, 62, 79, 20, 7, sk[1])
     # уши
@@ -251,17 +348,66 @@ def portrait(lk, silhouette=False):
         carve(70, 56, hd.rx - 2, 25)
         for i in range(6):
             thick(im, [(40 + i * 7, 22 + i), (58 + i * 7, 30)], hr[3 if i % 2 else 0], 1)
+    elif st == 'quiff':
+        blob(im, 64, 30, hd.rx + 3, 20, hr)
+        im.rect(64 - hd.rx - 2, 30, 5, 20, hr[2]); im.rect(64 + hd.rx - 3, 30, 5, 20, hr[2])
+        carve(64, 57, hd.rx - 2, 27)
+        blob(im, 56, 17, 24, 13, hr); blob(im, 78, 19, 18, 10, hr)
+        for i in range(5):
+            thick(im, [(40 + i * 9, 26), (46 + i * 9, 14), (58 + i * 8, 9 + i)], hr[3 if i % 2 else 0], 1)
+    elif st == 'spiky':
+        blob(im, 64, 30, hd.rx + 3, 20, hr)
+        for i in range(7):
+            x = 64 - hd.rx + i * hd.rx / 3
+            im.poly([(int(x - 8), 26), (int(x + 8), 26), (int(x + (i - 3) * 2), 3 + abs(i - 3) * 4)], hr[1 if i < 5 else 2])
+            thick(im, [(x + 2, 24), (x + (i - 3) * 2, 8 + abs(i - 3) * 4)], hr[3 if i % 2 else 0], 1)
+        im.rect(64 - hd.rx - 2, 30, 5, 18, hr[1]); im.rect(64 + hd.rx - 3, 30, 5, 18, hr[2])
+        carve(64, 58, hd.rx - 2, 27)
+    elif st in ('part', 'wavy', 'medium'):  # прямой пробор, лоб открыт
+        blob(im, 64, 31, hd.rx + 5, 25, hr)
+        for y in range(28, 72):
+            w = 11 if y < 60 else 9
+            im.rect(64 - hd.rx - 9, y, w + 4, 1, hr[1]); im.rect(64 + hd.rx + 5 - w, y, w + 4, 1, hr[2])
+        carve(64, 60, hd.rx - 6, 32)
+        for s in (-1, 1):
+            thick(im, [(64, 9), (64 + s * 16, 20), (64 + s * (hd.rx - 2), 42)], hr[0 if s < 0 else 3], 1)
+        thick(im, [(64, 7), (64, 26)], hr[3], 1)
+    elif st in ('braid', 'twin'):
+        blob(im, 64, 30, hd.rx + 4, 24, hr)
+        im.rect(64 - hd.rx - 3, 30, 6, 24, hr[1]); im.rect(64 + hd.rx - 3, 30, 6, 24, hr[2])
+        carve(64, 57, hd.rx - 4, 28)
+        for i in range(-2, 3):
+            thick(im, [(64 + i * 4, 8 + abs(i)), (64 + i * 13, 26 + abs(i) * 3)], hr[0 if i % 2 else 3], 1)
+        tie = CLOTH['red' if lk.get('cloth') not in ('red', 'redd', 'redl') else 'cyan'][1]
+        right = [(100 - i * .8, 66 + i * 8) for i in range(7)]
+        braid(im, right, 9, hr, tie)
+        if st == 'twin':
+            braid(im, [(128 - x, y) for x, y in right], 9, hr, tie)
+    elif st == 'pixie':
+        blob(im, 64, 30, hd.rx + 5, 24, hr)
+        im.rect(64 - hd.rx - 4, 30, 8, 28, hr[1]); im.rect(64 + hd.rx - 4, 30, 8, 24, hr[2])
+        carve(70, 58, hd.rx - 4, 24)
+        im.poly([(38, 24), (86, 22), (62, 38), (36, 46)], hr[1])
+        for i in range(4):
+            thick(im, [(80 - i * 6, 20 + i), (54 - i * 4, 34 + i * 2)], hr[0 if i % 2 else 3], 1)
     else:  # short, long, bob, pony
         blob(im, 64, 30, hd.rx + 4, 23, hr)
-        side = 26 if st == 'short' else 44
+        side = 22 if st == 'short' else 44
         im.rect(64 - hd.rx - 3, 30, 7, side, hr[1]); im.rect(64 + hd.rx - 4, 30, 7, side, hr[2])
-        if st in ('long', 'bob', 'pony'):
-            carve(66, 60, hd.rx - 5, 24)
-            im.poly([(36, 30), (62, 30), (54, 44), (38, 46)], hr[1])
+        if st == 'long':  # чёлка набок
+            carve(66, 60, hd.rx - 5, 26)
+            im.poly([(36, 28), (66, 26), (52, 40), (36, 48)], hr[1])
+        elif st == 'bob':  # густая прямая чёлка
+            carve(64, 64, hd.rx - 5, 26)
+            im.rect(64 - hd.rx + 2, 28, hd.rx * 2 - 4, 10, hr[1])
+            for i in range(7):
+                thick(im, [(42 + i * 7, 22), (42 + i * 7, 37)], hr[3 if i % 2 else 0], 1)
+        elif st == 'pony':  # гладко назад
+            carve(64, 58, hd.rx - 4, 30)
         else:
             carve(64, 57, hd.rx - 3, 25)
         for i in range(5):
-            thick(im, [(42 + i * 9, 16 + (i % 2) * 2), (46 + i * 9, 30)], hr[0 if i % 2 else 3], 1)
+            thick(im, [(42 + i * 9, 14 + (i % 2) * 2), (46 + i * 9, 24 if st == 'pony' else 29)], hr[0 if i % 2 else 3], 1)
 
     hat, hc = lk.get('hat'), ramp(CLOTH, lk.get('hatc'), 'red')
     if hat == 'scarf':  # платок закрывает волосы — рисуется до лица
@@ -273,31 +419,39 @@ def portrait(lk, silhouette=False):
 
     # ---------- лицо ----------
     ey = 50
-    ex = (50, 78)
-    brow = hr[3] if lk.get('hair') not in ('grey', 'white') else hr[3]
-    iris = IRIS[seed % len(IRIS)]
+    gap = 13 + seed % 3
+    ex = (64 - gap, 64 + gap)
+    brow = hr[3] if lk.get('hair') != 'blond' else hr[2]
+    iris = IRIS[lk.get('iris', 'brown')]
+    erx, ery, irx, tilt = EYE[lk.get('eyeshape', 'droopy')]
+    bk = lk.get('brow', 'flat')
+    bw = {'thin': 1, 'thick': 4, 'arched': 2, 'flat': 3, 'short': 3}[bk] + (1 if g == 'm' and bk in ('thin', 'arched') else 0)
+    by = ey - max(8, int(ery + 5))
     for i, x in enumerate(ex):
-        s = -1 if i == 0 else 1
-        # брови
-        thick(im, [(x - 9, ey - 9 + (1 if s < 0 else 2)), (x, ey - 11), (x + 9, ey - 9 + (2 if s < 0 else 1))], brow, 3 if age >= 2 or g == 'm' else 2)
+        s = -1 if i == 0 else 1  # s — наружу
+        lid = lambda t, up: ey + tilt * t / 2 + up * ery * max(0, 1 - t * t) ** .5  # t: -1 внутренний угол, 1 внешний
+        inn, out, mid = {'thin': (0, 1, -2), 'thick': (0, 0, -1), 'arched': (0, 1, -3), 'flat': (0, 0, 0), 'short': (1, -1, 0)}[bk]
+        bl = 6 if bk == 'short' else 9
+        thick(im, [(x - s * bl, by + inn), (x + s * 2, by + mid), (x + s * bl, by + out)], brow, bw)
         if lk.get('blink'):
-            thick(im, [(x - 7, ey), (x, ey + 2), (x + 7, ey)], sk[4], 2)
-            if g == 'f':
-                im.set(x + s * 8, ey - 1, sk[4])
+            thick(im, [(x - s * erx, ey - tilt / 2), (x, ey + 2), (x + s * erx, ey + tilt / 2)], sk[4], 2)
             continue
-        r = 4 if lk.get('eyes') == 'wide' else 3
-        ell(im, x, ey, 7, r, SCLERA)
-        im.rect(x - 2, ey - r + 1, 4, r * 2 - 1, iris[0]); im.rect(x - 2, ey - r + 1, 4, 2, iris[1])
-        im.rect(x - 1, ey - 1, 2, 2, PUPIL); im.set(x - 2, ey - r + 1, SHINE)
-        thick(im, [(x - 8, ey - r + 1), (x, ey - r - 1), (x + 8, ey - r + 1)], sk[4], 2)  # веко
+        for px in range(int(x - erx - 1), int(x + erx + 2)):
+            t = (px + .5 - x) * s / erx
+            if abs(t) > 1:
+                continue
+            for py in range(int(ey - ery - 4), int(ey + ery + 5)):
+                if lid(t, -1) <= py + .5 <= lid(t, 1):
+                    q = ((px + .5 - x) / irx) ** 2 + ((py + .5 - ey) / max(irx, 2.5)) ** 2
+                    im.set(px, py, PUPIL if q < .2 else iris[1] if q <= 1 and py < ey - 1 else iris[0] if q <= 1 else SCLERA)
+        im.set(int(x - 2), int(ey - min(2, ery - 1)), SHINE)
+        thick(im, [(x + s * t * erx, lid(t, -1) - 1) for t in (-1.05, -.6, 0, .6, 1.1)], sk[4], 2)
         if g == 'f':
-            im.set(x + s * 9, ey - r, sk[4]); im.set(x + s * 10, ey - r - 1, sk[4])
-        if lk.get('eyes') == 'tired' or age >= 2:
-            thick(im, [(x - 6, ey + r + 2), (x + 6, ey + r + 2)], sk[3], 1)
+            thick(im, [(x + s * erx, lid(1, -1) - 1), (x + s * (erx + 3), lid(1, -1) - 4)], sk[4], 1)
+        if lk.get('eyes') == 'tired' or age >= 2 or lk.get('eyeshape') == 'droopy':
+            thick(im, [(x - 5, ey + ery + 3), (x + 5, ey + ery + 3 + tilt * s / 3)], sk[3], 1)
     # нос
-    thick(im, [(67, 52), (69, 62), (66, 65)], sk[3], 2)
-    im.rect(58, 65, 4, 2, sk[3]); im.rect(67, 65, 4, 2, sk[3])
-    im.rect(61, 56, 3, 6, sk[0])
+    nose_y = draw_nose(im, lk.get('nose', 'medium'), sk)
     # румянец
     if g == 'f' or lk.get('blush'):
         ell(im, 44, 64, 6, 3, sk[2]); ell(im, 84, 64, 6, 3, sk[2])
@@ -310,36 +464,35 @@ def portrait(lk, silhouette=False):
                 thick(im, [(52, y + 1), (64, y), (76, y + 1)], sk[3], 1)
         thick(im, [(38, 50), (40, 54)], sk[3], 1); thick(im, [(90, 50), (88, 54)], sk[3], 1)
     # рот
-    my = 74
-    lips = LIPS if g == 'f' and (seed >> 4) % 2 else (sk[3], sk[3], sk[4], sk[4])
+    my = max(74, nose_y + 6)
+    lw = lk.get('lips', 'medium')
+    hw = LIP_W[lw]
+    red = g == 'f' and lk.get('lipstick')
+    lips = LIPS if red else (sk[2], sk[3], sk[3], sk[4])
+    fc = lk.get('facial', 'none')
+    draw_facial(im, hd, fc, hr, sk, my, hw)
     m = lk.get('mouth', 'flat')
     if lk.get('talk'):
-        ell(im, 64, my, 8, 5, MOUTH_IN)
-        im.rect(58, my - 4, 12, 2, TEETH)
-        ell(im, 65, my + 3, 4, 2, TONGUE)
-        ring(im, 64, my, 9, 6, 1, lips[1])
+        tw = max(6, hw - 2)
+        ell(im, 64, my + 1, tw, 5, MOUTH_IN)
+        im.rect(64 - tw + 3, my - 3, tw * 2 - 6, 2, TEETH)
+        ell(im, 65, my + 4, tw // 2, 2, TONGUE)
+        ring(im, 64, my + 1, tw + 1, 6, 2 if lw == 'full' or red else 1, lips[1])
     elif m == 'grin':
-        im.rect(54, my - 3, 20, 6, TEETH)
-        im.hline(54, 73, my, 'eee2e6')
-        thick(im, [(52, my - 4), (64, my - 3), (76, my - 4)], lips[2], 1)
-        thick(im, [(53, my + 3), (64, my + 5), (75, my + 3)], lips[2], 1)
+        im.poly([(64 - hw, my - 3), (64 + hw, my - 3), (64 + hw - 4, my + 3), (64 - hw + 4, my + 3)], TEETH)
+        thick(im, [(64 - hw - 1, my - 4), (64, my - 2), (64 + hw + 1, my - 4)], lips[3], 1)
+        thick(im, [(64 - hw, my - 2), (64 - hw + 4, my + 3), (64, my + 5), (64 + hw - 4, my + 3), (64 + hw, my - 2)], lips[2], 2)
     else:
-        c = {'smile': [(53, my - 3), (58, my), (64, my + 1), (70, my), (75, my - 3)],
-             'frown': [(53, my + 2), (58, my - 1), (64, my - 1), (70, my - 1), (75, my + 2)]}.get(m, [(54, my), (64, my), (74, my)])
-        if lips is LIPS:
-            ell(im, 64, my + 2, 8, 3, lips[1]); ell(im, 64, my - 1, 8, 2, lips[2])
-        thick(im, c, lips[2] if lips is not LIPS else lips[3], 2)
-    # борода и усы
-    if lk.get('beard'):
-        for y in range(56, 100):
-            for x in range(26, 102):
-                if hd.inside(x, y, 1) and y > 58 + abs(x - 64) * .15 and not (abs(x - 64) < 10 and my - 5 < y < my + 5):
-                    im.set(x, y, hr[1] if (x + y) % 5 else hr[2])
-        if lk.get('talk'):
-            ell(im, 64, my, 7, 4, MOUTH_IN)
-    if lk.get('mustache') or lk.get('beard'):
-        im.poly([(50, my - 4), (64, my - 9), (78, my - 4), (76, my - 1), (64, my - 5), (52, my - 1)], hr[1])
-        thick(im, [(52, my - 2), (64, my - 6), (76, my - 2)], hr[2], 1)
+        u = max(2, hw // 4)
+        l, r, c = {'smile': (-u, -u, 1), 'frown': (u, u, -1), 'smirk': (1, -u - 1, 0)}.get(m, (0, 0, 0))
+        if red or lw == 'full':
+            h = 4 if lw == 'full' else 2 if lw == 'thin' else 3
+            ell(im, 64, my + 2 + c, hw - 1, h, lips[1]); ell(im, 60, my - 1 + c, hw * .6, h - 1, lips[2]); ell(im, 68, my - 1 + c, hw * .6, h - 1, lips[2])
+            im.rect(60, my + 3 + c, 5, 1, lips[0])
+        elif lw != 'thin' and fc not in ('beard', 'fullbeard', 'goatee'):
+            thick(im, [(64 - hw // 2, my + 5 + c), (64 + hw // 2, my + 5 + c)], sk[2], 2)  # тень под губой
+        line = lips[3] if fc in ('none', 'stubble', 'mustache', 'handlebar') or red else sk[2]
+        thick(im, [(64 - hw, my + l), (64 - hw // 2, my + c), (64 + hw // 2, my + c), (64 + hw, my + r)], line, 1 if lw == 'thin' else 2)
     # очки
     gl = lk.get('glasses')
     if gl:

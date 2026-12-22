@@ -13,6 +13,7 @@ sys.path.insert(0, os.path.dirname(__file__))
 from pix import Img, PAL, rgb, load_png, shrink  # noqa: E402
 from faces import face, look_random, NAMED, look_from_words  # noqa: E402
 from portraits import portrait  # noqa: E402
+import traits  # noqa: E402
 import scenes  # noqa: E402
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
@@ -771,16 +772,17 @@ def face3(lk, name):
 def all_faces():
     rng = random.Random(42)
     for g in 'mf':
-        for i in range(24):
-            face3(look_random(rng, g), '%s%02d' % (g, i))
+        for i, lk in enumerate(traits.crowd([look_random(rng, g) for _ in range(24)], g)):
+            face3(lk, '%s%02d' % (g, i))
     for k, v in NAMED.items():
-        face3(v, k)
+        face3(traits.single(v, k), k)
     chars = json.load(open(os.path.join(ROOT, 'data', 'characters.json'), encoding='utf-8'))['chars']
     for ch in chars:
         if ch.get('kind') in ('Обычный', 'Пасхалка'):
             name = ch.get('name', '')
             g = guess_gender(name)
-            face3(look_from_words(ch.get('look') or {}, g, random.Random(ch['id'])), 'c_' + ch['id'])
+            look = look_from_words(ch.get('look') or {}, g, random.Random(ch['id']))
+            face3(traits.single(look, 'c_' + ch['id'], words=True), 'c_' + ch['id'])
 
 
 def guess_gender(full):
@@ -789,7 +791,7 @@ def guess_gender(full):
         w = w.lower()
         if w.endswith(('ова', 'ева', 'ина', 'ая', 'ская')):
             return 'f'
-    male_a = {'никита', 'илья', 'кузьма', 'фома', 'лука', 'саша', 'миша', 'гоша', 'лёша', 'толя', 'коля', 'петя', 'вася', 'дима', 'серёжа', 'палыч'}
+    male_a = {'никита', 'илья', 'кузьма', 'фома', 'лука', 'саша', 'шура', 'миша', 'гоша', 'лёша', 'толя', 'коля', 'петя', 'вася', 'дима', 'серёжа', 'палыч'}
     for w in parts:
         w = w.lower()
         if w.endswith(('а', 'я')) and w not in male_a:
