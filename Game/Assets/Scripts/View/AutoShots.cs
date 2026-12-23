@@ -34,9 +34,11 @@ namespace BankOrBali.View
         {
             if (!_taken.Add(name)) yield break;
             yield return null;
-            if (finish) root.FinishTyping();
+            // Дважды: после рассвета сцена строится кадром позже и только тогда начинает выезжать
+            for (int k = 0; finish && k < 2; k++) { root.FinishTyping(); yield return null; }
             yield return null;
             yield return new WaitForEndOfFrame();
+            foreach (var bad in LayoutCheck.Run(root.ScreenRect, root.Camera)) _report.Add($"FAIL layout {name}: {bad}");
             ScreenCapture.CaptureScreenshot(Path.Combine(_dir, $"{++_n:00}-{name}.png"));
             yield return null;
         }
@@ -90,17 +92,23 @@ namespace BankOrBali.View
             string shot = null;
             if (g.Phase == Phase.Scene && sc != null)
             {
-                if (sc.Kind == "summary") shot = g.Day == 1 ? "summary" : g.Day == 5 ? "week-summary-1" : null;
+                if (sc.Popup) shot = "popup-" + (sc.Choices.Count > 1 ? "choice-" : "") + (g.EventToday ?? "talk");
+                else if (sc.Kind == "summary") shot = g.Day == 1 ? "summary" : g.Day == 5 ? "week-summary-1" : null;
                 else if (sc.Title.StartsWith("ИТОГИ НЕДЕЛИ")) shot = "week-summary-" + g.Week;
                 else if (sc.Kind == "ending") shot = "ending";
-                else if (sc.Title.Contains("ОБЕД")) shot = g.Day <= 2 ? "lunch-" + g.Day : sc.Choices.Count > 1 ? "lunch-event" : null;
+                else if (sc.Title.Contains("ОБЕД")) shot = g.Day <= 5 ? "lunch-" + g.Day : sc.Choices.Count > 1 ? "lunch-event" : null;
                 else if (sc.Title.StartsWith("ВЕЧЕР")) shot = sc.Choices.Count == 4 ? "evening-pick" : g.Day == 5 ? "friday" : null;
                 else if (g.Day == 1) shot = "briefing";
+                else if (sc.Title.Contains("БРИФИНГ") && (g.Day == 2 || g.Day == 6 || g.Day == 7)) shot = "briefing-" + g.Day;
                 else if (g.Day == 20 && sc.Title.Contains("КАБИНЕТ ПАЛЫЧА")) shot = "final";
                 else if (sc.Title.StartsWith("УТРО")) shot = "morning";
             }
+            else if (g.Phase == Phase.Shift && c != null && c.Visit) shot = "visit";
             else if (g.Phase == Phase.Shift && c != null && !g.Busy)
             {
+                if (g.LightOut && !_taken.Contains("dark")) return "dark";
+                if (g.Hint != null && !g.InLesson && !_taken.Contains("hint-" + g.Day)) return "hint-" + g.Day;
+                if (g.Day == 16 && g.Mode == Mode.Normal && !c.Vip && !_taken.Contains("term-all")) return "term-all";
                 if (g.Mode == Mode.Mini) shot = "mini-" + g.Mini.ToString().ToLowerInvariant();
                 else if (g.Mode == Mode.Refuse) shot = g.Refusal != null ? "refuse-picked" : null;
                 else if (g.Mode == Mode.Bribe) shot = "bribe";
@@ -157,7 +165,15 @@ namespace BankOrBali.View
                 }
                 if (shot != null)
                 {
+                    if (shot == "briefing-2") yield return null;
+                    if (shot == "briefing-2")
+                        foreach (var part in new[] { 0.1f, 0.5f, 0.95f }) { root.HoldDawn(part); yield return Shot(root, "dawn-" + (int)(part * 100), false); }
                     yield return Shot(root, shot);
+                    // Все советы клиента и поля всех операций: самые длинные тексты стойки
+                    if (shot.StartsWith("hint-"))
+                        for (int k = 2; g.Hint != null; k++) { g.NextHint(); if (g.Hint != null) yield return Shot(root, shot + "-" + k); }
+                    if (shot == "hint-4" || shot == "term-all")
+                        foreach (var svc in g.Unlocked.ToArray()) { g.SelectOp(svc); yield return Shot(root, "term-" + svc + "-" + g.Day); }
                     if (shot == "counter-empty") yield return Check(root, "call");
                     if (!sceneChecked && g.Phase == Phase.Scene && g.Scene.Kind != "summary") { sceneChecked = true; yield return Check(root, "choice0"); }
                     bot.Step();

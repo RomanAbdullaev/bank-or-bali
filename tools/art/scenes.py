@@ -262,11 +262,6 @@ def smoke():
     im.rect(40, 30, 160, 8, 'slate4'); im.rect(44, 38, 4, 92, 'slate4'); im.rect(192, 38, 4, 92, 'slate4')
     for (x, c) in ((230, 'green'), (270, 'blue')):
         im.rect(x, 90, 32, 40, c); im.rect(x - 2, 86, 36, 6, 'slate4')
-    person(im, 'npc_tolik', 90, 76)
-    im.rect(130, 100, 10, 2, 'white'); im.set(141, 100, 'redl')
-    for k in range(6):
-        wob = 1 if (k + FRAME) % 4 in (1, 2) else 0
-        im.set(141 + k + wob, 96 - k * 3, 'fog'); im.set(142 + k + wob, 95 - k * 3, 'fog')
     rainfall(im, 200, 'slate4')
     return im
 

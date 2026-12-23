@@ -176,6 +176,7 @@ namespace BankOrBali.Core
             if (Day == 6) L.Add(b["day6"].Str);
             else if (Day % 5 == 1) L.Add(Txt.Fill(b["weekStart"].Str, "norm", Quota.need, "n", Quota.of) + (Week == 4 ? b["lastWeek"].Str : ""));
             else L.Add(b["dayLines"][Day % b["dayLines"].Count].Str);
+            if (S.UpBrief != null) { L.Add(b["upgrades"][S.UpBrief].Str); S.UpBrief = null; }
             if (Day % 5 == 1 && S.PortraitUp) L.Add(b["best"].Str);
             string svc = C.ServiceOrder.FirstOrDefault(s => C.G["services"][s]["day"].Int == Day);
             if (svc != null && b["svc"][svc].Exists) L.Add(b["svc"][svc].Str);
@@ -191,10 +192,9 @@ namespace BankOrBali.Core
             if (news.Count > 0) pages.Add(string.Join("\n\n", news));
             var memo = MemoBrief();
             if (S.ReprimandsInRow > 0) memo += "\n\n" + Txt.Fill(b["reprimand"][S.ReprimandsInRow > 1 ? 1 : 0].Str, "n", S.ReprimandsInRow);
-            pages.Add(memo);
             string quote = b["quotes"][(Day - 1) % b["quotes"].Count].Str;
             if ((Day - 1) % 5 == 0 && S.BossAnswer != null) quote += "\n\n" + b["hints"][S.BossAnswer].Str;
-            pages.Add(quote);
+            pages.Add(memo + "\n\n" + quote);
             var sc = Talk("briefing", Txt.Fill(St["titles"]["brief"].Str, "n", Day), St["titles"]["bossWho"].Str, "palych", pages.ToArray());
             sc.Choices.Add(new Choice { Label = C.Ui("toWork") });
             Show(sc);
@@ -212,10 +212,18 @@ namespace BankOrBali.Core
 
         private Client Pop() { var c = _queue[_queue.Count - 1]; _queue.RemoveAt(_queue.Count - 1); return c; }
 
+        /// <summary>Событие посреди смены — окно поверх терминала, одной страницей.</summary>
+        private Scene Popup(string title, params string[] text)
+        {
+            var sc = Talk("office", title, null, null, string.Join("\n\n", text.Where(t => !string.IsNullOrEmpty(t))));
+            sc.Popup = true;
+            return sc;
+        }
+
         /// <summary>Особый клиент с выбором (мама, друг): разговор у окна вместо документов.</summary>
         private void UniqueTalk(Client c)
         {
-            var sc = Talk("office", c.Name, c.Name, c.Face, c.Line("hello"));
+            var sc = Popup(c.Name, c.Line("hello"));
             foreach (var ch in c.Choices)
             {
                 var x = ch;
@@ -228,7 +236,7 @@ namespace BankOrBali.Core
                         if (x.Money != 0) S.Money = Math.Max(0, S.Money + x.Money);
                         Results.Add(new Result { Name = c.Name, Service = "unique", Outcome = x.Rep >= 0 ? Outcome.Ok : Outcome.Error, Seconds = c.Served });
                         S.LastOp = "honest";
-                        var r = Talk("office", c.Name, c.Name, c.Face, x.Reply);
+                        var r = Popup(c.Name, x.Reply);
                         r.Choices.Add(new Choice { Label = C.Ui("next"), Act = BackToShift });
                         Show(r);
                     },
@@ -281,7 +289,7 @@ namespace BankOrBali.Core
             if (type == "robbery") { S.RobberyDone = true; Robbery(); return; }
             EventType = type; _eventLeft = 2;
             if (type == "boss") { if (QueueEmpty && Current == null && !WaitLeave) EndHalf(); return; } // Палыч молча встал за спиной: сцены нет
-            var sc = Talk("office", E[type]["title"].Str, null, null, E[type]["text"].Str, E["note"].Str);
+            var sc = Popup(E[type]["title"].Str, E[type]["text"].Str, E["note"].Str);
             sc.Choices.Add(new Choice { Label = E["go"].Str, Act = type == "cb" ? (Action)CbAsk : BackToShiftQuiet });
             Show(sc);
         }
@@ -298,9 +306,9 @@ namespace BankOrBali.Core
             var E = Camp["shift"];
             string last = S.LastOp;
             if (last == null) { BackToShiftQuiet(); return; }
-            void After(string msg) { var a = Talk("office", E["cb"]["title"].Str, null, null, msg); a.Choices.Add(new Choice { Label = E["go"].Str, Act = BackToShiftQuiet }); Show(a); }
+            void After(string msg) { var a = Popup(E["cb"]["title"].Str, msg); a.Choices.Add(new Choice { Label = E["go"].Str, Act = BackToShiftQuiet }); Show(a); }
             var CN = E["numbers"]["cb"];
-            var sc = Talk("office", E["cb"]["title"].Str, null, null, E["cbAsk"].Str);
+            var sc = Popup(E["cb"]["title"].Str, E["cbAsk"].Str);
             sc.Choices.Add(new Choice
             {
                 Label = E["cbHonest"].Str,
@@ -326,9 +334,9 @@ namespace BankOrBali.Core
         private void Robbery()
         {
             var E = Camp["shift"];
-            void Done(string msg) { var a = Talk("office", E["robTitle"].Str, null, null, msg); a.Choices.Add(new Choice { Label = E["go"].Str, Act = BackToShiftQuiet }); Show(a); }
+            void Done(string msg) { var a = Popup(E["robTitle"].Str, msg); a.Choices.Add(new Choice { Label = E["go"].Str, Act = BackToShiftQuiet }); Show(a); }
             var RN = E["numbers"]["robbery"];
-            var sc = Talk("office", E["robbery"]["title"].Str, null, null, E["robbery"]["text"].Str);
+            var sc = Popup(E["robbery"]["title"].Str, E["robbery"]["text"].Str);
             sc.Choices.Add(new Choice { Label = E["robGive"].Str, Act = () => { AddRep(RN["giveRep"].Int); Done(E["robGiveText"].Str); } });
             sc.Choices.Add(new Choice
             {
@@ -434,14 +442,15 @@ namespace BankOrBali.Core
             if (S.Flags.Remove("shawarma")) text = D["shawarma"].Str;
             else if (S.Vals.TryGetValue("dish", out var dish) && St["evening"]["dishes"][dish].Exists) text = St["evening"]["dishes"][dish]["text"].Str;
             else text = _r.Pick(D["food"].Strings());
-            var sc = Talk("office", Txt.Fill(St["lunch"]["title"].Str, "place", D["title"].Str.ToUpperInvariant()), null, null, text);
+            var sc = Talk("mug", Txt.Fill(St["lunch"]["title"].Str, "place", D["title"].Str.ToUpperInvariant()), null, null, text);
             sc.Choices.Add(new Choice { Label = C.Ui("toWork") });
             Show(sc);
         }
 
-        private void LunchPlaque(string place, string name, string text, string face = null, string who = null)
+        private void LunchPlaque(string place, string name, string text, string face = null, string who = null, string guest = null)
         {
             var sc = Talk(LunchBg[place], Txt.Fill(St["lunch"]["title"].Str, "place", name.ToUpperInvariant()), who, face, text);
+            sc.Guest = guest;
             sc.Choices.Add(new Choice { Label = C.Ui("toWork") });
             Show(sc);
         }
@@ -460,7 +469,7 @@ namespace BankOrBali.Core
             foreach (var o in EvOpts(ev))
             {
                 var opt = o;
-                sc.Choices.Add(new Choice { Label = EvLabel(opt), Act = () => LunchPlaque(place, name, EvRun(opt, new EvX()) ?? "") });
+                sc.Choices.Add(new Choice { Label = EvLabel(opt), Act = () => LunchPlaque(place, name, EvRun(opt, new EvX()) ?? "", guest: face) });
             }
             Show(sc);
         }
@@ -493,7 +502,7 @@ namespace BankOrBali.Core
             S.Money += (int)wage;
             S.WeekErr += Results.Count(r => ErrRes.Contains(r.Outcome));
             CountWeek();
-            if (up != null) S.UpNote = sm["upgrades"][up][0].Str;
+            if (up != null) { S.UpNote = sm["upgrades"][up][0].Str; S.UpBrief = up; }
             var sc = new Scene { Kind = "summary", Bg = "office", Title = Txt.Fill(C.Ui("summaryTitle"), "n", Day), Rows = SummaryRows };
             sc.Info.Add(Txt.Fill(sm["done"].Str, "done", done, "norm", norm));
             sc.Info.Add(ok ? sm["ok"].Str : mercy ? sm["mercy"].Str : sm["fail"].Str);
@@ -745,7 +754,7 @@ namespace BankOrBali.Core
             EndingId = "ownlife";
             var F2 = Camp["ends"]["free"];
             var frames = F2["frames"].Strings().Select(EndText).ToList();
-            void After(string txt) => ShowFrames(F2["title"].Str, new List<string> { txt, F2["last"].Str }, new List<string> { "street", "office" }, null);
+            void After(string txt) => ShowFrames(F2["title"].Str, new List<string> { txt, F2["last"].Str }, new List<string> { "street", "newclerk" }, null);
             void Choose()
             {
                 var sc = Talk("ending", F2["jarTitle"].Str, null, null);

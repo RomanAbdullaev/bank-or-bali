@@ -30,6 +30,7 @@ namespace BankOrBali.View
         private readonly Dictionary<string, RectTransform> _targets = new Dictionary<string, RectTransform>();
         public RectTransform Target(string id) => _targets.TryGetValue(id, out var rt) && rt != null && rt.gameObject.activeInHierarchy ? rt : null;
         public Camera Camera => _cam;
+        public RectTransform ScreenRect => _screen;
 
 #if BOB_TRIAL
         /// <summary>Сборка для тестировщиков (tools/unity.ps1 build-trial): только учебная неделя, своё сохранение.</summary>
@@ -80,6 +81,9 @@ namespace BankOrBali.View
         /// <summary>Допечатать текст и доиграть анимации сразу (самопроверка снимает экран без ожидания).</summary>
         public void FinishTyping()
         {
+            _dawnT = 0;
+            Ui.Show(_dawnRoot, false);
+            _popTyper.Finish();
             if (Game.Scene != null && Game.Scene.Pages.Count > 0)
             {
                 _page = Game.Scene.Pages.Count - 1;
@@ -117,8 +121,10 @@ namespace BankOrBali.View
 
             BuildCounter();
             BuildScene();
+            BuildPopup();
             BuildCreate();
             BuildTitle();
+            BuildDawn();
             BuildMenu();
             _fade = _ui.Image("Fade", _screen, "pixel", 0, 0, W, H, Ui.Ink);
             // Свой пиксельный курсор поверх всего (системный скрыт): стрелка, рука, кулак, лупа
@@ -145,8 +151,12 @@ namespace BankOrBali.View
             bool shift = Game.Phase == Phase.Shift;
             bool scene = Game.Phase == Phase.Scene && Game.Scene != null;
             bool create = scene && Game.Scene.Kind == "create";
+            // Событие смены — окно поверх терминала: стойка остаётся на экране
+            bool popup = scene && Game.Scene.Popup;
+            if (popup) { scene = false; shift = true; }
+            WatchDay();
             // Смена экрана — переход растворением
-            string key = Game.Phase + ":" + (scene ? Game.Scene.Seq.ToString() : "") + ":" + (shift ? Game.Day + "/" + Game.Half : "");
+            string key = (shift ? "Shift" : Game.Phase.ToString()) + ":" + (scene ? Game.Scene.Seq.ToString() : "") + ":" + (shift ? Game.Day + "/" + Game.Half : "");
             if (key != _screenKey)
             {
                 bool bigChange = _screenKey == "" || !scene || _lastWasScene != true || (scene && Game.Scene.Bg != _lastBg);
@@ -157,14 +167,17 @@ namespace BankOrBali.View
             }
             Ui.Show(_titleRoot, Game.Phase == Phase.Title);
             Ui.Show(_createRoot, create);
-            Ui.Show(_sceneRoot, scene && !create);
+            Ui.Show(_sceneRoot, scene && !create && !DawnOn);
             Ui.Show(_counterRoot, shift);
             _sfx.Ambience(shift && !_menuOpen, Game.Weather);
             _sfx.Music(!shift && !_menuOpen);
-            if (scene && !create) RefreshScene(dt);
+            Ui.Show(_popRoot, popup);
+            if (scene && !create && !DawnOn) RefreshScene(dt);
             if (create) RefreshCreate();
             if (shift) RefreshCounter(dt); else ResetClientView(); // после обеда за стойкой не остаётся прежний клиент
+            if (popup) RefreshPopup(dt);
             if (Game.Phase == Phase.Title) RefreshTitle(dt);
+            StepDawn(dt);
             Ui.Show(_menuBtn, Game.Phase != Phase.Title && !create);
             if (_menuOpen) RefreshMenu();
             _tw.Step(dt);
@@ -475,14 +488,14 @@ namespace BankOrBali.View
 
         // ================= Сцены дня =================
         private RectTransform _sceneRoot, _sceneSheet, _sceneRows, _choiceBox;
-        private Image _scenePic, _sceneFace, _sceneFaceBg, _sceneBox, _sceneTitleBg, _whoTag;
-        private Text _sceneTitle, _sceneWho, _sceneText, _sceneMore, _sheetTitle, _sheetInfo;
+        private Image _scenePic, _sceneGuest, _sceneCook, _sceneFace, _sceneFaceBg, _sceneBox, _sceneTitleBg, _whoTag;
+        private Text _sceneTitle, _sceneWho, _sceneText, _sheetTitle, _sheetInfo;
         private int _sceneSeen = -1, _page;
         private string _scenePicName, _sceneFaceName;
         private readonly Typer _sceneTyper = new Typer();
         private readonly List<Button> _choiceBtns = new List<Button>();
         private Text _choiceCursor;
-        private Button _sheetBtn;
+        private Button _sheetBtn, _scenePageBtn;
         private int _choiceSel;
 
         // Окно текста — низкое, чтобы не закрывать картинку; кнопки выбора — внутри окна, справа внизу
@@ -493,19 +506,21 @@ namespace BankOrBali.View
         {
             _sceneRoot = Ui.Rect("SceneScreen", _screen, 0, 0, W, H);
             // Подложка — для сцен дизайнера, которые меньше экрана (кабинет 512×300)
-            _ui.Image("Back", _sceneRoot, "pixel", 0, 0, W, H, Ui.Ink, true).gameObject.AddComponent<ClickRelay>().OnClick = SceneClick;
+            _ui.Image("Back", _sceneRoot, "pixel", 0, 0, W, H, Ui.Ink, true);
             _scenePic = _ui.Image("Pic", _sceneRoot, "office_0", 0, 0, W, H, null, true);
-            _scenePic.gameObject.AddComponent<ClickRelay>().OnClick = SceneClick;
+            _sceneCook = _ui.Image("Cook", CookBox(), "big_valya", 0, 5, 128, 128);
+            _sceneGuest = _ui.Image("Guest", _sceneRoot, null, GuestPos.x, GuestPos.y, 128, 128);
             _sceneTitleBg = _ui.Image("TitleBg", _sceneRoot, "tag_b3", 8, 8, 200, 18);
             _sceneTitle = _ui.Label("Title", _sceneTitleBg.transform, "", 6, 2, 300, 14, Ui.Ink, TextAnchor.UpperLeft, true);
             _sceneBox = _ui.Image("Box", _sceneRoot, "dlg_b4", BoxX, _boxY, BoxW, _boxH, null, true);
-            _sceneBox.gameObject.AddComponent<ClickRelay>().OnClick = SceneClick;
+            _sceneBox.gameObject.AddComponent<ClickRelay>().OnClick = () => _sceneTyper.Finish(); // клик только допечатывает текст
             _sceneFaceBg = _ui.Image("FaceBg", _sceneBox.transform, "panel_b3", 8, 10, 50, 58);
             _sceneFace = _ui.Image("Face", _sceneFaceBg.transform, null, 5, 5, 40, 48);
             _whoTag = _ui.Image("WhoTag", _sceneRoot, "tag_b3", BoxX + 64, _boxY - 12, 100, 16);
             _sceneWho = _ui.Label("Who", _whoTag.transform, "", 6, 1, 300, 14, Ui.Ink, TextAnchor.UpperLeft, true);
             _sceneText = _ui.Label("Text", _sceneBox.transform, "", 66, 10, 548, 50, Ui.Paper);
-            _sceneMore = _ui.Label("More", _sceneBox.transform, "▾", BoxW - 18, BoxBaseH - 16, 12, 12, Ui.Gold);
+            _scenePageBtn = _ui.Button("Page", _sceneBox.transform, "amber", U("next"), BoxW - 96, BoxBaseH - 26, 84, 20, Ui.Ink, ScenePage);
+            _targets["page"] = (RectTransform)_scenePageBtn.transform;
             _choiceBox = Ui.Rect("Choices", _sceneBox.transform, 0, 0, BoxW, BoxBaseH);
             _targets["scene"] = (RectTransform)_sceneBox.transform;
 
@@ -521,18 +536,31 @@ namespace BankOrBali.View
             _targets["sheet"] = (RectTransform)_sheetBtn.transform;
         }
 
-        private void SceneClick()
+        // Собеседник в столовой сидит за столом (стол нарисован на y 260)
+        private static readonly Vector2 GuestPos = new Vector2(112, 132);
+        // Тётя Валя — за раздачей (прилавок на y 120)
+        private RectTransform CookBox()
+        {
+            var r = Ui.Rect("CookBox", _sceneRoot, 404, 0, 128, 120);
+            r.gameObject.AddComponent<RectMask2D>();
+            return r;
+        }
+        // Курилка: собеседник под навесом, низ портрета прячет окно реплики
+        private static readonly Vector2 SmokePos = new Vector2(176, 160);
+
+        /// <summary>Кнопка «Дальше» (или пробел): страницы сцены листает только она.</summary>
+        private void ScenePage()
         {
             if (!_sceneTyper.Done) { _sceneTyper.Finish(); return; }
             var sc = Game.Scene;
-            if (sc != null && _page < sc.Pages.Count - 1) { _page++; _sceneTyper.Set(sc.Pages[_page]); _sfx.Play("page"); return; }
-            // Гипотеза плейтеста: клик в любом месте листает дальше — если выбор единственный, он и срабатывает
-            if (sc != null && sc.Kind != "summary" && sc.Choices.Count == 1 && sc.Choices[0].Enabled) { _sfx.Play("click"); Game.Choose(0); }
+            if (sc != null && _page < sc.Pages.Count - 1) { _page++; _sceneTyper.Set(sc.Pages[_page]); _sfx.Play("page"); }
         }
 
         private static string Pic(Scene sc, Game g)
         {
             if (sc.Pic != null) return sc.Pic;
+            if (sc.Bg == "canteen") return "canteen2"; // тётю Валю ставит портрет поверх фона
+            if (sc.Bg == "office") return "briefing"; // кабинет один — рисунок дизайнера
             if (sc.Bg == "home" && g.S != null && g.W1) return "homew1"; // банка «НА БАЛИ» появляется только в пятницу учебной недели
             if (sc.Bg == "home" && g.S != null && !g.W1) return g.S.Life + g.S.EveningsOut >= 8 ? "home2" : g.S.EveningsOut + g.S.Life <= 1 && g.Day > 8 ? "home0" : "home";
             return sc.Bg;
@@ -592,13 +620,23 @@ namespace BankOrBali.View
             var ps = _scenePic.sprite;
             if (ps != null && ps.rect.width != W / 2) Ui.Place(_scenePic.rectTransform, (W - ps.rect.width) / 2, 0, ps.rect.width, ps.rect.height);
             else Ui.Place(_scenePic.rectTransform, 0, 0, W, H);
+            bool smoke = sc.Bg == "smoke";
+            string guest = (smoke || sc.Bg.StartsWith("canteen")) && sc.Pic == null ? sc.Guest ?? sc.Face : null;
+            bool sits = guest != null && guest != "valya" && guest != "hero" && _ui.Has("big_" + guest);
+            Ui.Show(_sceneGuest, sits);
+            var gp = smoke ? SmokePos : GuestPos;
+            Ui.Move(_sceneGuest, gp.x, gp.y);
+            bool cook = sc.Bg == "canteen" && sc.Pic == null;
+            Ui.Show(_sceneCook, cook);
+            if (cook) _ui.SetSprite(_sceneCook, FaceFrame("big_valya", _sceneFaceName == "valya" && !_sceneTyper.Done, 0.3f));
+            if (sits) _ui.SetSprite(_sceneGuest, FaceFrame("big_" + guest, guest == _sceneFaceName && !_sceneTyper.Done, 0.7f));
             string shown = _sceneTyper.Step(dt, (ch, i) => Say(_sceneFaceName, null, ch, i, _sceneTyper.Full));
             Ui.SetText(_sceneText, shown);
             if (_sceneFaceName != null) _ui.SetSprite(_sceneFace, FaceFrame(_sceneFaceName, !_sceneTyper.Done, 0.7f));
             bool last = _page >= sc.Pages.Count - 1;
             bool ready = last && _sceneTyper.Done;
-            Ui.Show(_sceneMore, !ready && _sceneTyper.Done);
-            Ui.Move(_sceneMore, BoxW - 18, _boxH - 18 + (int)(Time.unscaledTime * 3) % 2);
+            Ui.Show(_scenePageBtn, !last);
+            Ui.Move(_scenePageBtn, BoxW - 96, _boxH - 26);
             if (ready && !_choiceBox.gameObject.activeSelf) { _sfx.Play("pop"); _tw.Move(_choiceBox, new Vector2(12, _boxH - 6 - _choiceBox.sizeDelta.y), new Vector2(0, _boxH - 6 - _choiceBox.sizeDelta.y), 0.15f); }
             Ui.Show(_choiceBox, ready);
             for (int i = 0; i < _choiceBtns.Count; i++)
@@ -619,7 +657,7 @@ namespace BankOrBali.View
                 }
                 if (kb.spaceKey.wasPressedThisFrame || kb.enterKey.wasPressedThisFrame)
                 {
-                    if (!ready) SceneClick();
+                    if (!ready) ScenePage();
                     else if (_choiceSel < sc.Choices.Count && sc.Choices[_choiceSel].Enabled) { _sfx.Play("click"); Game.Choose(_choiceSel); }
                 }
             }

@@ -141,6 +141,84 @@ namespace BankOrBali.Tests
             Assert.That(g2.Phase, Is.Not.EqualTo(Phase.Title));
         }
 
+        /// <summary>День 4: сначала брифинг Палыча, а Илюха подходит уже к рабочему месту и говорит репликами у окна.</summary>
+        [Test]
+        public void DayFourBriefingFirstThenIlyaAtTheWindow()
+        {
+            var c = Load();
+            var g = new Game(c) { TrialOnly = true, WaitLeave = true };
+            g.NewGame(5);
+            var bot = new Bot(g, Bot.Style.Honest, 3);
+            for (int i = 0; i < 20000 && g.Day < 4; i++) bot.Step();
+            Assert.AreEqual(4, g.Day);
+            Assert.AreEqual("palych", g.Scene.Face, "первым в день 4 говорит Палыч");
+            g.Choose(0);
+            Assert.AreEqual(Phase.Shift, g.Phase, "после брифинга — сразу смена");
+            Assert.AreEqual("ilya", g.Current?.Face, "к окну подошёл Илюха");
+            int waiting = g.Waiting;
+            StringAssert.Contains("Серёгу", g.Speech);
+            g.Next();
+            StringAssert.Contains("с оглядкой", g.Speech);
+            g.Next();
+            Assert.IsNull(g.Current, "Илюха ушёл");
+            Assert.AreEqual(waiting, g.Waiting, "очередь не изменилась");
+            Assert.AreEqual(0, g.Results.Count, "Илюха — не клиент");
+            Assert.IsTrue(g.CanCallNext);
+        }
+
+        /// <summary>Без света лампа не работает, купюры не проверить — клиенты с обменом ждут, пока свет не вернётся.</summary>
+        [Test]
+        public void BlackoutNeverSendsBillsToTheDesk()
+        {
+            var c = Load();
+            int served = 0, blackouts = 0;
+            for (int seed = 1; seed <= 25; seed++)
+            {
+                var g = new Game(c) { WaitLeave = true };
+                g.NewGame(seed * 17);
+                var bot = new Bot(g, Bot.Style.Honest, seed);
+                Client last = null; bool was = false;
+                g.OnSpeech = line =>
+                {
+                    if (g.LightOut && !was) blackouts++;
+                    was = g.LightOut;
+                    if (!g.LightOut || g.Current == null || g.Current == last) return;
+                    last = g.Current; served++;
+                    Assert.IsTrue(last.Vip || last.Bills.Count == 0, $"seed {seed}, день {g.Day}: без света пришёл обмен");
+                };
+                bot.Play();
+            }
+            Assert.Greater(blackouts, 5);
+            Assert.Greater(served, 5);
+        }
+
+        /// <summary>Обновку в кабинете Палыч объявляет на ближайшем брифинге; брифинг недели 2 не повторяет памятку и пятницу.</summary>
+        [Test]
+        public void PalychAnnouncesUpgradesAndDoesNotRepeatHimself()
+        {
+            var c = Load();
+            var g = new Game(c) { WaitLeave = true };
+            g.NewGame(5);
+            var bot = new Bot(g, Bot.Style.Honest, 3);
+            string monday = null; bool had = false, told = false; int seen = -1;
+            for (int i = 0; i < 100000 && g.Day <= 10 && g.Phase != Phase.Ended; i++)
+            {
+                if (g.Phase == Phase.Scene && g.Scene.Title.Contains("БРИФИНГ") && g.Scene.Seq != seen)
+                {
+                    seen = g.Scene.Seq;
+                    string text = string.Join("\n", g.Scene.Pages);
+                    if (g.Day == 6) { monday = text; Assert.LessOrEqual(g.Scene.Pages.Count, 2, text); }
+                    if (g.S.Coffee && !had) { had = true; told = text.ToLowerInvariant().Contains("кофемашин"); }
+                }
+                bot.Step();
+            }
+            Assert.IsNotNull(monday);
+            StringAssert.DoesNotContain("Памятка на сегодня", monday);
+            StringAssert.DoesNotContain("Сто в день", c.S["w1End"]["teaser"].Str);
+            Assert.IsTrue(had, "кофемашина появилась");
+            Assert.IsTrue(told, "Палыч сказал про кофемашину на следующем брифинге");
+        }
+
         [Test]
         public void SceneTextsHaveNoRawTemplates()
         {

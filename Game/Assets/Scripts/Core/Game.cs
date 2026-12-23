@@ -152,7 +152,20 @@ namespace BankOrBali.Core
                     var ts = C.N["patience"]["temperShare"];
                     q.Temper = W1 ? "normal" : q.ShortPatience ? "nervous" : t < D(ts["calm"]) ? "calm" : t < D(ts["calm"]) + D(ts["normal"]) ? "normal" : "nervous";
                 }
+            if (W1 && Day == 4 && h == 0) { Visit("ilya", St["titles"]["ilyaWho"].Str, St["ilyaWarn"].Strings().ToList()); return; }
             AutoLesson();
+        }
+
+        /// <summary>Коллега подходит к окну сам и говорит репликами («Дальше»); потом смена идёт как обычно.</summary>
+        private void Visit(string face, string name, List<string> lines)
+        {
+            ResetDesk();
+            Current = new Client { Id = "visit-" + face, Name = name, Face = face, Grey = true, Visit = true, Patience = 100, Service = "card" };
+            SetSpeech(lines[0]);
+            _endLines = lines.Skip(1).ToList();
+            _greyNow = true;
+            Busy = true;
+            AwaitClick = true;
         }
 
         private bool QueueEmpty => _queue.All(q => q.Grey);
@@ -178,6 +191,13 @@ namespace BankOrBali.Core
             int index = Math.Max(0, _queue.FindIndex(q => q.Lesson != null));
             var c = _queue[index];
             _queue.RemoveAt(index);
+            if (LightOut && c.Bills.Count > 0 && !c.Vip)
+            {
+                // Без лампы купюры не проверить: вперёд проходит тот, кому она не нужна; таких нет — свет вернулся
+                int other = _queue.FindIndex(q => !q.Grey && (q.Vip || q.Bills.Count == 0));
+                if (other >= 0) { var o = _queue[other]; _queue[other] = c; c = o; }
+                else EventType = null;
+            }
             Current = c;
             if (c.Grey)
             {

@@ -115,9 +115,6 @@ def counter_front():
     im.hline(0, 122, 0, 'gold'); im.hline(0, 122, 3, 'woodd'); im.rect(0, 4, 123, 8, 'wood')
     for x in range(0, 123, 20):
         im.vline(x, 4, 11, 'woodd')
-    # Латунная табличка-шкала терпения (игра рисует по ней полосу)
-    im.rect(44, 5, 61, 6, 'brass'); im.hline(44, 104, 5, 'gold'); im.hline(44, 104, 10, 'woodd')
-    im.rect(46, 7, 57, 2, 'ink')
     return im
 
 
@@ -539,7 +536,7 @@ def flags():
 
 
 # Мелкие буквы 4×5 для надписей на предметах («НА БАЛИ» на банке)
-TINY = {
+TINY = {'К': ('101', '110', '100', '110', '101'), 
     'Н': ['1001', '1001', '1111', '1001', '1001'], 'А': ['0110', '1001', '1111', '1001', '1001'], 'Б': ['1111', '1000', '1110', '1001', '1110'],
     'Л': ['0111', '0101', '0101', '0101', '1101'], 'И': ['1001', '1011', '1101', '1001', '1001'], ' ': ['00', '00', '00', '00', '00'],
 }
@@ -706,13 +703,13 @@ def items():
 
 
 def props():
-    # Банка «НА БАЛИ» на столе (1:1): 4 уровня денег, бумажная наклейка с надписью
-    for lvl in range(4):
+    # Банка «НА БАЛИ» на столе (1:1): 0 — пусто, 1 — любые деньги, 6 — хватает на путёвку; бумажная наклейка с надписью
+    for lvl in range(7):
         im = Img(32, 46)
         im.rect(3, 7, 26, 38, 'fog'); im.rect(5, 9, 22, 34, 'slate4'); im.rect(6, 10, 20, 32, 'slate3')
         im.rect(1, 1, 30, 7, 'woodl'); im.hline(1, 30, 1, 'gold'); im.hline(1, 30, 7, 'wood')
         for k in range(lvl * 5):
-            x, y = 7 + (k * 5) % 17, 38 - (k // 4) * 4
+            x, y = 6 + (k % 3) * 7, 38 - (k // 3) * 3
             im.rect(x, y, 6, 3, 'phos' if k % 2 else 'gold'); im.hline(x, x + 5, y, 'lamp' if k % 2 == 0 else 'white')
         im.rect(5, 13, 22, 15, 'paper'); im.hline(5, 26, 27, 'papers')
         tiny_text(im, 'НА', 11, 15, 'red'); tiny_text(im, 'БАЛИ', 7, 21, 'red')
@@ -724,6 +721,10 @@ def props():
     w.rect(1, 3, 16, 10, 'wood'); w.rect(1, 3, 16, 3, 'woodl'); w.rect(12, 6, 5, 4, 'woodd'); w.set(14, 8, 'gold')
     w.rect(3, 1, 10, 3, 'phos'); w.outline('ink')
     save(w, 'wallet')
+    w0 = Img(18, 14)  # пустой: купюра не торчит
+    w0.rect(1, 3, 16, 10, 'wood'); w0.rect(1, 3, 16, 3, 'woodl'); w0.rect(12, 6, 5, 4, 'woodd'); w0.set(14, 8, 'gold')
+    w0.outline('ink')
+    save(w0, 'wallet-0')
     # Кофемашина
     cm = Img(16, 20, 'slate3')
     cm.rect(2, 2, 12, 5, 'ink'); cm.rect(3, 3, 3, 2, 'phos'); cm.rect(5, 9, 6, 2, 'ink'); cm.rect(5, 13, 6, 5, 'white'); cm.rect(6, 15, 4, 2, 'wood')
@@ -746,6 +747,57 @@ def props():
     lg = Img(24, 14)
     lg.rect(1, 5, 9, 5, 'gold'); lg.rect(14, 5, 9, 5, 'brass'); lg.rect(8, 4, 8, 6, 'lamp'); lg.hline(9, 14, 7, 'brass')
     lg.outline('ink'); save(lg, 'logo')
+
+
+def dawn():
+    """Переход на новый день: Серогорск, луна заходит, солнце встаёт. Небо — 6 состояний, город — ночь и утро (320×180, ×2)."""
+    skies = [('ink', 'night', 'slate1'), ('night', 'slate1', 'slate2'), ('slate1', 'slate2', 'violet'),
+             ('slate2', 'slate4', 'redl'), ('slate3', 'mist', 'gold'), ('slate4', 'fog', 'lamp')]
+    for i, cols in enumerate(skies):
+        im = Img(320, 180, cols[0])
+        for k in (1, 2):
+            y = k * 50
+            im.rect(0, y, 320, 180 - y, cols[k]); im.dither_rect(0, y - 12, 320, 12, cols[k], 2); im.dither_rect(0, y - 24, 320, 12, cols[k], 4)
+        if i < 3:
+            rng = random.Random(5)
+            for _ in range((60, 40, 14)[i]):
+                im.set(rng.randrange(320), rng.randrange(90), 'fog' if rng.random() < .3 else 'slate4')
+        save(im, 'dawn-sky-%d' % i, 'Scenes')
+    for day in (0, 1):
+        im = Img(320, 180)
+        rng = random.Random(11)
+        far, near, lit = ('slate1', 'ink', .35) if not day else ('slate3', 'slate1', .06)
+        x = 0
+        while x < 320:
+            w, h = rng.randrange(14, 30), rng.randrange(20, 52)
+            im.rect(x, 140 - h, w, h + 40, far); x += w
+        # Трубы завода
+        for cx in (36, 52):
+            im.rect(cx, 66, 7, 80, far); im.rect(cx, 70, 7, 3, 'redd')
+        x = 0
+        while x < 320:
+            w, h = rng.randrange(20, 38), rng.randrange(22, 58)
+            if 128 < x + w and x < 196:
+                x += w; continue
+            im.rect(x, 162 - h, w, h + 20, near); im.hline(x, x + w - 1, 162 - h, 'slate2')
+            for wy in range(162 - h + 5, 158, 7):
+                for wx in range(x + 4, x + w - 5, 6):
+                    on = rng.random() < lit
+                    im.rect(wx, wy, 3, 4, 'gold' if on else ('night' if not day else 'slate2'))
+            x += w
+        # ЧЕСТНОБАНК посередине
+        im.rect(126, 96, 72, 84, 'slate2' if day else 'night'); im.rect(122, 92, 80, 5, 'slate4' if day else 'slate2')
+        im.rect(132, 101, 60, 11, 'ink'); tiny_text(im, 'БАНК', 154, 104, 'phos')
+        for cx in range(132, 192, 14):
+            im.rect(cx, 118, 5, 50, 'slate4' if day else 'slate1')
+        im.rect(0, 168, 320, 12, 'ink'); im.hline(0, 319, 168, 'slate2')
+        for lx in range(10, 320, 60):
+            im.vline(lx, 150, 168, 'slate3'); im.rect(lx - 1, 148, 4, 3, 'slate4' if day else 'lamp')
+        save(im, 'dawn-city-%d' % day, 'Scenes')
+    m = Img(30, 30); m.ellipse(15, 15, 12, 12, 'paper'); m.ellipse(11, 12, 3, 2, 'papers'); m.ellipse(18, 18, 2, 2, 'papers'); m.ellipse(17, 9, 1, 1, 'papers')
+    save(m, 'dawn-moon', 'Scenes')
+    s = Img(48, 48); s.ellipse(24, 24, 21, 21, 'gold'); s.ellipse(24, 24, 17, 17, 'lamp')
+    save(s, 'dawn-sun', 'Scenes')
 
 
 def small_of(big):
@@ -841,6 +893,7 @@ if __name__ == '__main__':
     check_palette()
     save(counter_bg(), 'counter-bg')
     save(counter_front(), 'counter-front')
+    dawn()
     for uv in (0, 1):
         save(lamp_head(uv), 'lamp-head-%d' % uv)
         save(lamp_pool(uv), 'lamp-pool-%d' % uv)

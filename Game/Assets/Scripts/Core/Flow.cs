@@ -15,6 +15,10 @@ namespace BankOrBali.Core
         public readonly List<string> Info = new List<string>();
         public readonly List<Choice> Choices = new List<Choice>();
         public string Pic;
+        /// <summary>Событие смены: окно поверх терминала, рабочее место остаётся на экране.</summary>
+        public bool Popup;
+        /// <summary>Кто сидит в столовой рядом с героем, если реплику говорит не он (итог разговора).</summary>
+        public string Guest;
         public int Seq;
     }
 
@@ -144,7 +148,7 @@ namespace BankOrBali.Core
             SaveSeq++;
             if (!W1) { CampaignDay(); return; }
             BuildClients();
-            if (Day == 4) Then(() => Show(Talk("corridor", St["titles"]["warn"].Str, St["titles"]["ilyaWho"].Str, "ilya", St["ilyaWarn"].Strings().ToArray())));
+            if (Day == 5) UpdateMemo(); // понедельничный брифинг говорит только о том, что изменилось с пятницы
             Then(Briefing);
             Then(() => StartHalf(0));
             Flow();

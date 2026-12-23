@@ -115,6 +115,8 @@ namespace BankOrBali.Core
         public bool Dealt => DealTier >= 0;
         /// <summary>Безымянный «человек с папкой»: стоит в очереди, к окну не подходит.</summary>
         public bool Grey;
+        /// <summary>Коллега подошёл к окну поговорить (Илюха, день 4): ни документов, ни терпения, ни результата; вместе с Grey.</summary>
+        public bool Visit;
         public bool Vip, Chair;
         public readonly List<VipOp> Ops = new List<VipOp>();
         public int OpIndex;

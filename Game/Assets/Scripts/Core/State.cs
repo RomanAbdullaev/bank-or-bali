@@ -54,6 +54,8 @@ namespace BankOrBali.Core
         public bool Coffee, Scanner, Ficus;
         public int UpWeek;
         public string UpNote;
+        /// <summary>Обновка, о которой Палыч ещё не сказал на брифинге: coffee, scanner, ficus.</summary>
+        public string UpBrief;
         public int BestUntil;
         public string ChairRes;
         public bool PraiseHero, RobberyDone;
@@ -106,7 +108,7 @@ namespace BankOrBali.Core
             P("money", Money); P("rep", Rep); P("heat", Heat); P("auditStreak", AuditStreak); P("auditsWeek", AuditsWeek); P("bribesSinceCheck", BribesSinceCheck); P("forceCheck", ForceCheck);
             P("life", Life); P("eveningsOut", EveningsOut); P("lastEvening", LastEvening);
             P("reprimandsInRow", ReprimandsInRow); P("reprimandsWeek", ReprimandsWeek); P("weekBribes", WeekBribes); P("weekErr", WeekErr);
-            P("coffee", Coffee); P("scanner", Scanner); P("ficus", Ficus); P("upWeek", UpWeek); P("upNote", UpNote); P("bestUntil", BestUntil); P("chairRes", ChairRes);
+            P("coffee", Coffee); P("scanner", Scanner); P("ficus", Ficus); P("upWeek", UpWeek); P("upNote", UpNote); P("upBrief", UpBrief); P("bestUntil", BestUntil); P("chairRes", ChairRes);
             P("praiseHero", PraiseHero); P("robberyDone", RobberyDone); P("lastOp", LastOp); P("bossAnswer", BossAnswer);
             P("cbFrom", CbFrom); P("cbTo", CbTo); P("auditBoost", AuditBoost); P("autofillUntil", AutofillUntil); P("shadowTotal", ShadowTotal);
             P("cat", Cat); P("noMath", NoMath); P("hardMath", HardMath);
@@ -146,7 +148,7 @@ namespace BankOrBali.Core
                 Money = j["money"].Int, Rep = D("rep"), Heat = D("heat"), AuditStreak = j["auditStreak"].Int, AuditsWeek = j["auditsWeek"].Int, BribesSinceCheck = j["bribesSinceCheck"].Int, ForceCheck = j["forceCheck"].Bool,
                 Life = j["life"].Int, EveningsOut = j["eveningsOut"].Int, LastEvening = j["lastEvening"].Str ?? "",
                 ReprimandsInRow = j["reprimandsInRow"].Int, ReprimandsWeek = j["reprimandsWeek"].Int, WeekBribes = j["weekBribes"].Int, WeekErr = j["weekErr"].Int,
-                Coffee = j["coffee"].Bool, Scanner = j["scanner"].Bool, Ficus = j["ficus"].Bool, UpWeek = j["upWeek"].Int, UpNote = j["upNote"].Str, BestUntil = j["bestUntil"].Int, ChairRes = j["chairRes"].Str,
+                Coffee = j["coffee"].Bool, Scanner = j["scanner"].Bool, Ficus = j["ficus"].Bool, UpWeek = j["upWeek"].Int, UpNote = j["upNote"].Str, UpBrief = j["upBrief"].Str, BestUntil = j["bestUntil"].Int, ChairRes = j["chairRes"].Str,
                 PraiseHero = j["praiseHero"].Bool, RobberyDone = j["robberyDone"].Bool, LastOp = j["lastOp"].Str, BossAnswer = j["bossAnswer"].Str,
                 CbFrom = j["cbFrom"].Int, CbTo = j["cbTo"].Int, AuditBoost = j["auditBoost"].Int, AutofillUntil = j["autofillUntil"].Int, ShadowTotal = j["shadowTotal"].Int,
                 Cat = j["cat"].Bool, NoMath = j["noMath"].Bool, HardMath = j["hardMath"].Bool,
