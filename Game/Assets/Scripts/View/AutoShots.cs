@@ -92,7 +92,8 @@ namespace BankOrBali.View
             string shot = null;
             if (g.Phase == Phase.Scene && sc != null)
             {
-                if (sc.Popup) shot = "popup-" + (sc.Choices.Count > 1 ? "choice-" : "") + (g.EventToday ?? "talk");
+                if (g.S.UpBrief == null && g.S.Coffee && sc.Title.Contains("БРИФИНГ") && !_taken.Contains("briefing-upgrade")) shot = "briefing-upgrade";
+                else if (sc.Popup) shot = "popup-" + (sc.Choices.Count > 1 ? "choice-" : "") + (g.EventToday ?? "talk");
                 else if (sc.Kind == "summary") shot = g.Day == 1 ? "summary" : g.Day == 5 ? "week-summary-1" : null;
                 else if (sc.Title.StartsWith("ИТОГИ НЕДЕЛИ")) shot = "week-summary-" + g.Week;
                 else if (sc.Kind == "ending") shot = "ending";

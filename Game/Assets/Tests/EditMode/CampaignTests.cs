@@ -208,8 +208,12 @@ namespace BankOrBali.Tests
                     seen = g.Scene.Seq;
                     string text = string.Join("\n", g.Scene.Pages);
                     if (g.Day == 6) { monday = text; Assert.LessOrEqual(g.Scene.Pages.Count, 2, text); }
+                    if (g.Day == 6) StringAssert.Contains("три клиента из восьми", text);
                     if (g.S.Coffee && !had) { had = true; told = text.ToLowerInvariant().Contains("кофемашин"); }
                 }
+                else if (g.Phase == Phase.Scene)
+                    foreach (var line in g.Scene.Info.Concat(g.Scene.Pages))
+                        StringAssert.DoesNotContain("Кофемашина", line, "об обновке говорит только Палыч на брифинге: " + g.Scene.Title);
                 bot.Step();
             }
             Assert.IsNotNull(monday);

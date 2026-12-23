@@ -502,11 +502,10 @@ namespace BankOrBali.Core
             S.Money += (int)wage;
             S.WeekErr += Results.Count(r => ErrRes.Contains(r.Outcome));
             CountWeek();
-            if (up != null) { S.UpNote = sm["upgrades"][up][0].Str; S.UpBrief = up; }
+            if (up != null) S.UpBrief = up; // об обновке говорит только Палыч, на ближайшем брифинге
             var sc = new Scene { Kind = "summary", Bg = "office", Title = Txt.Fill(C.Ui("summaryTitle"), "n", Day), Rows = SummaryRows };
             sc.Info.Add(Txt.Fill(sm["done"].Str, "done", done, "norm", norm));
             sc.Info.Add(ok ? sm["ok"].Str : mercy ? sm["mercy"].Str : sm["fail"].Str);
-            if (up != null) sc.Info.Add(Txt.Fill(sm["upgrade"].Str, "name", sm["upgrades"][up][0].Str, "desc", sm["upgrades"][up][1].Str));
             sc.Info.AddRange(_dayNotes); _dayNotes.Clear();
             sc.Info.Add(Txt.Fill(sm["wage"].Str, "n", (int)wage, "half", ok ? "" : sm["half"].Str, "money", Txt.Money(S.Money)));
             bool fired = S.ReprimandsInRow >= C.N["reprimands"].Int;
@@ -672,7 +671,6 @@ namespace BankOrBali.Core
         {
             var wk = Camp["week"];
             var L = new List<string> { Txt.Fill(wk["closed"].Str, "w", Week, "n", S.ReprimandsWeek) };
-            if (S.UpNote != null) { L.Add(Txt.Fill(wk["upNote"].Str, "name", S.UpNote)); S.UpNote = null; }
             bool best = S.WeekBribes == 0 && S.WeekErr <= wk["numbers"]["bestErrors"].Int;
             if (best && Day < C.Days) { S.BestUntil = Day + 5; L.Add(G(wk["best"].Str)); }
             else if (S.WeekBribes > 0) L.Add(wk["bribes"].Str);
