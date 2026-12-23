@@ -1,10 +1,10 @@
 fileFormatVersion: 2
-guid: c58d1f931b4e7e946ab0b30aea1e38dc
+guid: 5519fa6a8eef7914b8e68bf6fb9c7d93
 TextureImporter:
   internalIDToNameTable:
   - first:
-      213: -7496984113092475795
-    second: title_3_0
+      213: 3063676011554762742
+    second: intro-desk-3_0
   externalObjects: {}
   serializedVersion: 13
   mipmaps:
@@ -115,7 +115,7 @@ TextureImporter:
     serializedVersion: 2
     sprites:
     - serializedVersion: 2
-      name: title_3_0
+      name: intro-desk-3_0
       rect:
         serializedVersion: 2
         x: 0
@@ -130,8 +130,8 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: -1
       bones: []
-      spriteID: d64406c7bac55f790800000000000000
-      internalID: -7496984113092475795
+      spriteID: 6ff6b97b91d548a20800000000000000
+      internalID: 3063676011554762742
       vertices: []
       indices: 
       edges: []

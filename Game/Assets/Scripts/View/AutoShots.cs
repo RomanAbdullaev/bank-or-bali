@@ -132,8 +132,24 @@ namespace BankOrBali.View
             yield return new WaitForSeconds(0.5f);
             var g = root.Game;
             yield return Shot(root, "title");
-            yield return Check(root, "new");
+            yield return Check(root, "new", "settings", "quit");
+            root.OpenSettings(true);
+            yield return Shot(root, "settings");
+            yield return Check(root, "set-sound", "set-screen", "set-back");
+            root.OpenSettings(false);
             g.NewGame(20261207);
+            // Вступление: каждый слайд — в начале и в конце движения, дальше — кнопкой
+            root.StartIntro();
+            yield return null;
+            var at = new[] { new[] { 1f, 4f }, new[] { 0f, 3.5f, 5.5f }, new[] { 1.6f, 8f }, new[] { 0.5f, 2.6f }, new[] { 0f, 4f } };
+            for (int k = 0; k < root.IntroCount; k++)
+            {
+                foreach (var t in at[k]) { root.FinishTyping(); root.HoldIntro(t); yield return Shot(root, $"intro-{k + 1}-{(int)(t * 10)}", false); }
+                if (k == 0) yield return Check(root, "intro");
+                root.FinishTyping();
+                root.IntroNext();
+            }
+            _report.Add((root.IntroOn ? "FAIL" : "OK") + " intro: после последнего слайда — анкета");
             yield return Shot(root, "create");
             yield return Check(root, "first", "last", "sign");
             g.CreateHero("f", "Алёна", "Тучина", "f03");

@@ -15,6 +15,7 @@ from faces import face, look_random, NAMED, look_from_words  # noqa: E402
 from portraits import portrait  # noqa: E402
 import traits  # noqa: E402
 import scenes  # noqa: E402
+import intro  # noqa: E402
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
 OUT = os.path.join(ROOT, 'Game', 'Assets', 'Art', 'Gen')
@@ -294,6 +295,9 @@ def ui():
     for (x, y) in ((1, 1), (14, 1), (1, 14), (14, 14)):
         d.set(x, y, 'lamp')
     save(d, 'dlg_b4')
+    # Монитор терминала (титул): корпус как у стойки, тёмный экран
+    d = Img(24, 24, 'papers'); d.frame(0, 0, 24, 24, 'ink'); d.hline(1, 22, 1, 'paper'); d.vline(1, 1, 22, 'paper'); d.hline(2, 22, 22, 'brass'); d.vline(22, 2, 22, 'brass')
+    d.rect(8, 8, 8, 8, 'night'); d.frame(7, 7, 10, 10, 'ink'); save(d, 'crt_b8')
     t = Img(10, 10, 'gold'); t.frame(0, 0, 10, 10, 'ink'); t.hline(1, 8, 1, 'lamp'); t.hline(1, 8, 8, 'brass'); save(t, 'tag_b3')
     for n, (f, l, s) in {'green': ('green', 'phos', 'greend'), 'red': ('red', 'redl', 'redd'), 'blue': ('slate3', 'slate4', 'slate1'),
                          'amber': ('gold', 'lamp', 'brass'), 'grey': ('slate2', 'slate3', 'slate1'), 'paper': ('paper', 'white', 'papers')}.items():
@@ -908,5 +912,6 @@ if __name__ == '__main__':
         scenes.FRAME = f
         for name, img in scenes.all_scenes():
             save(img, '%s_%d' % (name, f), 'Scenes')
+    intro.all_intro(save)
     hand_art()  # после генерации: рисунки дизайнера заменяют свои
     print('OK:', OUT)

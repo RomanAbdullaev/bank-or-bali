@@ -224,6 +224,16 @@ namespace BankOrBali.Tests
         }
 
         [Test]
+        public void IntroTellsTheSynopsisInFiveSlides()
+        {
+            var c = Load();
+            var intro = c.G["title"]["intro"].Strings();
+            Assert.AreEqual(5, intro.Count);
+            string all = string.Join("\n", intro);
+            foreach (var word in new[] { "Серогорск", "ЧестноБанк", "отдел обслуживания клиентов", "Аркадий Палыч", "испытательная" }) StringAssert.Contains(word, all);
+        }
+
+        [Test]
         public void SceneTextsHaveNoRawTemplates()
         {
             var c = Load();

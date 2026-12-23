@@ -84,6 +84,7 @@ namespace BankOrBali.View
             _dawnT = 0;
             Ui.Show(_dawnRoot, false);
             _popTyper.Finish();
+            _introTyper.Finish();
             if (Game.Scene != null && Game.Scene.Pages.Count > 0)
             {
                 _page = Game.Scene.Pages.Count - 1;
@@ -123,6 +124,7 @@ namespace BankOrBali.View
             BuildScene();
             BuildPopup();
             BuildCreate();
+            BuildIntro();
             BuildTitle();
             BuildDawn();
             BuildMenu();
@@ -166,14 +168,16 @@ namespace BankOrBali.View
                 _lastBg = scene ? Game.Scene.Bg : null;
             }
             Ui.Show(_titleRoot, Game.Phase == Phase.Title);
-            Ui.Show(_createRoot, create);
+            if (!create) _intro = -1;
+            Ui.Show(_createRoot, create && !IntroOn);
+            Ui.Show(_introRoot, IntroOn);
             Ui.Show(_sceneRoot, scene && !create && !DawnOn);
             Ui.Show(_counterRoot, shift);
             _sfx.Ambience(shift && !_menuOpen, Game.Weather);
             _sfx.Music(!shift && !_menuOpen);
             Ui.Show(_popRoot, popup);
             if (scene && !create && !DawnOn) RefreshScene(dt);
-            if (create) RefreshCreate();
+            if (IntroOn) RefreshIntro(dt); else if (create) RefreshCreate();
             if (shift) RefreshCounter(dt); else ResetClientView(); // после обеда за стойкой не остаётся прежний клиент
             if (popup) RefreshPopup(dt);
             if (Game.Phase == Phase.Title) RefreshTitle(dt);
@@ -341,49 +345,6 @@ namespace BankOrBali.View
             Ui.Show(r.Cursor, hot);
             r.Text.color = !r.Enabled ? Ui.Mist : hot ? Ui.Lamp : Ui.Paper;
             Ui.Move(r.Text, hot ? 13 : 12, 2);
-        }
-
-        // ================= Титул =================
-        private RectTransform _titleRoot;
-        private Image _titlePic, _titleLogo;
-        private readonly List<MenuRow> _titleRows = new List<MenuRow>();
-        private MenuRow _rowContinue, _rowQuit;
-
-        private void BuildTitle()
-        {
-            _titleRoot = Ui.Rect("Title", _screen, 0, 0, W, H);
-            _titlePic = _ui.Image("Pic", _titleRoot, "title_0", 0, 0, W, H, null, true);
-            _titleLogo = _ui.Image1("Logo", _titleRoot, "logo-title", 0, 56);
-            Ui.Move(_titleLogo, (W - _titleLogo.rectTransform.sizeDelta.x) / 2, 56);
-            _ui.Label("Sub", _titleRoot, Trial ? U("titleSubTrial") : U("titleSub"), 0, 106, W, 14, Ui.Phos, TextAnchor.UpperCenter);
-            var p = _ui.Image("Text", _titleRoot, "dlg_b4", 16, 232, 376, 116);
-            _ui.Label("T", p.transform, Content.G["title"]["text"].Str.Replace(" — ", "\u00A0— "), 10, 8, 356, 100, Ui.Fog); // тире не уходит в начало строки
-            var m = _ui.Image("Menu", _titleRoot, "dlg_b4", 416, 252, 208, 76);
-            _rowContinue = Row(m.transform, "continue", "", 10, 8, 188, () => { var s = ReadSave(); if (s != null) { _savedSeq = -1; Game.Load(s); } });
-            var rowNew = Row(m.transform, "new", Content.G["title"]["new"].Str, 10, 28, 188, () => { _savedSeq = -1; Game.NewGame(Seed != 0 ? Seed : Environment.TickCount & 0x7fffffff); OpenCreate(); });
-            _rowQuit = Row(m.transform, "quit", Content.G["title"]["quit"].Str, 10, 48, 188, Application.Quit);
-            _titleRows.AddRange(new[] { _rowContinue, rowNew, _rowQuit });
-            _ui.Label("Version", _titleRoot, Txt.Fill(U("version"), "version", GameVersion.Value), 416, 334, 208, 12, Ui.Mist, TextAnchor.UpperRight);
-        }
-
-        private void ShowTitle()
-        {
-            _menuOpen = false;
-            Ui.Show(_menuRoot, false);
-        }
-
-        private State _titleSaveCache;
-
-        private void RefreshTitle(float dt)
-        {
-            var s = _titleSaveCache;
-            if (Time.frameCount % 30 == 1) s = _titleSaveCache = ReadSave();
-            _rowContinue.Enabled = s != null;
-            Ui.SetText(_rowContinue.Text, s != null ? Txt.Fill(Content.G["title"]["continue"].Str, "day", s.Day) : Content.G["title"]["continue"].Str.Split('(', '·')[0].Trim());
-            Ui.Show(_rowQuit.Rt, Application.platform != RuntimePlatform.WebGLPlayer);
-            foreach (var r in _titleRows) PaintRow(r);
-            _ui.SetSprite(_titlePic, "title_" + Frame);
-            Ui.Move(_titleLogo, Ui.Pos(_titleLogo).x, 56 + ((int)(Time.unscaledTime * 2) % 2));
         }
 
         // ================= Анкета героя =================
@@ -750,7 +711,7 @@ namespace BankOrBali.View
             _rowYes = Row(p.transform, "yes", U("yes"), 30, 138, 60, () =>
             {
                 _ask = false; ToggleMenu(); DeleteSave(); _savedSeq = -1;
-                Game.NewGame(Environment.TickCount & 0x7fffffff); OpenCreate();
+                Game.NewGame(Environment.TickCount & 0x7fffffff); OpenCreate(); _intro = -1;
             });
             _rowNo = Row(p.transform, "no", U("no"), 110, 138, 60, () => _ask = false);
             _ui.Label("Ver", p.transform, Txt.Fill(U("version"), "version", GameVersion.Value), 0, 160, 190, 12, Ui.Mist, TextAnchor.UpperRight);

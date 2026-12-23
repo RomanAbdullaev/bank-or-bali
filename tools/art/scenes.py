@@ -653,14 +653,6 @@ def bum():
     return im
 
 
-def title():
-    # Герой ждёт под навесом остановки (виден над меню), табло — по высоте логотипа и подзаголовка
-    im = walkhome(hero_x=236)
-    im.rect(60, 20, 200, 48, 'night'); im.frame(60, 20, 200, 48, 'slate3', 2)
-    logo(im, 147, 40, 'phos', 'cyan')
-    return im
-
-
 def all_scenes():
     out = [
         ('office', office()), ('briefing', office()), ('boss', office()), ('corridor', corridor()), ('walk', corridor(True)), ('walkhome', walkhome()),
@@ -672,6 +664,6 @@ def all_scenes():
         ('board', board()), ('handshake', handshake()), ('queue', queue()), ('confetti', party(False)), ('mug', mug_desk()),
         ('box', box()), ('guard', guard()), ('friendsporch', porch(True)), ('bins', porch(False)),
         ('contract', contract()), ('badge', badge()), ('rainstop', rainstop()), ('newclerk', newclerk()), ('pigeons', pigeons()), ('mom', mom()), ('bum', bum()),
-        ('title', title()), ('ending', walkhome()),
+        ('ending', walkhome()),
     ]
     return out

@@ -1,10 +1,10 @@
 fileFormatVersion: 2
-guid: 095384e11ad7dee429e0661bebe6e183
+guid: 9e16e61d1d8dfe84f8f06aa6778de53f
 TextureImporter:
   internalIDToNameTable:
   - first:
-      213: 7395046637855900065
-    second: title_1_0
+      213: -3746423421412329424
+    second: intro-man-2_0
   externalObjects: {}
   serializedVersion: 13
   mipmaps:
@@ -115,13 +115,13 @@ TextureImporter:
     serializedVersion: 2
     sprites:
     - serializedVersion: 2
-      name: title_1_0
+      name: intro-man-2_0
       rect:
         serializedVersion: 2
         x: 0
         y: 0
-        width: 320
-        height: 180
+        width: 34
+        height: 66
       alignment: 0
       pivot: {x: 0, y: 0}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -130,8 +130,8 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: -1
       bones: []
-      spriteID: 1a109da8cbb70a660800000000000000
-      internalID: 7395046637855900065
+      spriteID: 038b3846fb7020cc0800000000000000
+      internalID: -3746423421412329424
       vertices: []
       indices: 
       edges: []
