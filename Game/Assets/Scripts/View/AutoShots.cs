@@ -138,10 +138,10 @@ namespace BankOrBali.View
             yield return Check(root, "set-sound", "set-screen", "set-back");
             root.OpenSettings(false);
             g.NewGame(20261207);
-            // Вступление: каждый слайд — в начале и в конце движения, дальше — кнопкой
+            // Вступление: каждый слайд — в начале и в конце движения (город — и на стыке плитки), дальше — кнопкой
             root.StartIntro();
             yield return null;
-            var at = new[] { new[] { 1f, 4f }, new[] { 0f, 3.5f, 5.5f }, new[] { 1.6f, 8f }, new[] { 0.5f, 2.6f }, new[] { 0f, 4f } };
+            var at = new[] { new[] { 1f, 14f, 46f }, new[] { 2f, 6.2f }, new[] { 1.6f, 8f }, new[] { 0.5f, 2.6f }, new[] { 0f, 4f } };
             for (int k = 0; k < root.IntroCount; k++)
             {
                 foreach (var t in at[k]) { root.FinishTyping(); root.HoldIntro(t); yield return Shot(root, $"intro-{k + 1}-{(int)(t * 10)}", false); }

@@ -187,7 +187,8 @@ namespace BankOrBali.View
                         items.Add((item, img));
                         _targets["item" + item] = img.rectTransform;
                     }
-                    _ui.Image("Tray", r, "panel_b3", 142, 28, 96, 106);
+                    var tray = _ui.Image("Tray", r, "panel_b3", 142, 28, 96, 106);
+                    foreach (var (_, img) in items) img.GetComponent<Tip>().Avoid = tray.rectTransform;
                     var list = _ui.Label("List", r, "", 146, 31, 90, 100, Ui.Phos);
                     var cc = c;
                     _miniRefresh.Add(() =>

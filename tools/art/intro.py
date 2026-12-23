@@ -1,5 +1,6 @@
-"""Титул и вступление (320×180, показываются ×2): дождливый Серогорск, пять слайдов после «Новая игра».
-Движение (машины, толпа, кружка) — отдельные спрайты, их водит View/GameRoot.Title.cs."""
+"""Титул и вступление (320×180, показываются ×2): дождливый Серогорск со щитом SUNNY BALI, пять слайдов после «Новая игра».
+Движение (дождь, камера, машины, прохожие, толпа, кружка) — отдельные спрайты, их водит View/GameRoot.Title.cs."""
+import math
 import os
 import random
 from pix import Img, load_png, rgb
@@ -12,6 +13,8 @@ GL = {
     'Б': ['1111', '1000', '1110', '1001', '1110'], 'А': ['0110', '1001', '1111', '1001', '1001'], 'К': ['1001', '1010', '1100', '1010', '1001'],
     'B': ['1110', '1001', '1110', '1001', '1110'], 'I': ['111', '010', '010', '010', '111'], 'G': ['0111', '1000', '1011', '1001', '0111'],
     'O': ['0110', '1001', '1001', '1001', '0110'], 'S': ['0111', '1000', '0110', '0001', '1110'], '3': ['1110', '0001', '0110', '0001', '1110'], ' ': ['00'] * 5,
+    'U': ['1001', '1001', '1001', '1001', '0110'], 'N': ['1001', '1101', '1011', '1001', '1001'], 'Y': ['101', '101', '010', '010', '010'],
+    'A': ['0110', '1001', '1111', '1001', '1001'], 'L': ['1000', '1000', '1000', '1000', '1111'],
 }
 
 
@@ -37,7 +40,7 @@ def tower(im, x, w, top, ground, body, edge, lit, rng, step=(6, 7), win=(3, 4), 
 
 
 def title_bg():
-    """Грустный дождливый Серогорск: неподвижная картинка, дождь нарисован штрихами."""
+    """Грустный дождливый Серогорск. Дождь, щит и отблески — отдельными спрайтами поверх."""
     ground = 140
     im = Img(W, H, 'slate2')
     im.rect(0, 0, W, 34, 'slate1'); im.dither_rect(0, 34, W, 10, 'slate1', 2); im.dither_rect(0, 44, W, 10, 'slate1', 4)
@@ -50,15 +53,12 @@ def title_bg():
             for k in range(3):
                 im.ellipse(x + k * w / 3, cy + rng.randrange(-3, 3), w / 3, rng.randrange(4, 9), c)
             x += w + rng.randrange(10, 40)
-    # Дальний план: стеклянный Сити в дымке и трубы завода
+    # Дальний план: стеклянный Сити в дымке и опоры щита
     for x, w, h in ((150, 16, 74), (168, 12, 92), (182, 18, 66), (203, 13, 84), (290, 14, 62), (306, 20, 50), (4, 22, 40), (30, 18, 52), (96, 22, 46), (122, 18, 58)):
         im.rect(x, ground - h, w, h, 'slate4'); im.dither_rect(x, ground - h, w, h, 'slate3', 2)
         im.vline(x + w - 1, ground - h, ground, 'slate3')
     im.vline(174, 40, 48, 'slate4')
-    for cx in (242, 256):
-        im.rect(cx, 72, 7, 70, 'slate3'); im.rect(cx, 76, 7, 3, 'redd'); im.rect(cx, 84, 7, 3, 'redd')
-        for k in range(7):
-            im.ellipse(cx + 5 + k * 5, 68 - k * 3, 3 + k * .7, 2 + k * .4, 'slate4' if k < 4 else 'slate3')
+    board_legs(im)
     # Средний план: панельки
     x = -6
     while x < W:
@@ -116,81 +116,186 @@ def title_bg():
     im.rect(px - 8, py + 28, 4, 6, 'ink'); im.rect(px - 1, py + 28, 4, 6, 'ink'); im.rect(px + 4, py + 20, 9, 7, 'wood'); im.hline(px + 6, px + 10, py + 19, 'woodd')
     for k in range(10):
         im.hline(px - 9 + k % 3, px + 3 - k % 2, py + 36 + k * 2, 'ink')
-    for _ in range(330):
-        x, y = rng.randrange(W + 10), rng.randrange(H)
-        n = rng.randrange(4, 8)
-        im.line(x, y, x - n // 3, y + n, 'slate4' if rng.random() < .75 else 'mist')
-    for _ in range(60):  # всплески
-        x, y = rng.randrange(W), rng.randrange(ground + 6, H)
-        im.hline(x - 1, x + 1, y, 'slate4'); im.set(x, y - 1, 'mist')
     return im
 
 
-def rain(f):
+# ================= Щит SUNNY BALI =================
+BX, BY, BW, BH = 196, 8, 118, 64
+
+
+def board_legs(im):
+    for x in (212, 252, 292):
+        im.rect(x, BY + BH, 3, 60, 'ink'); im.vline(x + 1, BY + BH, 130, 'slate3')
+    for x in (212, 252):
+        im.line(x, BY + BH, x + 40, BY + BH + 24, 'ink'); im.line(x + 40, BY + BH, x, BY + BH + 24, 'ink')
+    im.rect(BX + 6, BY + BH, BW - 12, 2, 'slate4')  # мостик
+    for x in range(BX + 6, BX + BW - 6, 5): im.vline(x, BY + BH + 2, BY + BH + 4, 'ink')
+
+
+def board(f):
+    """Щит SUNNY BALI: нарочито яркий, единственное цветное пятно в сером городе."""
+    im = Img(BW, BH, 'ink')
+    im.rect(1, 1, BW - 2, BH - 2, 'redl')
+    x0, y0, w, h = 5, 5, BW - 10, BH - 10
+    p = Img(w, h, '35c3f0')
+    p.rect(0, 0, w, 10, '1ea4e6'); p.dither_rect(0, 10, w, 4, '1ea4e6', 2)
+    sx, sy = 95, 10
+    for k in range(12):  # лучи крутятся
+        a = (k + f / 4) * math.pi / 6
+        for r in range(11, 19):
+            p.rect(int(sx + math.cos(a) * r), int(sy + math.sin(a) * r), 2, 2, 'fff27a')
+    p.ellipse(sx, sy, 9, 9, 'ffd21f'); p.ellipse(sx - 1, sy - 1, 7, 7, 'fff27a')
+    p.set(sx - 4, sy - 2, 'ink'); p.set(sx + 2, sy - 2, 'ink'); p.hline(sx - 3, sx + 1, sy + 2, 'ink'); p.set(sx - 4, sy + 1, 'ink'); p.set(sx + 2, sy + 1, 'ink')
+    # Океан и волны
+    p.rect(0, 29, w, 12, '0e86d4'); p.rect(0, 34, w, 7, '19b5d8')
+    for y in (31, 34, 37):
+        for x in range(-12, w, 14):
+            p.hline(x + (f * 3 + y * 5) % 14, x + (f * 3 + y * 5) % 14 + 5, y, 'ffffff' if y > 31 else '7fe3f5')
+    # Песок с пеной
+    for x in range(w):
+        e = 41 + int(round(1.5 * math.sin((x + f * 2) / 9)))
+        p.vline(x, e, h, 'ffdf7e'); p.set(x, e, 'ffffff'); p.set(x, e + 1, 'f4c04e')
+    for k in range(26): p.set((k * 37) % w, 45 + (k * 5) % 9, 'e8a93a')
+    # Парусник
+    p.poly([(60, 31), (60, 25), (67, 31)], 'ffffff'); p.poly([(58, 31), (58, 26), (53, 31)], 'ff5a7a'); p.poly([(51, 32), (69, 32), (66, 35), (54, 35)], 'ff7a1a')
+    # Пальма
+    for y in range(20, 50): p.rect(9 + (50 - y) // 7, y, 3, 1, 'a8622a' if y % 3 else '7a431a')
+    for dx, dy in ((-13, 4), (-10, -4), (0, -8), (10, -5), (14, 3), (8, 9), (-6, 9)):
+        for t in range(12):
+            u = t / 11; px, py = 14 + dx * u, 20 + dy * u + 5 * u * u
+            p.rect(int(px), int(py), 2, 3 if t < 9 else 2, '18b04a' if (t + dx) % 3 else '7be04a')
+    p.ellipse(13, 23, 2, 2, '7a431a'); p.ellipse(17, 24, 2, 2, '7a431a')
+    # Пляжный зонт и шезлонг
+    p.vline(84, 38, 49, 'ffffff')
+    for y in range(8):
+        hw = int((1 - ((7 - y) / 8) ** 2) ** .5 * 13)
+        for x in range(-hw, hw + 1): p.set(84 + x, 33 + y, 'ff3b5c' if ((x + 13) // 5) % 2 else 'ffffff')
+    p.poly([(90, 50), (92, 47), (104, 47), (107, 42), (108, 43), (105, 50)], 'ff7a1a')
+    # Надпись
+    s = 2; tx = 3 + (w - width('SUNNY BALI', s)) // 2; ty = 13
+    for dx in (-1, 0, 1, 2):
+        for dy in (-1, 0, 1, 2): word(p, 'SUNNY BALI', tx + dx, ty + dy, 'b3123f', s)
+    word(p, 'SUNNY BALI', tx, ty, 'fff27a' if f % 4 < 2 else 'ffffff', s)
+    im.blit(p, x0, y0)
+    # Бегущие лампочки
+    pts = [(x, 2) for x in range(3, BW - 3, 6)] + [(BW - 4, y) for y in range(8, BH - 3, 6)] + [(x, BH - 4) for x in range(BW - 9, 2, -6)] + [(2, y) for y in range(BH - 9, 6, -6)]
+    for k, (x, y) in enumerate(pts): im.rect(x, y, 2, 2, 'fff27a' if (k - f) % 4 < 2 else 'gold' if (k - f) % 4 == 2 else 'redd')
+    return im
+
+
+def glow():
+    """Ореол щита на тучах и на мокром асфальте."""
     im = Img(W, H)
-    rng = random.Random(4)
-    for _ in range(190):
-        x, y, n = rng.randrange(W), rng.randrange(H), rng.randrange(4, 8)
-        y = (y + f * 45) % H; x = (x - f * 12) % W
-        im.line(x, y, x - n // 3, y + n, 'mist' if n > 6 else 'slate4')
+    for y in range(0, 92):
+        for x in range(168, W):
+            dx = max(BX - x, x - BX - BW, 0); dy = max(BY - y, y - BY - BH, 0); d = (dx * dx + dy * dy) ** .5
+            if 0 < d < 5 and (x + y) % 2 == 0 or 5 <= d < 11 and x % 2 == 0 and y % 2 == 0 or 11 <= d < 18 and x % 4 == 0 and y % 4 == 0: im.set(x, y, '6b4a3c' if d < 5 else '54424a')
+    return im
+
+
+def wet(f):
+    im = Img(W, H); rng = random.Random(9)
+    for y in range(147, H, 2):
+        for k, c in enumerate(('2f7fa6', 'b08a3a', '8a3450', '2f7fa6', 'a8895a')):
+            cx = 206 + k * 24 + rng.randrange(-4, 5) + (0, 1, 0, -1)[(f + y // 2) % 4]
+            n = rng.randrange(1, 5)
+            if rng.random() < .75: im.hline(cx - n, cx + n, y, c)
+    return im
+
+
+# ================= Дождь =================
+def rain_tile(n, lo, hi, c, seed, th=1):
+    """Бесшовная плитка: в игре едет непрерывно, без смены кадров."""
+    im = Img(W, H); rng = random.Random(seed)
+    for _ in range(n):
+        x, y, L = rng.randrange(W), rng.randrange(H), rng.randrange(lo, hi)
+        for k in range(L):
+            for t in range(th):
+                im.set((x - k // 4 + t) % W, (y + k) % H, c)
     return im
 
 
 # ================= 1. Город сверху =================
-ROADS_V, ROADS_H, RW = (58, 208), (40, 104), 26
+CW = 640
+ROADS_V, ROADS_H, RW = (58, 262, 470), (40, 104), 26
 
 
-def roof(im, x, y, w, d, h, kind, rng):
-    """Здание сверху под углом: крыша w×d и фасад высотой h под ней."""
-    roof_c, wall, lit = {'glass': ('slate4', 'uv', 'cyan'), 'block': ('slate3', 'slate2', 'gold'), 'brick': ('wood', 'woodd', 'gold')}[kind]
-    im.rect(x + w, y + 5, 4, d + h - 5, 'night')  # тень
-    im.rect(x, y, w, d, roof_c); im.frame(x, y, w, d, 'mist' if kind == 'glass' else 'slate4' if kind == 'block' else 'woodl')
-    im.frame(x + 2, y + 2, w - 4, d - 4, 'slate2' if kind != 'brick' else 'woodd')
-    im.rect(x, y + d, w, h, wall); im.hline(x, x + w - 1, y + d, 'ink')
-    for wy in range(y + d + 3, y + d + h - 2, 4):
-        for wx in range(x + 2, x + w - 3, 4):
+def tower_top(im, x, base, w, d, h, kind, rng):
+    """Небоскрёб: фасад высотой h стоит на base, крыша w×d над ним."""
+    y = base - h - d
+    roof, wall, mul, lit, rim = {'glass': ('slate4', 'uv', 'blue', 'cyan', 'mist'), 'dark': ('slate3', 'night', 'slate1', 'gold', 'slate4'),
+                                 'steel': ('mist', 'slate3', 'slate4', 'lamp', 'fog'), 'brick': ('wood', 'woodd', 'wood', 'gold', 'woodl')}[kind]
+    im.rect(x + w, y + 6, 5, base - y - 6, 'night')
+    im.rect(x, y, w, d, roof); im.frame(x, y, w, d, rim); im.frame(x + 2, y + 2, w - 4, d - 4, 'slate2' if kind != 'brick' else 'woodd')
+    im.rect(x, y + d, w, h, wall); im.hline(x, x + w - 1, y + d, 'ink'); im.vline(x, y + d, base - 1, mul)
+    for wx in range(x + 3, x + w - 2, 5):
+        for wy in range(y + d + 3, base - 3, 4):
             r = rng.random()
-            im.rect(wx, wy, 2, 2, lit if r < .3 else 'gold' if r < .38 else 'slate3' if kind == 'glass' else 'night')
-    if w > 26 and d > 18 and kind == 'glass':  # вертолётная площадка
+            im.rect(wx, wy, 3, 2, lit if r < .3 else 'gold' if r < .4 else mul)
+    if kind == 'glass':
+        for k in range(h):  # косой блик стекла
+            gx = x + 2 + (k * 2) // 3
+            if gx < x + w - 5 and k % 4 == 0: im.rect(gx, y + d + 1 + k, 4, 1, 'fog')
+    im.rect(x + 1, base - 4, w - 2, 4, 'gold' if kind != 'brick' else 'brass'); im.dither_rect(x + 1, base - 4, w - 2, 4, 'woodd', 3)
+    if w >= 34 and d >= 20:
         cx, cy = x + w // 2, y + d // 2
-        im.ellipse(cx, cy, 8, 7, 'slate2'); im.ellipse(cx, cy, 6, 5, 'slate3'); im.vline(cx - 2, cy - 3, cy + 2, 'white'); im.vline(cx + 2, cy - 3, cy + 2, 'white'); im.hline(cx - 2, cx + 2, cy, 'white')
+        im.ellipse(cx, cy, 9, 7, 'slate2'); im.ellipse(cx, cy, 7, 5, 'slate3')
+        im.vline(cx - 2, cy - 3, cy + 2, 'white'); im.vline(cx + 2, cy - 3, cy + 2, 'white'); im.hline(cx - 2, cx + 2, cy, 'white')
     else:
-        for _ in range(max(1, w * d // 200)):
-            ax, ay = x + rng.randrange(4, max(5, w - 9)), y + rng.randrange(4, max(5, d - 7))
-            im.rect(ax, ay, 5, 4, 'fog'); im.rect(ax, ay + 3, 5, 1, 'slate2'); im.set(ax + 2, ay + 1, 'slate3')
+        im.rect(x + 5, y + 4, 6, 4, 'fog'); im.rect(x + 5, y + 7, 6, 1, 'slate2')
+        if w > 22: im.rect(x + w - 11, y + d - 9, 5, 4, 'fog'); im.rect(x + w - 11, y + d - 6, 5, 1, 'slate2')
+    return x + w - 4, y + 3
 
 
 def city_top():
-    rng = random.Random(8)
-    im = Img(W, H, 'slate2')
-    for _ in range(900):
-        im.set(rng.randrange(W), rng.randrange(H), 'slate3')
+    """Плитка 640×180 без шва: камера едет вправо по кругу. Слои: земля, три ряда домов, эстакады, два набора красных огней на крышах."""
+    rng = random.Random(12)
+    g = Img(CW, H, 'slate2')
+    for _ in range(1500): g.set(rng.randrange(CW), rng.randrange(H), 'slate3')
     for y in ROADS_H:
-        im.rect(0, y - 2, W, RW + 4, 'slate4'); im.rect(0, y, W, RW, 'slate1')
-        for x in range(0, W, 14):
-            im.rect(x, y + RW // 2 - 1, 7, 1, 'gold')
-        for _ in range(26):
-            x = rng.randrange(W); im.hline(x, x + rng.randrange(3, 10), y + rng.randrange(2, RW - 2), 'slate2')
-    for bx, by, w, d, h, kind in (
-            (2, -14, 24, 28, 20, 'block'), (29, -18, 24, 30, 24, 'glass'), (90, -20, 34, 28, 27, 'glass'), (128, -12, 30, 22, 24, 'block'), (163, -24, 38, 34, 26, 'glass'),
-            (240, -16, 28, 26, 25, 'brick'), (272, -20, 44, 30, 26, 'glass'),
-            (2, 68, 22, 16, 14, 'brick'), (28, 68, 25, 14, 18, 'block'), (90, 68, 26, 14, 19, 'glass'), (120, 68, 22, 16, 15, 'brick'), (170, 68, 32, 13, 20, 'block'),
-            (240, 68, 34, 15, 18, 'glass'), (279, 68, 38, 16, 15, 'block'),
-            (2, 134, 50, 24, 30, 'block'), (92, 134, 44, 26, 30, 'glass'), (142, 134, 58, 24, 30, 'brick'), (242, 134, 32, 24, 30, 'block'), (278, 134, 40, 26, 30, 'glass')):
-        roof(im, bx, by, w, d, h, kind, rng)
-    im.rect(146, 68, 20, 33, 'greend')  # сквер
-    for x, y in ((150, 74), (160, 78), (151, 88), (161, 93)):
-        im.ellipse(x, y, 5, 4, 'green')
-    # Эстакады идут поверх поперечных улиц — машины не пересекаются
-    over = Img(W, H)
+        g.rect(0, y - 3, CW, RW + 6, 'slate4'); g.rect(0, y, CW, RW, 'slate1')
+        for x in range(0, CW, 16): g.rect(x, y + RW // 2 - 1, 8, 1, 'gold')
+        for _ in range(60):
+            x = rng.randrange(CW - 12); g.hline(x, x + rng.randrange(3, 10), y + rng.randrange(2, RW - 2), 'slate2')
+        for x in range(8, CW, 40):  # фонари и свет на мокром асфальте
+            g.set(x, y - 2, 'lamp')
+            for k in range(26):
+                a, b = rng.randrange(-6, 7), rng.randrange(0, 8)
+                if abs(a) + b < 9: g.set(x + a, y + b, 'brass')
+    beacons, rows = [], [Img(CW, H), Img(CW, H), Img(CW, H)]
+    spans = [(92, 254), (296, 462), (504, 640 + 50)]  # между эстакадами; последний заходит за шов
+    kinds = ['glass', 'dark', 'steel', 'glass', 'brick', 'dark', 'glass', 'steel']
+    n = 0
+    for r, (base, hs, ds) in enumerate(((36, (24, 40), (18, 26)), (100, (34, 60), (13, 20)), (196, (34, 50), (16, 24)))):
+        for a, b in spans:
+            x = a
+            while x < b - 16:
+                w = min(rng.randrange(24, 46), b - x)
+                if b - x - w < 20: w = b - x
+                if r == 1 and rng.random() < .16 and w < 40:  # сквер
+                    im = rows[r]; im.rect(x, 72, w - 5, 26, 'greend')
+                    for _ in range(7): im.ellipse(x + rng.randrange(5, w - 9), rng.randrange(76, 94), 5, 4, 'green')
+                    x += w; continue
+                tmp = Img(CW * 2, H)
+                bx, by = tower_top(tmp, x, base, w - 6, rng.randrange(*ds), rng.randrange(*hs), kinds[n % 8], rng); n += 1
+                for yy in range(H):
+                    for xx in range(x, min(CW * 2, x + w + 2)):
+                        p = tmp.px[yy * tmp.w + xx]
+                        if p is not None: rows[r].set(xx % CW, yy, p)
+                if by > 2: beacons.append((bx % CW, by))
+                x += w
+    over = Img(CW, H)
     for x in ROADS_V:
-        over.rect(x + RW + 2, 0, 4, H, 'night')
-        over.rect(x - 2, 0, RW + 4, H, 'mist'); over.rect(x - 1, 0, RW + 2, H, 'slate4'); over.rect(x, 0, RW, H, 'slate1')
-        for y in range(4, H, 14):
-            over.rect(x + RW // 2 - 1, y, 1, 7, 'gold')
-        for y in range(0, H, 24):
-            over.hline(x, x + RW - 1, y, 'slate2')
-    return im, over
+        over.rect(x + RW + 2, 0, 5, H, 'night'); over.rect(x - 2, 0, RW + 4, H, 'mist'); over.rect(x - 1, 0, RW + 2, H, 'slate4'); over.rect(x, 0, RW, H, 'slate1')
+        for y in range(2, H, 15): over.rect(x + RW // 2 - 1, y, 1, 8, 'gold')
+        for y in range(0, H, 24): over.hline(x, x + RW - 1, y, 'slate2')
+    lights = [Img(CW, H), Img(CW, H)]
+    for i, (x, y) in enumerate(beacons):
+        im = lights[i % 2]
+        for dx in (-1, 0, 1):
+            for dy in (-1, 0, 1):
+                im.set((x + dx) % CW, y + dy, 'skin1' if dx == dy == 0 else 'redl')
+    return g, rows, over, lights
 
 
 def car(c, light, horizontal=True, bus=False):
@@ -221,13 +326,13 @@ def flipped(im, horizontal):
     return o
 
 
-# ================= 2. Наезд на ЧестноБанк =================
-def bank(s, dim=False):
-    """Фасад в масштабе s: каждый кадр наезда нарисован заново, пиксель остаётся целым."""
+# ================= 2. ЧестноБанк и прохожие =================
+def bank(dim=False, s=1.4):
+    """Фасад в масштабе s, низ — над окном текста; dim — в неоне погасло «ЧЕСТНО»."""
     im = Img(W, H, 'slate1')
     im.dither_rect(0, 40, W, 40, 'slate2', 2); im.rect(0, 80, W, 100, 'slate2')
     X = lambda v: int(round(160 + (v - 160) * s))
-    Y = lambda v: int(round(64 + (v - 82) * s))
+    Y = lambda v: int(round(50 + (v - 82) * s))
 
     def r(x, y, w, h, c):
         im.rect(X(x), Y(y), max(1, X(x + w) - X(x)), max(1, Y(y + h) - Y(y)), c)
@@ -271,6 +376,37 @@ def bank(s, dim=False):
         for x in range(160 - w, 160 + w):
             if (x + y) % 3 == 0: im.set(x, y, 'greend' if dim else 'green')
     return im
+
+
+def walker(coat, dark, um, umd, f, skirt=False, bag=None):
+    """Прохожий под зонтом сбоку, идёт вправо, 4 фазы шага."""
+    im = Img(30, 48); c = 15; up = 1 if f % 2 else 0
+    step = (5, 2, -5, -2)[f]
+    hip, foot = 32 - up, 45
+    for s, col in ((-1, 'ink'), (1, 'woodd' if skirt else 'slate1')):
+        dx = step * s
+        kx = c + dx // 2 + (1 if dx > 0 else 0)
+        lift = 2 if (f in (1, 3) and (s > 0) == (f == 1)) else 0
+        for a, b in (((c, hip), (kx, 38)), ((kx, 38), (c + dx, foot - lift))):
+            for t in range(3): im.line(a[0] + t - 1, a[1], b[0] + t - 1, b[1], col)
+        im.rect(c + dx - 1, foot - lift, 5, 2, 'ink')
+    im.poly([(c - 5, 18 - up), (c + 4, 18 - up), (c + (7 if skirt else 5), 36 - up), (c - (8 if skirt else 6), 36 - up)], coat)
+    im.vline(c - 4, 20 - up, 35 - up, dark); im.hline(c - 6, c + 5, 35 - up, dark)
+    im.rect(c - 1, 15 - up, 3, 4, 'skin2'); im.ellipse(c, 13 - up, 4, 4.5, 'skin1'); im.ellipse(c - 1.5, 10 - up, 4, 2.6, 'woodd'); im.rect(c - 5, 10 - up, 2, 6, 'woodd'); im.set(c + 2, 13 - up, 'ink')
+    im.line(c + 1, 21 - up, c + 6, 25 - up, dark); im.line(c + 1, 22 - up, c + 6, 26 - up, dark)
+    im.vline(c + 7, 3 - up, 26 - up, 'ink'); im.set(c + 7, 25 - up, 'skin1')
+    if bag: im.rect(c - 9, 28 - up, 7, 6, bag); im.hline(c - 7, c - 5, 27 - up, 'ink')
+    for y in range(0, 10):  # купол
+        for x in range(30):
+            if ((x + .5 - 18) / 12) ** 2 + ((y + .5 - 10) / 8.5) ** 2 <= 1: im.set(x, y + 1 - up, um if x < 21 else umd)
+    for x in (9, 14, 19, 24): im.set(x, 10 - up, None)
+    im.vline(18, 0, 2 - up, 'ink')
+    im.outline('ink')
+    return im
+
+
+WALKERS = [('slate4', 'slate3', 'redl', 'red', False, 'wood'), ('redd', 'ink', 'gold', 'brass', True, None), ('brass', 'woodd', 'cyan', 'blue', False, None),
+           ('green', 'greend', 'violet', 'uv', True, 'redl'), ('slate3', 'night', 'ink', 'night', False, 'woodd'), ('papers', 'wood', 'green', 'greend', True, None)]
 
 
 # ================= 3. Толпа к окошку =================
@@ -458,18 +594,34 @@ def desk(lamp_on, screen):
 def all_intro(save, scenes='Scenes'):
     def put(im, name): save(im, name, scenes)
     put(title_bg(), 'title_0')
-    for f in range(3):
-        put(rain(f), 'intro-rain-%d' % f)
-    city, over = city_top()
-    put(city, 'intro-city'); put(over, 'intro-over')
+    put(glow(), 'title-glow')
+    for f in range(4):
+        put(wet(f), 'title-wet-%d' % f)
+    for f in range(8):
+        put(board(f), 'title-board-%d' % f)
+    for i, a in enumerate(((150, 3, 5, 'slate4', 1), (110, 5, 8, 'slate4', 2), (55, 8, 12, 'mist', 3))):
+        put(rain_tile(*a), 'intro-rain-%d' % i)
+    for f in range(2):  # брызги на асфальте
+        im = Img(5, 2); im.hline(1, 3, 1, 'slate4' if f else 'mist')
+        for x in ((0, 4) if f else (2,)):
+            im.set(x, 0, 'mist')
+        put(im, 'intro-splash-%d' % f)
+    ground, rows, over, lights = city_top()
+    put(ground, 'intro-city'); put(over, 'intro-over')
+    for i, r in enumerate(rows):
+        put(r, 'intro-row-%d' % i)
+    for i, r in enumerate(lights):
+        put(r, 'intro-lights-%d' % i)
     for i, (c, l) in enumerate((('redl', 'cyan'), ('fog', 'slate3'), ('gold', 'night'), ('blue', 'cyan'))):
         a = car(c, l); put(a, 'intro-car-r%d' % i); put(flipped(a, True), 'intro-car-l%d' % i)
         b = car(c, l, False); put(b, 'intro-car-d%d' % i); put(flipped(b, False), 'intro-car-u%d' % i)
     a = car('yellow', 'red', True, True); put(a, 'intro-bus-r'); put(flipped(a, True), 'intro-bus-l')
     b = car('yellow', 'red', False, True); put(b, 'intro-bus-d'); put(flipped(b, False), 'intro-bus-u')
-    for i in range(9):
-        put(bank(1 + i * .25), 'intro-bank-%d' % i)
-    put(bank(3, True), 'intro-bank-dim')
+    put(bank(), 'intro-bank'); put(bank(True), 'intro-bank-dim')
+    for i, (coat, dark, um, umd, skirt, bag) in enumerate(WALKERS):
+        for f in range(4):
+            a = walker(coat, dark, um, umd, f, skirt, bag)
+            put(a, 'intro-walk%d-%d-r' % (i, f)); put(flipped(a, True), 'intro-walk%d-%d-l' % (i, f))
     put(hall(), 'intro-hall')
     for i, p in enumerate(CROWD):
         put(person_back(1, *p), 'intro-man-%d' % i); put(person_back(1.5, *p), 'intro-big-%d' % i)

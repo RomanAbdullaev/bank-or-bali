@@ -1021,7 +1021,7 @@ namespace BankOrBali.View
         }
 
         /// <summary>Облачко-подсказка: над элементом и правее него (не закрывает сам элемент и соседние поля).</summary>
-        public void ShowTip(string text, bool on, RectTransform anchor = null)
+        public void ShowTip(string text, bool on, RectTransform anchor = null, RectTransform avoid = null)
         {
             if (!on || string.IsNullOrEmpty(text)) { Ui.Show(_tipBox, false); return; }
             Ui.SetText(_tip, text);
@@ -1039,6 +1039,12 @@ namespace BankOrBali.View
                 var p = Mouse.current != null ? ScreenToUi(Mouse.current.position.ReadValue()) : new Vector2(W / 2, H / 2);
                 x = p.x + 10; y = p.y - h - 2;
             }
+            if (avoid != null)
+            {
+                var edge = new Vector3[4];
+                avoid.GetWorldCorners(edge);
+                x = Mathf.Min(x, WorldToUi(edge[1]).x - 2 - w);
+            }
             x = Mathf.Clamp(x, 2, W - 2 - w);
             y = Mathf.Clamp(y, 2, H - 2 - h);
             Ui.Place(_tipBox.rectTransform, x, y, w, h);
@@ -1053,7 +1059,9 @@ namespace BankOrBali.View
     {
         public GameRoot Root;
         public string Text;
-        public void OnPointerEnter(UnityEngine.EventSystems.PointerEventData e) => Root.ShowTip(Text, true, (RectTransform)transform);
+        /// <summary>Что подпись не должна закрывать (список справа): она останется левее.</summary>
+        public RectTransform Avoid;
+        public void OnPointerEnter(UnityEngine.EventSystems.PointerEventData e) => Root.ShowTip(Text, true, (RectTransform)transform, Avoid);
         public void OnPointerExit(UnityEngine.EventSystems.PointerEventData e) => Root.ShowTip(Text, false);
         private void OnDisable() { if (Root != null) Root.ShowTip(Text, false); }
     }
