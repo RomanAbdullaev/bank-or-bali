@@ -16,6 +16,7 @@
 | Деньги, репутация, засветка, «жизнь» | `docs/economy.md` |
 | Мир, тон, герой, обед, вечер | `docs/world.md` |
 | Обеденные кат-сцены: экраны, кадры, реплики | `docs/lunch-scenes.md` |
+| Вечерние кат-сцены: экраны, кадры, реплики | `docs/evening-scenes.md` |
 | Типы клиентов, постоянные NPC | `docs/characters.md` |
 | «Редакция», формат `data/characters.json` | `docs/editor.md` |
 | Интерфейс, звук, техника, сборки | `docs/tech.md` |
