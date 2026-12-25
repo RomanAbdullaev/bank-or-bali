@@ -464,6 +464,7 @@ namespace BankOrBali.Core
             string npc = ev["npc"].Str;
             string face = npc != null && NpcFaces.TryGetValue(npc, out var fc) ? fc : null;
             string name = St["lunch"]["places"][place]["name"].Str;
+            if (ev["shots"].Exists) { PlayShots(place, ev); return; }
             var sc = Talk(LunchBg[place], LunchTitle(place), NpcWho(npc), face, EvLine(ev));
             if (ev["pic"].Str == "phone" || ev["pic"].Str == "pigeons") sc.Pic = ev["pic"].Str;
             foreach (var o in EvOpts(ev))
@@ -472,6 +473,63 @@ namespace BankOrBali.Core
                 sc.Choices.Add(new Choice { Label = EvLabel(opt), Act = () => LunchPlaque(place, name, EvRun(opt, new EvX()) ?? "", guest: face) });
             }
             Show(sc);
+        }
+
+        // ---------- Кат-сцена обеда: кадры shots → выбор → кадр развязки shot (docs/lunch-scenes.md) ----------
+        private void PlayShots(string place, JNode ev)
+        {
+            var x = new EvX();
+            ShowShots(place, ev["shots"].Items, x, last =>
+            {
+                foreach (var o in EvOpts(ev))
+                {
+                    var opt = o;
+                    last.Choices.Add(new Choice
+                    {
+                        Label = EvLabel(opt),
+                        Act = () =>
+                        {
+                            var y = new EvX();
+                            string text = EvRun(opt, y) ?? "";
+                            if (!y.Shot.Exists) { LunchPlaque(place, St["lunch"]["places"][place]["name"].Str, text); return; }
+                            ShowShots(place, new[] { y.Shot }, y, end => end.Choices.Add(new Choice { Label = C.Ui("toWork") }));
+                        },
+                    });
+                }
+            });
+        }
+
+        /// <summary>Показывает реплики кадров по одной; кнопки последней ставит finish.</summary>
+        private void ShowShots(string place, IEnumerable<JNode> shots, EvX x, Action<Scene> finish)
+        {
+            var beats = new List<Scene>();
+            foreach (var shot in shots)
+            {
+                bool cont = false;
+                foreach (var say in shot["say"].Items)
+                {
+                    string who = say["who"].Str;
+                    var sc = Talk(LunchBg[place], LunchTitle(place), NpcWho(who), who != null && NpcFaces.TryGetValue(who, out var fc) ? fc : null, EvText(say["text"].Str, x));
+                    sc.Pic = shot["pic"].Str;
+                    sc.Cont = cont;
+                    cont = true;
+                    beats.Add(sc);
+                }
+            }
+            for (int i = 0; i + 1 < beats.Count; i++)
+            {
+                var next = beats[i + 1];
+                beats[i].Choices.Add(new Choice { Label = C.Ui("continue"), Act = () => Show(next) });
+            }
+            finish(beats[beats.Count - 1]);
+            Show(beats[0]);
+        }
+
+        /// <summary>Показать событие обеда вне очереди — для самопроверки сборки и тестов.</summary>
+        public void PreviewLunch(string id)
+        {
+            var ev = St["lunch"]["events"].Items.First(e => e["id"].Str == id);
+            PlayLunch(ev["place"].Str, ev);
         }
 
         // ================= Итог дня =================

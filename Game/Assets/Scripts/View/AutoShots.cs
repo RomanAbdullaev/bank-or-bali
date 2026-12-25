@@ -126,11 +126,43 @@ namespace BankOrBali.View
             return shot != null && !_taken.Contains(shot) ? shot : null;
         }
 
+        /// <summary>Кат-сцены обеда: каждый экран и каждая развязка, герой с разным тоном кожи.</summary>
+        private IEnumerator LunchShots(GameRoot root)
+        {
+            var g = root.Game;
+            foreach (var id in new[] { "cutlet" })
+            {
+                for (int pick = 0, picks = 1; pick < picks; pick++)
+                {
+                    g.NewGame(1);
+                    bool f = pick % 2 == 1;
+                    g.CreateHero(f ? "f" : "m", "Тест", "Тестов", f ? "f01" : "m00");
+                    g.PreviewLunch(id);
+                    for (int k = 1; ; k++)
+                    {
+                        yield return null;
+                        root.FinishFade();
+                        yield return Shot(root, $"lunch-{id}-{(g.Scene.Choices.Count > 1 || k < 3 ? "" : "end" + pick + "-")}{k}");
+                        if (g.Scene.Choices.Count > 1) { picks = g.Scene.Choices.Count; g.Choose(pick); }
+                        else if (g.Scene.Pic != null && g.Scene.Choices[0].Act != null) g.Choose(0);
+                        else break;
+                    }
+                }
+            }
+        }
+
         private IEnumerator Run()
         {
             var root = FindAnyObjectByType<GameRoot>();
             yield return new WaitForSeconds(0.5f);
             var g = root.Game;
+            if (Array.IndexOf(Environment.GetCommandLineArgs(), "-bob-lunch") >= 0) // быстро: только кат-сцены обеда, без кампании
+            {
+                yield return LunchShots(root);
+                File.WriteAllLines(Path.Combine(_dir, "raycast.txt"), _report);
+                Application.Quit();
+                yield break;
+            }
             yield return Shot(root, "title");
             yield return Check(root, "new", "settings", "quit");
             root.OpenSettings(true);
@@ -198,6 +230,7 @@ namespace BankOrBali.View
                 yield return null;
             }
             _report.Add($"{(g.EndingId != null ? "OK" : "FAIL")} campaign: концовка {g.EndingId ?? "нет"}, день {g.Day}, кадров {frames}");
+            yield return LunchShots(root);
             File.WriteAllLines(Path.Combine(_dir, "raycast.txt"), _report);
             foreach (var line in _report) Debug.Log("[BankOrBali] " + line);
             yield return new WaitForSeconds(0.3f);

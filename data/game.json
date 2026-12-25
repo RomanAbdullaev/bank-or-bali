@@ -1863,6 +1863,10 @@
     "ilyaName": "Илюха",
     "valya": "valya",
     "valyaName": "Тётя Валя",
+    "skins": {
+      "m": "324223114412132212332311",
+      "f": "311331311131112121412322"
+    },
     "defaultPortrait": "Лавров Г. А.",
     "ilyaFull": "Илья Соседов",
     "randomNames": {

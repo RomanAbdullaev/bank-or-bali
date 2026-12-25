@@ -16,6 +16,7 @@ from portraits import portrait  # noqa: E402
 import traits  # noqa: E402
 import scenes  # noqa: E402
 import intro  # noqa: E402
+import lunch  # noqa: E402
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
 OUT = os.path.join(ROOT, 'Game', 'Assets', 'Art', 'Gen')
@@ -887,6 +888,17 @@ def hand_art():
                         os.remove(q)
 
 
+def lunch_art():
+    for name, f, img in lunch.all_lunch():
+        save(img, '%s_%d' % (name, f), 'Scenes')
+    # Тон кожи лица анкеты — в data/game.json: руки героя в кадрах должны совпадать с портретом
+    rng = random.Random(42)
+    skins = json.load(open(os.path.join(ROOT, 'data', 'game.json'), encoding='utf-8'))['hero']['skins']
+    for g in 'mf':
+        want = ''.join(str(lk['skin']) for lk in traits.crowd([look_random(rng, g) for _ in range(24)], g))
+        assert skins[g] == want, ('hero.skins', g, want)
+
+
 def check_palette():
     assert len(PAL) == 32 and len(set(PAL.values())) == 32, len(set(PAL.values()))
     with open(os.path.join(ROOT, 'docs', 'art', 'palette.hex'), 'w') as f:
@@ -895,6 +907,9 @@ def check_palette():
 
 if __name__ == '__main__':
     check_palette()
+    if sys.argv[1:] == ['lunch']:  # только кадры обеда — секунды вместо минут
+        lunch_art()
+        sys.exit()
     save(counter_bg(), 'counter-bg')
     save(counter_front(), 'counter-front')
     dawn()
@@ -912,6 +927,7 @@ if __name__ == '__main__':
         scenes.FRAME = f
         for name, img in scenes.all_scenes():
             save(img, '%s_%d' % (name, f), 'Scenes')
+    lunch_art()
     intro.all_intro(save)
     hand_art()  # после генерации: рисунки дизайнера заменяют свои
     print('OK:', OUT)

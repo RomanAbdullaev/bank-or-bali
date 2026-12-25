@@ -161,11 +161,11 @@ namespace BankOrBali.View
             string key = (shift ? "Shift" : Game.Phase.ToString()) + ":" + (scene ? Game.Scene.Seq.ToString() : "") + ":" + (shift ? Game.Day + "/" + Game.Half : "");
             if (key != _screenKey)
             {
-                bool bigChange = _screenKey == "" || !scene || _lastWasScene != true || (scene && Game.Scene.Bg != _lastBg);
+                bool bigChange = _screenKey == "" || !scene || _lastWasScene != true || (scene && (Game.Scene.Pic ?? Game.Scene.Bg) != _lastBg);
                 _screenKey = key;
                 if (bigChange) StartFade();
                 _lastWasScene = scene;
-                _lastBg = scene ? Game.Scene.Bg : null;
+                _lastBg = scene ? Game.Scene.Pic ?? Game.Scene.Bg : null;
             }
             Ui.Show(_titleRoot, Game.Phase == Phase.Title);
             if (!create) _intro = -1;
@@ -517,9 +517,10 @@ namespace BankOrBali.View
             if (sc != null && _page < sc.Pages.Count - 1) { _page++; _sceneTyper.Set(sc.Pages[_page]); _sfx.Play("page"); }
         }
 
-        private static string Pic(Scene sc, Game g)
+        private string Pic(Scene sc, Game g)
         {
-            if (sc.Pic != null) return sc.Pic;
+            // Кадры, где видны руки героя, нарисованы для каждого тона кожи: <кадр>-s1 … -s4
+            if (sc.Pic != null) return _ui.Has(sc.Pic + "_0") ? sc.Pic : sc.Pic + "-s" + g.HeroSkin;
             if (sc.Bg == "canteen") return "canteen2"; // тётю Валю ставит портрет поверх фона
             if (sc.Bg == "office") return "briefing"; // кабинет один — рисунок дизайнера
             if (sc.Bg == "home" && g.S != null && g.W1) return "homew1"; // банка «НА БАЛИ» появляется только в пятницу учебной недели
@@ -559,7 +560,7 @@ namespace BankOrBali.View
                     _sceneBox.rectTransform.sizeDelta = new Vector2(BoxW, _boxH);
                     Ui.Place(_choiceBox, 0, _boxH - 6 - rowsH, BoxW, rowsH);
                     Ui.Place(_sceneText.rectTransform, tx, 10, tw, textH + 2);
-                    _tw.Move(_sceneBox, new Vector2(BoxX, H), new Vector2(BoxX, _boxY), 0.22f);
+                    if (sc.Cont) Ui.Move(_sceneBox, BoxX, _boxY); else _tw.Move(_sceneBox, new Vector2(BoxX, H), new Vector2(BoxX, _boxY), 0.22f);
                 }
                 Ui.Show(_whoTag, sc.Who != null && !sheet);
                 if (sc.Who != null)
@@ -570,7 +571,7 @@ namespace BankOrBali.View
                 string title = sc.Title ?? "";
                 Ui.SetText(_sceneTitle, title);
                 Ui.Place(_sceneTitleBg.rectTransform, 8, 8, _ui.Width(title, true) + 14, 18);
-                if (!string.IsNullOrEmpty(title)) _tw.Move(_sceneTitleBg, new Vector2(-_sceneTitleBg.rectTransform.sizeDelta.x, 8), new Vector2(8, 8), 0.25f, 0.08f);
+                if (!string.IsNullOrEmpty(title) && !sc.Cont) _tw.Move(_sceneTitleBg, new Vector2(-_sceneTitleBg.rectTransform.sizeDelta.x, 8), new Vector2(8, 8), 0.25f, 0.08f);
             }
             if (sheet) return;
             // Ярлык с именем едет вместе с окном

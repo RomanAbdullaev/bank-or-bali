@@ -19,6 +19,8 @@ namespace BankOrBali.Core
         public bool Popup;
         /// <summary>Кто сидит в столовой рядом с героем, если реплику говорит не он (итог разговора).</summary>
         public string Guest;
+        /// <summary>Следующая реплика в том же кадре кат-сцены: без затемнения и выезда окна.</summary>
+        public bool Cont;
         public int Seq;
     }
 
@@ -41,6 +43,15 @@ namespace BankOrBali.Core
 
         private string G(string text) => Txt.HeroGender(Txt.Genderize(text ?? "", S.Hero.Gender), S.Hero.Gender);
         private string FillHero(string t) => G(Txt.Fill(t, "name", S.Hero.Full, "last", S.Hero.Last, "first", S.Hero.First));
+        /// <summary>Тон кожи героя 1–4 — для рук в кат-сценах (цифра на каждое лицо анкеты, game.json hero.skins).</summary>
+        public string HeroSkin
+        {
+            get
+            {
+                string all = C.G["hero"]["skins"][S.Hero.Gender].Str ?? "";
+                return S.Hero.Face != null && S.Hero.Face.Length == 3 && int.TryParse(S.Hero.Face.Substring(1), out int i) && i < all.Length ? all[i].ToString() : "1";
+            }
+        }
         private JNode St => C.S;
         private int Price => C.N["baliPrice"].Int;
 

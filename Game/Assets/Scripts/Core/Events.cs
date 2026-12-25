@@ -35,6 +35,8 @@ namespace BankOrBali.Core
         {
             public int? V, Pay;
             public string Pick, Rumor, Cook;
+            /// <summary>Кадр развязки кат-сцены (shot) сработавшей ветки.</summary>
+            public JNode Shot;
         }
 
         private static double Num(JNode n) => n.Raw is double d ? d : 0;
@@ -186,6 +188,7 @@ namespace BankOrBali.Core
         public string EvRun(JNode o, EvX x)
         {
             foreach (var q in o["do"].Items) EvOp(q, x);
+            if (o["shot"].Exists) x.Shot = o["shot"];
             if (o["pick"].Exists) x.Pick = _r.Pick(o["pick"].Strings());
             string t = o["text"].Str;
             if (o["chance"].Exists || o["if"].Exists)

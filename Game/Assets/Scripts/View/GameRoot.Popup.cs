@@ -141,6 +141,8 @@ namespace BankOrBali.View
         }
 
         /// <summary>Для самопроверки (AutoShots): остановить рассвет на доле пути, чтобы снять его.</summary>
+        /// <summary>Для самопроверки: снять кадр без растворения.</summary>
+        public void FinishFade() { _dawnT = 0; _fadeT = 0; }
         public void HoldDawn(float part) { _dawnT = DawnTime * (1 - part); _fadeT = 0; }
     }
 }
