@@ -61,7 +61,7 @@ namespace BankOrBali.View
         /// <summary>Доходит ли звук до слушателя: без AudioListener игра молчит, а ошибок нет.</summary>
         private IEnumerator SoundCheck(GameRoot root)
         {
-            var buf = new float[1024];
+            var buf = new float[4096]; // ≈85 мс: иначе на долгом кадре короткий щелчок проскочит между замерами
             foreach (var name in new[] { "stamp", "exec", "key", "pick", "count", "cash", "drawer", "envelope", "голос palych", "голос valya" })
             {
                 if (name.StartsWith("голос ")) root.SoundVoice(name.Substring(6), null, 'а'); else root.Sound(name);
@@ -170,6 +170,49 @@ namespace BankOrBali.View
             _report.Add($"OK lunch: экранов {seen.Count}");
         }
 
+        /// <summary>Вечерние кат-сцены: герой и героиня, каждый выбор и развязка; готовка — удачная и нет.</summary>
+        private IEnumerator EveShots(GameRoot root)
+        {
+            var g = root.Game;
+            var seen = new HashSet<string>();
+            foreach (var id in g.EveScenes())
+            {
+                var left = g.EvePics(id);
+                for (int pass = 0; pass < 2; pass++)
+                {
+                    for (int pick = 0, picks = 1; pick < picks; pick++)
+                    {
+                        Hero(g, 1 + pass * 10 + pick, pass == 1);
+                        g.S.Money = 1000;
+                        g.PreviewEvening(id);
+                        for (int k = 1; ; k++)
+                        {
+                            left.Remove(g.Scene.Pic);
+                            if (seen.Add(g.Scene.Pic + "|" + g.Scene.Pages[0])) yield return LunchShot(root, $"eve-{id}-{pass}{pick}-{k:00}");
+                            if (g.AtSleep) break;
+                            if (g.CookStep != null) g.Choose(g.Scene.Choices.FindIndex(c => (c.Label == g.CookStep) == (pass == 0)));
+                            else if (g.Scene.Choices.Count > 1) { picks = g.Scene.Choices.Count; g.Choose(pick); }
+                            else g.Choose(0);
+                        }
+                    }
+                }
+                foreach (var p in left) _report.Add($"FAIL evening {id}: кадр {p} не показан");
+            }
+            for (int i = 0; i < 2; i++)
+            {
+                Hero(g, 1 + i, i == 1);
+                g.PreviewNote();
+                yield return LunchShot(root, "eve-note-" + i);
+            }
+            _report.Add($"OK evening: экранов {seen.Count + 2}");
+        }
+
+        private static void Hero(Game g, int seed, bool f)
+        {
+            g.NewGame(seed);
+            g.CreateHero(f ? "f" : "m", f ? "Александра" : "Александр", "Тестов", f ? "f01" : "m00");
+        }
+
         private IEnumerator LunchShot(GameRoot root, string name)
         {
             yield return null;
@@ -184,9 +227,10 @@ namespace BankOrBali.View
             var root = FindAnyObjectByType<GameRoot>();
             yield return new WaitForSeconds(0.5f);
             var g = root.Game;
-            if (Array.IndexOf(Environment.GetCommandLineArgs(), "-bob-lunch") >= 0) // быстро: только кат-сцены обеда, без кампании
+            if (Array.IndexOf(Environment.GetCommandLineArgs(), "-bob-lunch") >= 0 || Array.IndexOf(Environment.GetCommandLineArgs(), "-bob-evening") >= 0) // быстро: только кат-сцены, без кампании
             {
-                yield return LunchShots(root);
+                if (Array.IndexOf(Environment.GetCommandLineArgs(), "-bob-lunch") >= 0) yield return LunchShots(root);
+                else yield return EveShots(root);
                 File.WriteAllLines(Path.Combine(_dir, "raycast.txt"), _report);
                 Application.Quit();
                 yield break;
@@ -259,6 +303,7 @@ namespace BankOrBali.View
             }
             _report.Add($"{(g.EndingId != null ? "OK" : "FAIL")} campaign: концовка {g.EndingId ?? "нет"}, день {g.Day}, кадров {frames}");
             yield return LunchShots(root);
+            yield return EveShots(root);
             File.WriteAllLines(Path.Combine(_dir, "raycast.txt"), _report);
             foreach (var line in _report) Debug.Log("[BankOrBali] " + line);
             yield return new WaitForSeconds(0.3f);

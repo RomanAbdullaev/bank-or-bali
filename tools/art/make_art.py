@@ -901,9 +901,9 @@ def lunch_shot(i):
         save(img, '%s_%d' % (name, f), 'Scenes')
 
 
-def lunch_art():
+def lunch_art(only=''):
     with multiprocessing.Pool(min(8, os.cpu_count() or 1)) as pool:
-        pool.map(lunch_shot, range(len(lunch.SHOTS)), chunksize=1)
+        pool.map(lunch_shot, [i for i, s in enumerate(lunch.SHOTS) if only in s[0]], chunksize=1)
     # Тон кожи лица анкеты — в data/game.json: руки героя в кадрах должны совпадать с портретом
     rng = random.Random(42)
     skins = json.load(open(os.path.join(ROOT, 'data', 'game.json'), encoding='utf-8'))['hero']['skins']
@@ -920,15 +920,15 @@ def check_palette():
 
 if __name__ == '__main__':
     check_palette()
-    if sys.argv[1:] == ['lunch']:  # только кадры обеда
-        lunch_art()
+    if sys.argv[1:2] == ['lunch']:  # только кадры кат-сцен; второе слово — часть имени: lunch eve-flood
+        lunch_art(*sys.argv[2:3])
         sys.exit()
     if sys.argv[1:] == ['lunch-faces']:  # только лица обеда: отражения героя и новые персонажи
         rng = random.Random(42)
         for g in 'mf':
             for i, lk in enumerate(traits.crowd([look_random(rng, g) for _ in range(24)], g)):
                 hero_faces(lk, '%s%02d' % (g, i))
-        for k in ('npc_snezh', 'npc_diplo'):
+        for k in ('npc_snezh', 'npc_diplo', 'npc_neigh', 'npc_neigh_m', 'npc_yar', 'npc_tv'):
             face3(traits.single(NAMED[k], k), k)
         sys.exit()
     save(counter_bg(), 'counter-bg')

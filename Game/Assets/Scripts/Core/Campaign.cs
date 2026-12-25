@@ -392,7 +392,7 @@ namespace BankOrBali.Core
         {
             { "lesha", "npc_lesha" }, { "valya", "valya" }, { "zina", "npc_zina" }, { "rimma", "npc_rimma" }, { "tolik", "npc_tolik" }, { "zaven", "npc_zaven" }, { "bum", "npc_bum" },
             { "fil", "npc_fil" }, { "granny", "granny" }, { "chair", "chair" }, { "kirill", "npc_kirill" }, { "masha", "npc_masha" }, { "boss", "palych" }, { "snezh", "npc_snezh" }, { "diplo", "npc_diplo" }, { "hero", "hero" },
-            { "door", "npc_neigh" }, { "mom", "npc_mom" }, { "classmate", "npc_classmate" }, { "friend", "npc_friend" }, { "friend2", "npc_friend2" },
+            { "door", "npc_neigh" }, { "mom", "npc_mom" }, { "yar", "npc_yar" }, { "tv", "npc_tv" }, { "classmate", "npc_classmate" }, { "friend", "npc_friend" }, { "friend2", "npc_friend2" },
         };
 
         private JNode LunchEv(string place, string id) => St["lunch"]["events"].Items.FirstOrDefault(e => e["place"].Str == place && e["id"].Str == id);
@@ -435,7 +435,7 @@ namespace BankOrBali.Core
             PlayLunch(key, _r.Pick(pool));
         }
 
-        private void LunchHint() => ShowShots("canteen", new[] { St["lunch"]["hintShot"] }, new EvX(), ToWork);
+        private void LunchHint() => ShowShots(LunchBg["canteen"], LunchTitle("canteen"), new[] { St["lunch"]["hintShot"] }, new EvX(), ToWork);
 
         private void ToWork(Scene sc) => sc.Choices.Add(new Choice { Label = C.Ui("toWork") });
 
@@ -465,21 +465,24 @@ namespace BankOrBali.Core
             Show(sc);
         }
 
-        private string NpcWho(string npc) => npc == null || npc == "hero" ? null : npc == "boss" ? St["titles"]["bossWho"].Str : St["lunch"]["npcs"][npc].Str ?? NpcName(npc);
+        private string NpcWho(string npc) => npc == null || npc == "hero" ? null : npc == "boss" ? St["titles"]["bossWho"].Str : St["lunch"]["npcs"][npc].Str ?? (Eve["npcs"][npc].Exists ? G(Eve["npcs"][npc].Str) : NpcName(npc));
+
+        /// <summary>Портрет говорящего; у соседа сверху пол противоположен полу героя.</summary>
+        private string SayFace(string npc) => npc == null || !NpcFaces.TryGetValue(npc, out var fc) ? null : npc == "door" && S.Hero.Gender == "f" ? "npc_neigh_m" : fc;
 
         private void PlayLunch(string place, JNode ev)
         {
             if (!ev.Exists) { DeskLunch(); return; }
             if (!ev["repeat"].Bool) S.UsedLunch.Add(ev["id"].Str);
-            PlayShots(place, ev);
+            PlayShots(LunchBg[place], LunchTitle(place), ev, ToWork);
         }
 
-        // ---------- Кат-сцена обеда: кадры shots → выбор → кадр развязки shot (docs/lunch-scenes.md) ----------
-        private void PlayShots(string place, JNode ev)
+        // ---------- Кат-сцена: кадры shots → выбор → кадр развязки shot (docs/lunch-scenes.md, docs/evening-scenes.md) ----------
+        private void PlayShots(string bg, string title, JNode ev, Action<Scene> end)
         {
             var x = new EvX();
             if (ev["rumor"].Bool) EvLine(ev, x); // выбрать примету до первого кадра
-            ShowShots(place, ev["shots"].Items, x, last =>
+            ShowShots(bg, title, ev["shots"].Items, x, last =>
             {
                 foreach (var o in EvOpts(ev))
                 {
@@ -491,7 +494,8 @@ namespace BankOrBali.Core
                         {
                             var y = new EvX();
                             EvRun(opt, y);
-                            ShowShots(place, new[] { y.Shot }, y, ToWork);
+                            if (y.Cook != null) { Cook(y.Cook); return; }
+                            ShowShots(bg, title, new[] { y.Shot }, y, end);
                         },
                     });
                 }
@@ -499,7 +503,7 @@ namespace BankOrBali.Core
         }
 
         /// <summary>Показывает реплики кадров по одной; кнопки последней ставит finish.</summary>
-        private void ShowShots(string place, IEnumerable<JNode> shots, EvX x, Action<Scene> finish)
+        private void ShowShots(string bg, string title, IEnumerable<JNode> shots, EvX x, Action<Scene> finish)
         {
             var beats = new List<Scene>();
             foreach (var shot in shots)
@@ -508,7 +512,7 @@ namespace BankOrBali.Core
                 foreach (var say in shot["say"].Items)
                 {
                     string who = say["who"].Str;
-                    var sc = Talk(LunchBg[place], LunchTitle(place), NpcWho(who), who != null && NpcFaces.TryGetValue(who, out var fc) ? fc : null, EvText(EvPick(say["text"]), x));
+                    var sc = Talk(bg, title, NpcWho(who), SayFace(who), EvText(EvPick(say["text"]), x));
                     sc.Pic = EvText(shot["pic"].Str, x);
                     sc.Cont = cont;
                     cont = true;
@@ -528,9 +532,10 @@ namespace BankOrBali.Core
         public List<string> LunchScenes() => St["lunch"]["events"].Items.Select(e => e["id"].Str).ToList();
 
         /// <summary>Все кадры события, включая развязки и варианты слуха, — самопроверка сверяет, что увидела каждый.</summary>
-        public HashSet<string> LunchPics(string id)
+        public HashSet<string> LunchPics(string id) => ScenePics(St["lunch"]["events"].Items.First(e => e["id"].Str == id));
+
+        private HashSet<string> ScenePics(JNode ev)
         {
-            var ev = St["lunch"]["events"].Items.First(e => e["id"].Str == id);
             var pics = new List<string>(ev["shots"].Items.Select(s => s["pic"].Str));
             void Walk(JNode o)
             {
@@ -538,6 +543,9 @@ namespace BankOrBali.Core
                 foreach (var k in new[] { "then", "else" }) if (o[k].Exists) Walk(o[k]);
             }
             foreach (var o in ev["opts"].Items) Walk(o);
+            foreach (var o in ev["opts"].Items)
+                foreach (var q in o["do"].Items.Where(q => q["cook"].Exists)) pics.AddRange(new[] { "eve-cook-game", "eve-cook-3b", "eve-cook-3a-" + q["cook"].Str });
+            pics = pics.SelectMany(p => new[] { Txt.HeroGender(p, "m"), Txt.HeroGender(p, "f") }).ToList();
             return new HashSet<string>(pics.SelectMany(p => p.Contains("{rumorKey}") ? St["lunch"]["rumors"].Fields.Select(r => p.Replace("{rumorKey}", r.Key)) : new[] { p }));
         }
 
@@ -620,6 +628,7 @@ namespace BankOrBali.Core
             {
                 S.Flags.Remove("jealous"); S.Flags.Remove("neighbor"); Achievements.Add("goat");
                 var j = Talk("home", PlaceTitle(Eve["places"]["home"]["name"].Str), null, null, Eve["jealous"].Str);
+                j.Pic = "eve-flood-note";
                 j.Choices.Add(new Choice { Label = C.Ui("continue"), Act = () => CampEvening() });
                 Show(j);
                 return;
@@ -686,6 +695,7 @@ namespace BankOrBali.Core
             if (place != "home") { S.EveningsOut++; S.Life++; }
             string where = ev["quiz"].Bool ? Eve["quizPlace"].Str : P["name"].Str;
             string bg = ev["quiz"].Bool ? "cafe" : place;
+            if (ev["shots"].Exists) { PlayShots(bg, PlaceTitle(where), ev, Sleep); return; }
             string npc = ev["npc"].Str;
             string who = ev["who"].Str;
             if (!string.IsNullOrEmpty(who) && Treat) who += Invited ? Eve["invited"].Str : Eve["treated"].Str;
@@ -714,9 +724,39 @@ namespace BankOrBali.Core
         {
             var sc = Talk(bg, PlaceTitle(where), null, null, text);
             sc.Pic = pic;
-            sc.Choices.Add(new Choice { Label = Eve["sleep"].Str, Act = () => { Treat = false; NextDay(); } });
+            Sleep(sc);
             Show(sc);
         }
+
+        private void Sleep(Scene sc)
+        {
+            Dream = false;
+            sc.Choices.Add(new Choice { Label = Eve["sleep"].Str, Act = () => { Treat = false; NextDay(); } });
+        }
+
+        // ---------- Вечерние кат-сцены вне очереди — для самопроверки сборки и тестов ----------
+        private IEnumerable<JNode> EveShots => Eve["events"].Items.Where(e => e["shots"].Exists);
+        public List<string> EveScenes() => EveShots.Select(e => e["id"].Str).ToList();
+        public HashSet<string> EvePics(string id) => ScenePics(EveShots.First(e => e["id"].Str == id));
+
+        public void PreviewEvening(string id)
+        {
+            var ev = EveShots.First(e => e["id"].Str == id);
+            PlayEvening(ev["place"].Str, ev);
+        }
+
+        /// <summary>Записка после свидания: роман с соседом сверху закончен.</summary>
+        public void PreviewNote()
+        {
+            S.Flags.Add("neighbor"); S.Flags.Add("jealous");
+            CampEvening();
+        }
+
+        /// <summary>Сцена дошла до кнопки «Спать»: дальше — уже следующий день.</summary>
+        public bool AtSleep => Scene.Choices.Count == 1 && Scene.Choices[0].Label == Eve["sleep"].Str;
+
+        /// <summary>Верный шаг рецепта, пока идёт готовка; иначе null.</summary>
+        public string CookStep { get; private set; }
 
         /// <summary>Готовка: рецепт на первой странице, потом шаги по памяти (cookGame).</summary>
         private void Cook(string k)
@@ -731,8 +771,11 @@ namespace BankOrBali.Core
             Scene Step()
             {
                 var sc = Talk("home", ck["title"].Str, null, null);
+                sc.Pic = "eve-cook-game";
+                sc.Cont = at > 0;
+                CookStep = steps[at];
                 if (at == 0) sc.Pages.Add(Txt.Fill(ck["recipe"].Str, "name", name, "steps", string.Join(" → ", steps)));
-                sc.Pages.Add(at == 0 ? ck["hidden"].Str + "\n\n" + ck["repeat"].Str : string.Join(" → ", steps.Take(at)));
+                sc.Pages.Add(at == 0 ? ck["hidden"].Str + "\n\n" + ck["again"].Str : string.Join(" → ", steps.Take(at)));
                 foreach (var (s, _) in order)
                 {
                     string st = s;
@@ -741,9 +784,10 @@ namespace BankOrBali.Core
                         Label = st,
                         Act = () =>
                         {
-                            if (st != steps[at]) { S.Life++; EvePlaque("home", Eve["places"]["home"]["name"].Str, Txt.Fill(ck["fail"].Str, "name", name)); return; }
+                            CookStep = null;
+                            if (st != steps[at]) { S.Life++; EvePlaque("home", Eve["places"]["home"]["name"].Str, Txt.Fill(ck["fail"].Str, "name", name), "eve-cook-3b"); return; }
                             at++;
-                            if (at == steps.Count) { S.Vals["dish"] = k; S.Life++; EvePlaque("home", Eve["places"]["home"]["name"].Str, Txt.Fill(ck["ok"].Str, "name", name)); return; }
+                            if (at == steps.Count) { S.Vals["dish"] = k; S.Life++; EvePlaque("home", Eve["places"]["home"]["name"].Str, Txt.Fill(ck["ok"].Str, "name", name), "eve-cook-3a-" + k); return; }
                             Show(Step());
                         },
                     });

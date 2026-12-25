@@ -128,7 +128,7 @@ namespace BankOrBali.Tests
             foreach (var show in g.LunchSingles())
             {
                 show();
-                Assert.That(File.Exists(Path.Combine(dir, g.Scene.Pic + "_0.png")), Is.True, g.Scene.Pic);
+                Assert.That(File.Exists(Path.Combine(dir, g.Scene.Pic + "_0.png")) || File.Exists(Path.Combine(dir, g.Scene.Pic + "-s1_0.png")), Is.True, g.Scene.Pic);
                 Assert.That(g.Scene.Choices.Count, Is.EqualTo(1));
                 pics.Add(g.Scene.Pic);
             }

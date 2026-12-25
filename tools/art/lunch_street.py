@@ -564,12 +564,12 @@ def loaf(im, x, y):
         im.line(x + k, y - 9, x + k + 4, y - 3, 'woodl')
 
 
-def pigeons_1(f):
+def pigeons_1(f, skin='1'):
     """Герой со спины на лавочке, булка, один голубь."""
     im = Img(W, H)
     facade(im, 92, True); ground(im, 92, f); drops(im, f, 'slate4', 60, 92)
     pigeon(im, 252, 108, f, True, 1.2)
-    back(im, 150, 24, 92, ('2a191c',) * 4, HERO_SLEEVE, bottom=112)
+    back(im, 150, 24, 92, ('2a191c',) * 4, HERO_SLEEVE, bottom=112, neck=SKIN[skin][2])
     bench(im, 70, 112, 160); loaf(im, 212, 108)
     return im
 
@@ -646,5 +646,5 @@ SHOTS = [
     ('lunch-atm-1', atm_1, False), ('lunch-atm-2', atm_2, False), ('lunch-atm-3a', atm_3a, False), ('lunch-atm-3b', atm_3b, False), ('lunch-atm-3c', atm_3c, False), ('lunch-atm-3d', atm_3d, False),
     ('lunch-fil-1', fil_1, False), ('lunch-fil-2', fil_2, False), ('lunch-fil-3a', fil_3a, True), ('lunch-fil-3b', fil_3b, False), ('lunch-fil-3c', fil_3c, True),
     ('lunch-granny-1', granny_1, False), ('lunch-granny-2', granny_2, False), ('lunch-granny-3a', granny_3a, False), ('lunch-granny-3b', granny_3b, False),
-    ('lunch-pigeons-1', pigeons_1, False), ('lunch-pigeons-2', pigeons_2, False), ('lunch-pigeons-3a', pigeons_3a, False), ('lunch-pigeons-3b', pigeons_3b, False),
+    ('lunch-pigeons-1', pigeons_1, True), ('lunch-pigeons-2', pigeons_2, False), ('lunch-pigeons-3a', pigeons_3a, False), ('lunch-pigeons-3b', pigeons_3b, False),
 ]

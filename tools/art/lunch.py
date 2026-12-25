@@ -1,8 +1,10 @@
-"""Все кадры обеденных кат-сцен. Заготовки — lunch_kit.py, места — lunch_<место>.py, сценарии — docs/lunch-scenes.md.
+"""Все кадры кат-сцен обеда и вечера. Заготовки — lunch_kit.py, места — lunch_<место>.py и eve_<место>.py,
+сценарии — docs/lunch-scenes.md и docs/evening-scenes.md.
 
 Имя кадра — код из сценария через дефис: lunch-cutlet-1. Низ кадра (ниже строки ≈115) закрывает окно диалога.
 Кадры, где видны руки героя, рисуются для каждого тона кожи: lunch-cutlet-2-s1 … -s4.
 """
+import eve_home
 import lunch_canteen
 import lunch_single
 import lunch_smoke
@@ -10,7 +12,7 @@ import lunch_street
 import lunch_wc
 
 SKINS = '1234'
-SHOTS = lunch_canteen.SHOTS + lunch_smoke.SHOTS + lunch_wc.SHOTS + lunch_street.SHOTS + lunch_single.SHOTS
+SHOTS = lunch_canteen.SHOTS + lunch_smoke.SHOTS + lunch_wc.SHOTS + lunch_street.SHOTS + lunch_single.SHOTS + eve_home.SHOTS
 
 
 def full(im, name):

@@ -43,6 +43,7 @@ $logs = "$game\Builds\Logs"
 New-Item -ItemType Directory -Force $logs | Out-Null
 $log = "$logs\$Command.log"
 $uargs = @('-batchmode', '-projectPath', "`"$game`"", '-logFile', "`"$log`"")
+if ($Command -eq 'test') { Remove-Item "$logs\test-results.xml" -ErrorAction SilentlyContinue } # иначе при ошибке компиляции покажем прошлый прогон
 switch ($Command) {
     'setup'      { $uargs += @('-nographics', '-quit', '-executeMethod', 'BankOrBali.EditorTools.ProjectSetup.Apply') }
     'test'       { $uargs += @('-nographics', '-runTests', '-testPlatform', 'EditMode', '-testResults', "`"$logs\test-results.xml`"") }

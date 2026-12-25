@@ -121,7 +121,7 @@ def quiet_canteen(f):
     return im
 
 
-def quiet_smoke(f):
+def quiet_smoke(f, skin='1'):
     """Герой один у перил, дождь на минуту стих."""
     im = Img(W, H, 'slate3')
     im.rect(0, 0, W, 60, 'slate4'); im.poly([(150, 0), (270, 0), (320, 60), (320, 110), (120, 110)], 'mist')
@@ -133,7 +133,7 @@ def quiet_smoke(f):
             if (i + k) % 3 == 0:
                 im.rect(x + 6 + k * 7, 110 - h, 4, 5, 'lamp')
     im.ellipse(236, 26, 16, 16, 'lamp'); im.rect(206, 28, 64, 8, 'slate4'); im.rect(216, 36, 44, 4, 'mist')
-    back(im, 118, 22, 88, ('2a191c',) * 4, HERO_SLEEVE, bottom=H)
+    back(im, 118, 22, 88, ('2a191c',) * 4, HERO_SLEEVE, bottom=H, neck=SKIN[skin][2])
     im.rect(0, 100, W, 9, 'ink'); im.rect(0, 101, W, 7, 'mist'); im.rect(0, 101, W, 2, 'fog')
     for x in range(10, W, 40):
         im.rect(x, 108, 7, 72, 'ink'); im.rect(x + 1, 108, 5, 72, 'slate4')
@@ -331,6 +331,6 @@ def hint_tour(f):
 
 
 SHOTS = [('lunch-week1-%d' % (i + 1), fn, False) for i, fn in enumerate((week1_1, week1_2, week1_3, week1_4, week1_5))]
-SHOTS += [('lunch-quiet-canteen', quiet_canteen, False), ('lunch-quiet-smoke', quiet_smoke, False), ('lunch-quiet-wc', quiet_wc, False), ('lunch-hint_tour', hint_tour, False)]
+SHOTS += [('lunch-quiet-canteen', quiet_canteen, False), ('lunch-quiet-smoke', quiet_smoke, True), ('lunch-quiet-wc', quiet_wc, False), ('lunch-hint_tour', hint_tour, False)]
 SHOTS += [('lunch-desk-' + k, fn, False) for k, fn in (('sandwich', desk_sandwich), ('borsch', desk_borsch), ('shawarma', desk_shawarma), ('sushi', desk_sushi), ('noodles', desk_noodles),
                                                        ('zaven', desk_zaven), ('tiramisu', desk_tiramisu), ('turkey', desk_turkey), ('burger', desk_burger))]

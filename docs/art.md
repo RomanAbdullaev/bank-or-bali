@@ -86,7 +86,7 @@ Ark Pixel (OFL, `Game/Assets/Art/Fonts/ArkPixel-OFL.txt`), растр без с�
 
 ## Как обновить графику
 
-Кадры обеденных кат-сцен рисует `tools/art/lunch.py`: лица — портреты 128×128 в масштабе ×2, крупным планом. Только их — `python tools/art/make_art.py lunch` (≈15 с), лица обеда (отражения героя `smile_`/`scowl_`, Снежаночка, человек с дипломатом) — `lunch-faces`. Новые картинки игра видит только после `tools/unity.ps1 setup`.
+Кадры кат-сцен обеда и вечера собирает `tools/art/lunch.py` (места — `lunch_<место>.py`, квартира — `eve_home.py`): лица — портреты 128×128 в масштабе ×2, крупным планом. Только их — `python tools/art/make_art.py lunch` (≈20 с), часть по имени — `lunch eve-flood`; лица кат-сцен (отражения героя `smile_`/`scowl_`, Снежаночка, человек с дипломатом, соседи сверху, Ярослав Миллионов, сыщик) — `lunch-faces`. Новые картинки игра видит только после `tools/unity.ps1 setup`.
 
 `python tools/art/make_art.py` → `Game/Assets/Art/Gen/` (≈300 PNG) и `docs/art/palette.hex`; затем в Unity «Bank or Bali → Настроить проект». Суффикс `_bN` в имени — рамка 9-slice в N px. PNG в `Gen/` руками не править — менять скрипты.
 
