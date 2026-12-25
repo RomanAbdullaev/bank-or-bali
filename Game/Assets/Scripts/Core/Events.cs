@@ -92,6 +92,7 @@ namespace BankOrBali.Core
                     case "pay": return x.Pay?.ToString(CultureInfo.InvariantCulture);
                     case "pick": return x.Pick;
                     case "rumor": return x.Rumor;
+                    case "rumorKey": return RumorPick;
                     case "fortune": return Fortune();
                     default: return null;
                 }
@@ -206,19 +207,21 @@ namespace BankOrBali.Core
             return EvText(o["label"].Str, new EvX { Pay = pay });
         }
 
-        public string EvLine(JNode e)
+        /// <summary>Главная реплика события. Для слуха заодно выбирает примету — она останется в x.</summary>
+        public string EvLine(JNode e, EvX x = null)
         {
-            var x = new EvX();
+            x = x ?? new EvX();
             if (e["rumor"].Bool)
             {
                 var keys = St["lunch"]["rumors"].Fields.Select(f => f.Key).ToList();
                 RumorPick = _r.Pick(keys);
                 x.Rumor = St["lunch"]["rumors"][RumorPick].Str;
             }
-            var l = e["line"];
-            string line = l.Str ?? (EvCond(l["if"]) ? l["then"].Str : l["else"].Str);
-            return EvText(line, x);
+            return EvText(EvPick(e["line"]), x);
         }
+
+        /// <summary>Текст строкой или развилкой {if, then, else}.</summary>
+        private string EvPick(JNode l) => l.Str ?? (EvCond(l["if"]) ? l["then"].Str : l["else"].Str);
 
         public List<JNode> EvOpts(JNode e) => e["opts"].Items.Where(o => !o["show"].Exists || EvCond(o["show"])).ToList();
     }

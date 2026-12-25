@@ -130,25 +130,53 @@ namespace BankOrBali.View
         private IEnumerator LunchShots(GameRoot root)
         {
             var g = root.Game;
-            foreach (var id in new[] { "cutlet" })
+            var seen = new HashSet<string>();
+            var answers = new[] { "classic", "white", "motley" };
+            foreach (var id in g.LunchScenes())
             {
-                for (int pick = 0, picks = 1; pick < picks; pick++)
+                var left = g.LunchPics(id);
+                // Проходы: герой и героиня, разные репутация, деньги, пиджак; дальше — другие случайности, пока не увидим все кадры
+                for (int pass = 0; pass < 2 || (left.Count > 0 && pass < 30); pass++)
                 {
-                    g.NewGame(1);
-                    bool f = pick % 2 == 1;
-                    g.CreateHero(f ? "f" : "m", "Тест", "Тестов", f ? "f01" : "m00");
-                    g.PreviewLunch(id);
-                    for (int k = 1; ; k++)
+                    for (int pick = 0, picks = 1; pick < picks; pick++)
                     {
-                        yield return null;
-                        root.FinishFade();
-                        yield return Shot(root, $"lunch-{id}-{(g.Scene.Choices.Count > 1 || k < 3 ? "" : "end" + pick + "-")}{k}");
-                        if (g.Scene.Choices.Count > 1) { picks = g.Scene.Choices.Count; g.Choose(pick); }
-                        else if (g.Scene.Pic != null && g.Scene.Choices[0].Act != null) g.Choose(0);
-                        else break;
+                        g.NewGame(1 + pass * 10 + pick);
+                        bool f = (pick + pass) % 2 == 1;
+                        g.CreateHero(f ? "f" : "m", f ? "Александра" : "Александр", "Тестов", f ? "f01" : "m00");
+                        g.S.Money = pass % 4 == 2 ? 0 : 1000;
+                        g.S.Rep = new[] { 90, 20, 50 }[pass % 3];
+                        g.S.BossAnswer = answers[pass % 3];
+                        g.PreviewLunch(id);
+                        for (int k = 1; ; k++)
+                        {
+                            left.Remove(g.Scene.Pic);
+                            if (seen.Add(g.Scene.Pic + "|" + g.Scene.Pages[0])) yield return LunchShot(root, $"lunch-{id}-{pass}{pick}-{k}");
+                            if (g.Scene.Choices.Count > 1) { picks = g.Scene.Choices.Count; g.Choose(pick); }
+                            else if (g.Scene.Choices[0].Act != null) g.Choose(0);
+                            else break;
+                        }
                     }
                 }
+                foreach (var p in left) _report.Add($"FAIL lunch {id}: кадр {p} не показан");
             }
+            int singles = g.LunchSingles().Count;
+            for (int i = 0; i < singles; i++)
+            {
+                g.NewGame(1 + i);
+                g.CreateHero("f", "Александра", "Тестова", "f01");
+                g.LunchSingles()[i]();
+                if (seen.Add(g.Scene.Pic)) yield return LunchShot(root, g.Scene.Pic);
+            }
+            _report.Add($"OK lunch: экранов {seen.Count}");
+        }
+
+        private IEnumerator LunchShot(GameRoot root, string name)
+        {
+            yield return null;
+            root.FinishFade();
+            yield return Shot(root, name);
+            string miss = root.MissingArt();
+            if (miss != null) _report.Add($"FAIL art {name}: нет спрайта {miss}");
         }
 
         private IEnumerator Run()

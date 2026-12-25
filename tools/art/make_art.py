@@ -5,6 +5,7 @@
 Палитра — 32 цвета из pix.PAL (= docs/art/palette.hex). Рисунок детерминирован (фиксированные зёрна).
 """
 import json
+import multiprocessing
 import os
 import random
 import sys
@@ -826,11 +827,18 @@ def face3(lk, name):
             save(sil, 'big_' + name + '_s', 'Faces')
 
 
+def hero_faces(lk, name):
+    """Лицо героя в зеркале (обед «Репетиция лица»): улыбка и оскал."""
+    save(portrait(dict(lk, mouth='grin')), 'smile_' + name, 'Faces')
+    save(portrait(dict(lk, mouth='frown', brow='thick', eyeshape='narrow')), 'scowl_' + name, 'Faces')
+
+
 def all_faces():
     rng = random.Random(42)
     for g in 'mf':
         for i, lk in enumerate(traits.crowd([look_random(rng, g) for _ in range(24)], g)):
             face3(lk, '%s%02d' % (g, i))
+            hero_faces(lk, '%s%02d' % (g, i))
     for k, v in NAMED.items():
         face3(traits.single(v, k), k)
     chars = json.load(open(os.path.join(ROOT, 'data', 'characters.json'), encoding='utf-8'))['chars']
@@ -888,9 +896,14 @@ def hand_art():
                         os.remove(q)
 
 
-def lunch_art():
-    for name, f, img in lunch.all_lunch():
+def lunch_shot(i):
+    for name, f, img in lunch.all_lunch(shots=[lunch.SHOTS[i]]):
         save(img, '%s_%d' % (name, f), 'Scenes')
+
+
+def lunch_art():
+    with multiprocessing.Pool(min(8, os.cpu_count() or 1)) as pool:
+        pool.map(lunch_shot, range(len(lunch.SHOTS)), chunksize=1)
     # Тон кожи лица анкеты — в data/game.json: руки героя в кадрах должны совпадать с портретом
     rng = random.Random(42)
     skins = json.load(open(os.path.join(ROOT, 'data', 'game.json'), encoding='utf-8'))['hero']['skins']
@@ -907,8 +920,16 @@ def check_palette():
 
 if __name__ == '__main__':
     check_palette()
-    if sys.argv[1:] == ['lunch']:  # только кадры обеда — секунды вместо минут
+    if sys.argv[1:] == ['lunch']:  # только кадры обеда
         lunch_art()
+        sys.exit()
+    if sys.argv[1:] == ['lunch-faces']:  # только лица обеда: отражения героя и новые персонажи
+        rng = random.Random(42)
+        for g in 'mf':
+            for i, lk in enumerate(traits.crowd([look_random(rng, g) for _ in range(24)], g)):
+                hero_faces(lk, '%s%02d' % (g, i))
+        for k in ('npc_snezh', 'npc_diplo'):
+            face3(traits.single(NAMED[k], k), k)
         sys.exit()
     save(counter_bg(), 'counter-bg')
     save(counter_front(), 'counter-front')

@@ -391,7 +391,7 @@ namespace BankOrBali.Core
         private static readonly Dictionary<string, string> NpcFaces = new Dictionary<string, string>
         {
             { "lesha", "npc_lesha" }, { "valya", "valya" }, { "zina", "npc_zina" }, { "rimma", "npc_rimma" }, { "tolik", "npc_tolik" }, { "zaven", "npc_zaven" }, { "bum", "npc_bum" },
-            { "fil", "npc_fil" }, { "granny", "granny" }, { "chair", "chair" }, { "kirill", "npc_kirill" }, { "masha", "npc_masha" }, { "boss", "palych" }, { "hero", "hero" },
+            { "fil", "npc_fil" }, { "granny", "granny" }, { "chair", "chair" }, { "kirill", "npc_kirill" }, { "masha", "npc_masha" }, { "boss", "palych" }, { "snezh", "npc_snezh" }, { "diplo", "npc_diplo" }, { "hero", "hero" },
             { "door", "npc_neigh" }, { "mom", "npc_mom" }, { "classmate", "npc_classmate" }, { "friend", "npc_friend" }, { "friend2", "npc_friend2" },
         };
 
@@ -405,7 +405,7 @@ namespace BankOrBali.Core
         private void CampLunch()
         {
             if (Day == 6 && !S.UsedLunch.Contains("rumor")) { PlayLunch("canteen", LunchEv("canteen", "rumor")); return; }
-            if (Day == 11) { LunchPlaque("canteen", St["lunch"]["places"]["canteen"]["name"].Str, St["lunch"]["hintTur"].Str, "valya", NpcName("valya")); return; }
+            if (Day == 11) { LunchHint(); return; }
             while (S.Forced.Count > 0)
             {
                 var f = S.Forced[0].Split('|'); S.Forced.RemoveAt(0);
@@ -429,29 +429,39 @@ namespace BankOrBali.Core
             if (pool.Count == 0 || _r.Next() < Num(LN["nothing"]))
             {
                 foreach (var q in P["nothing"]["do"].Items) EvOp(q, new EvX());
-                LunchPlaque(key, P["name"].Str, P["nothing"]["text"].Str);
+                QuietLunch(key);
                 return;
             }
             PlayLunch(key, _r.Pick(pool));
         }
 
-        private void DeskLunch()
+        private void LunchHint() => ShowShots("canteen", new[] { St["lunch"]["hintShot"] }, new EvX(), ToWork);
+
+        private void ToWork(Scene sc) => sc.Choices.Add(new Choice { Label = C.Ui("toWork") });
+
+        private void QuietLunch(string place)
         {
-            var D = St["lunch"]["desk"];
-            string text;
-            if (S.Flags.Remove("shawarma")) text = D["shawarma"].Str;
-            else if (S.Vals.TryGetValue("dish", out var dish) && St["evening"]["dishes"][dish].Exists) text = St["evening"]["dishes"][dish]["text"].Str;
-            else text = _r.Pick(D["food"].Strings());
-            var sc = Talk("mug", Txt.Fill(St["lunch"]["title"].Str, "place", D["title"].Str.ToUpperInvariant()), null, null, text);
-            sc.Choices.Add(new Choice { Label = C.Ui("toWork") });
+            var sc = Talk(LunchBg[place], LunchTitle(place), null, null, St["lunch"]["places"][place]["nothing"]["text"].Str);
+            sc.Pic = "lunch-quiet-" + place;
+            ToWork(sc);
             Show(sc);
         }
 
-        private void LunchPlaque(string place, string name, string text, string face = null, string who = null, string guest = null)
+        private void DeskLunch()
         {
-            var sc = Talk(LunchBg[place], Txt.Fill(St["lunch"]["title"].Str, "place", name.ToUpperInvariant()), who, face, text);
-            sc.Guest = guest;
-            sc.Choices.Add(new Choice { Label = C.Ui("toWork") });
+            var D = St["lunch"]["desk"];
+            string text, pic;
+            if (S.Flags.Remove("shawarma")) { text = D["shawarma"].Str; pic = "zaven"; }
+            else if (S.Vals.TryGetValue("dish", out var dish) && St["evening"]["dishes"][dish].Exists) { text = St["evening"]["dishes"][dish]["text"].Str; pic = dish; }
+            else
+            {
+                var food = D["food"].Strings();
+                text = _r.Pick(food);
+                pic = D["foodPics"].Strings()[food.IndexOf(text)];
+            }
+            var sc = Talk("mug", Txt.Fill(St["lunch"]["title"].Str, "place", D["title"].Str.ToUpperInvariant()), null, null, text);
+            sc.Pic = "lunch-desk-" + pic;
+            ToWork(sc);
             Show(sc);
         }
 
@@ -461,24 +471,14 @@ namespace BankOrBali.Core
         {
             if (!ev.Exists) { DeskLunch(); return; }
             if (!ev["repeat"].Bool) S.UsedLunch.Add(ev["id"].Str);
-            string npc = ev["npc"].Str;
-            string face = npc != null && NpcFaces.TryGetValue(npc, out var fc) ? fc : null;
-            string name = St["lunch"]["places"][place]["name"].Str;
-            if (ev["shots"].Exists) { PlayShots(place, ev); return; }
-            var sc = Talk(LunchBg[place], LunchTitle(place), NpcWho(npc), face, EvLine(ev));
-            if (ev["pic"].Str == "phone" || ev["pic"].Str == "pigeons") sc.Pic = ev["pic"].Str;
-            foreach (var o in EvOpts(ev))
-            {
-                var opt = o;
-                sc.Choices.Add(new Choice { Label = EvLabel(opt), Act = () => LunchPlaque(place, name, EvRun(opt, new EvX()) ?? "", guest: face) });
-            }
-            Show(sc);
+            PlayShots(place, ev);
         }
 
         // ---------- Кат-сцена обеда: кадры shots → выбор → кадр развязки shot (docs/lunch-scenes.md) ----------
         private void PlayShots(string place, JNode ev)
         {
             var x = new EvX();
+            if (ev["rumor"].Bool) EvLine(ev, x); // выбрать примету до первого кадра
             ShowShots(place, ev["shots"].Items, x, last =>
             {
                 foreach (var o in EvOpts(ev))
@@ -490,9 +490,8 @@ namespace BankOrBali.Core
                         Act = () =>
                         {
                             var y = new EvX();
-                            string text = EvRun(opt, y) ?? "";
-                            if (!y.Shot.Exists) { LunchPlaque(place, St["lunch"]["places"][place]["name"].Str, text); return; }
-                            ShowShots(place, new[] { y.Shot }, y, end => end.Choices.Add(new Choice { Label = C.Ui("toWork") }));
+                            EvRun(opt, y);
+                            ShowShots(place, new[] { y.Shot }, y, ToWork);
                         },
                     });
                 }
@@ -509,8 +508,8 @@ namespace BankOrBali.Core
                 foreach (var say in shot["say"].Items)
                 {
                     string who = say["who"].Str;
-                    var sc = Talk(LunchBg[place], LunchTitle(place), NpcWho(who), who != null && NpcFaces.TryGetValue(who, out var fc) ? fc : null, EvText(say["text"].Str, x));
-                    sc.Pic = shot["pic"].Str;
+                    var sc = Talk(LunchBg[place], LunchTitle(place), NpcWho(who), who != null && NpcFaces.TryGetValue(who, out var fc) ? fc : null, EvText(EvPick(say["text"]), x));
+                    sc.Pic = EvText(shot["pic"].Str, x);
                     sc.Cont = cont;
                     cont = true;
                     beats.Add(sc);
@@ -523,6 +522,36 @@ namespace BankOrBali.Core
             }
             finish(beats[beats.Count - 1]);
             Show(beats[0]);
+        }
+
+        /// <summary>Все события обеда — для самопроверки сборки и тестов.</summary>
+        public List<string> LunchScenes() => St["lunch"]["events"].Items.Select(e => e["id"].Str).ToList();
+
+        /// <summary>Все кадры события, включая развязки и варианты слуха, — самопроверка сверяет, что увидела каждый.</summary>
+        public HashSet<string> LunchPics(string id)
+        {
+            var ev = St["lunch"]["events"].Items.First(e => e["id"].Str == id);
+            var pics = new List<string>(ev["shots"].Items.Select(s => s["pic"].Str));
+            void Walk(JNode o)
+            {
+                if (o["shot"].Exists) pics.Add(o["shot"]["pic"].Str);
+                foreach (var k in new[] { "then", "else" }) if (o[k].Exists) Walk(o[k]);
+            }
+            foreach (var o in ev["opts"].Items) Walk(o);
+            return new HashSet<string>(pics.SelectMany(p => p.Contains("{rumorKey}") ? St["lunch"]["rumors"].Fields.Select(r => p.Replace("{rumorKey}", r.Key)) : new[] { p }));
+        }
+
+        /// <summary>Обеды в один экран: показать нужный вне очереди — для самопроверки сборки и тестов.</summary>
+        public List<Action> LunchSingles()
+        {
+            var all = new List<Action>();
+            for (int d = 1; d <= 5; d++) { int day = d; all.Add(() => { S.Day = day; Lunch(); }); }
+            foreach (var p in LunchPlaces.Where(p => St["lunch"]["places"][p]["nothing"].Exists)) { var place = p; all.Add(() => QuietLunch(place)); }
+            all.Add(LunchHint);
+            all.Add(() => { S.Flags.Add("shawarma"); DeskLunch(); });
+            foreach (var f in St["evening"]["dishes"].Fields) { var dish = f.Key; all.Add(() => { S.Vals["dish"] = dish; DeskLunch(); S.Vals.Remove("dish"); }); }
+            for (int i = 0; i < 25; i++) all.Add(DeskLunch); // еда случайная: столько раз, чтобы выпала вся
+            return all;
         }
 
         /// <summary>Показать событие обеда вне очереди — для самопроверки сборки и тестов.</summary>

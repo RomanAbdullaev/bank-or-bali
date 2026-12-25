@@ -449,7 +449,7 @@ namespace BankOrBali.View
 
         // ================= Сцены дня =================
         private RectTransform _sceneRoot, _sceneSheet, _sceneRows, _choiceBox;
-        private Image _scenePic, _sceneGuest, _sceneCook, _sceneFace, _sceneFaceBg, _sceneBox, _sceneTitleBg, _whoTag;
+        private Image _scenePic, _sceneMirror, _sceneFace, _sceneFaceBg, _sceneBox, _sceneTitleBg, _whoTag;
         private Text _sceneTitle, _sceneWho, _sceneText, _sheetTitle, _sheetInfo;
         private int _sceneSeen = -1, _page;
         private string _scenePicName, _sceneFaceName;
@@ -469,8 +469,7 @@ namespace BankOrBali.View
             // Подложка — для сцен дизайнера, которые меньше экрана (кабинет 512×300)
             _ui.Image("Back", _sceneRoot, "pixel", 0, 0, W, H, Ui.Ink, true);
             _scenePic = _ui.Image("Pic", _sceneRoot, "office_0", 0, 0, W, H, null, true);
-            _sceneCook = _ui.Image("Cook", CookBox(), "big_valya", 0, 5, 128, 128);
-            _sceneGuest = _ui.Image("Guest", _sceneRoot, null, GuestPos.x, GuestPos.y, 128, 128);
+            _sceneMirror = _ui.Image("Mirror", _sceneRoot, null, MirrorPos.x, MirrorPos.y, 256, 256);
             _sceneTitleBg = _ui.Image("TitleBg", _sceneRoot, "tag_b3", 8, 8, 200, 18);
             _sceneTitle = _ui.Label("Title", _sceneTitleBg.transform, "", 6, 2, 300, 14, Ui.Ink, TextAnchor.UpperLeft, true);
             _sceneBox = _ui.Image("Box", _sceneRoot, "dlg_b4", BoxX, _boxY, BoxW, _boxH, null, true);
@@ -497,17 +496,20 @@ namespace BankOrBali.View
             _targets["sheet"] = (RectTransform)_sheetBtn.transform;
         }
 
-        // Собеседник в столовой сидит за столом (стол нарисован на y 260)
-        private static readonly Vector2 GuestPos = new Vector2(112, 132);
-        // Тётя Валя — за раздачей (прилавок на y 120)
-        private RectTransform CookBox()
+        // Зеркало в туалете: портрет ×2, низ — на раме
+        private static readonly Vector2 MirrorPos = new Vector2(192, -28);
+
+        /// <summary>Отражение в кат-сцене «Репетиция лица»: портрет героя, улыбка или оскал. Остальным кадрам не нужно.</summary>
+        private string MirrorFace(string pic)
         {
-            var r = Ui.Rect("CookBox", _sceneRoot, 404, 0, 128, 120);
-            r.gameObject.AddComponent<RectMask2D>();
-            return r;
+            switch (pic)
+            {
+                case "lunch-mirror-2": return FaceFrame("big_" + Game.S.Hero.Face, false, 0.7f);
+                case "lunch-mirror-3a": return "smile_" + Game.S.Hero.Face;
+                case "lunch-mirror-3b": return "scowl_" + Game.S.Hero.Face;
+                default: return null;
+            }
         }
-        // Курилка: собеседник под навесом, низ портрета прячет окно реплики
-        private static readonly Vector2 SmokePos = new Vector2(176, 160);
 
         /// <summary>Кнопка «Дальше» (или пробел): страницы сцены листает только она.</summary>
         private void ScenePage()
@@ -517,11 +519,18 @@ namespace BankOrBali.View
             if (sc != null && _page < sc.Pages.Count - 1) { _page++; _sceneTyper.Set(sc.Pages[_page]); _sfx.Play("page"); }
         }
 
+        /// <summary>Чего не хватает на экране сцены: нет спрайта — игрок увидит белое пятно. null — всё на месте.</summary>
+        public string MissingArt()
+        {
+            foreach (var s in new[] { _scenePicName + "_0", _sceneFaceName, MirrorFace(Game.Scene.Pic) })
+                if (s != null && !_ui.Has(s)) return s;
+            return null;
+        }
+
         private string Pic(Scene sc, Game g)
         {
             // Кадры, где видны руки героя, нарисованы для каждого тона кожи: <кадр>-s1 … -s4
             if (sc.Pic != null) return _ui.Has(sc.Pic + "_0") ? sc.Pic : sc.Pic + "-s" + g.HeroSkin;
-            if (sc.Bg == "canteen") return "canteen2"; // тётю Валю ставит портрет поверх фона
             if (sc.Bg == "office") return "briefing"; // кабинет один — рисунок дизайнера
             if (sc.Bg == "home" && g.S != null && g.W1) return "homew1"; // банка «НА БАЛИ» появляется только в пятницу учебной недели
             if (sc.Bg == "home" && g.S != null && !g.W1) return g.S.Life + g.S.EveningsOut >= 8 ? "home2" : g.S.EveningsOut + g.S.Life <= 1 && g.Day > 8 ? "home0" : "home";
@@ -582,16 +591,9 @@ namespace BankOrBali.View
             var ps = _scenePic.sprite;
             if (ps != null && ps.rect.width != W / 2) Ui.Place(_scenePic.rectTransform, (W - ps.rect.width) / 2, 0, ps.rect.width, ps.rect.height);
             else Ui.Place(_scenePic.rectTransform, 0, 0, W, H);
-            bool smoke = sc.Bg == "smoke";
-            string guest = (smoke || sc.Bg.StartsWith("canteen")) && sc.Pic == null ? sc.Guest ?? sc.Face : null;
-            bool sits = guest != null && guest != "valya" && guest != "hero" && _ui.Has("big_" + guest);
-            Ui.Show(_sceneGuest, sits);
-            var gp = smoke ? SmokePos : GuestPos;
-            Ui.Move(_sceneGuest, gp.x, gp.y);
-            bool cook = sc.Bg == "canteen" && sc.Pic == null;
-            Ui.Show(_sceneCook, cook);
-            if (cook) _ui.SetSprite(_sceneCook, FaceFrame("big_valya", _sceneFaceName == "valya" && !_sceneTyper.Done, 0.3f));
-            if (sits) _ui.SetSprite(_sceneGuest, FaceFrame("big_" + guest, guest == _sceneFaceName && !_sceneTyper.Done, 0.7f));
+            string mirror = MirrorFace(sc.Pic);
+            Ui.Show(_sceneMirror, mirror != null);
+            if (mirror != null) _ui.SetSprite(_sceneMirror, mirror);
             string shown = _sceneTyper.Step(dt, (ch, i) => Say(_sceneFaceName, null, ch, i, _sceneTyper.Full));
             Ui.SetText(_sceneText, shown);
             if (_sceneFaceName != null) _ui.SetSprite(_sceneFace, FaceFrame(_sceneFaceName, !_sceneTyper.Done, 0.7f));

@@ -17,8 +17,6 @@ namespace BankOrBali.Core
         public string Pic;
         /// <summary>Событие смены: окно поверх терминала, рабочее место остаётся на экране.</summary>
         public bool Popup;
-        /// <summary>Кто сидит в столовой рядом с героем, если реплику говорит не он (итог разговора).</summary>
-        public string Guest;
         /// <summary>Следующая реплика в том же кадре кат-сцены: без затемнения и выезда окна.</summary>
         public bool Cont;
         public int Seq;
@@ -251,6 +249,7 @@ namespace BankOrBali.Core
             var l = St["w1Lunch"][Day.ToString()];
             string who = l["who"].Str;
             var sc = Talk(who == "valya" ? "canteen" : "canteen2", St["titles"]["lunch"].Str, who == "ilya" ? St["titles"]["ilyaWho"].Str : NpcName(who), NpcFace(who), l["line"].Str);
+            sc.Pic = "lunch-week1-" + Day;
             sc.Choices.Add(new Choice { Label = C.Ui("afterLunch") });
             Show(sc);
         }

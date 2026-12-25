@@ -201,6 +201,8 @@ NAMED = {
     'npc_mom': dict(g='f', skin='1', hair='brown', style='bun', cloth='redl', collar='tee', mouth='smile', age=1),
     'npc_neigh': dict(g='f', skin='2', hair='blond', style='curly', cloth='uv', collar='tee', mouth='frown', age=1),
     'npc_classmate': dict(g='m', skin='1', hair='brown', style='side', cloth='white', collar='tee', sunglasses=True, mouth='grin'),
+    'npc_snezh': dict(g='f', skin='1', hair='blond', style='long', cloth='redl', collar='tee', pearls=True, mouth='smile', lips='medium', lipstick=True),
+    'npc_diplo': dict(g='m', skin='1', hair='black', style='short', cloth='night', collar='tie', tie='slate4', hat='fedora', hatc='slate2', sunglasses=True, mustache=True, mouth='flat'),
     'npc_zaven': dict(g='m', skin='2', hair='black', style='bald', cloth='white', collar='shirt', mustache=True, fat=True, mouth='smile', age=1),
     'npc_friend': dict(g='m', skin='1', hair='brown', style='short', cloth='red', collar='tee', beard=True, mouth='smile'),
     'npc_friend2': dict(g='f', skin='3', hair='black', style='pony', cloth='cyan', collar='tee', mouth='smile'),

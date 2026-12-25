@@ -54,7 +54,7 @@ namespace BankOrBali.View
             return img;
         }
 
-        public bool Has(string sprite) => sprite != null && _art.Sprites.Exists(s => s != null && s.name == sprite);
+        public bool Has(string sprite) => sprite != null && _art.Has(sprite);
 
         public void SetSprite(Image img, string sprite)
         {
