@@ -11,3 +11,14 @@ def has(name):
 
 def draw(name, talk=False, blink=False):
     return importlib.import_module('chars.' + name).draw(talk=bool(talk), blink=bool(blink))
+
+
+def small_eyes(name, small, top):
+    """Глаза на копии 40×48: при уменьшении в 2,5 раза они пропадают, поэтому ставятся точками. top — верхняя строка выреза."""
+    for x0, x1, y, pupil, c in importlib.import_module('chars.' + name).EYES:
+        a, b, p, row = (round((v - 14) / 2.5) for v in (x0, x1, pupil, y - top + 14))
+        for x in range(a, b + 1):
+            small.set(x, row - 1, '94432e')
+            small.set(x, row, 'ffe5ce')
+        small.set(p, row, c)
+        small.set(p + (1 if x1 - x0 > 9 else 0), row, c)

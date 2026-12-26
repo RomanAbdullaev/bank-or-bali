@@ -822,7 +822,11 @@ def face3(lk, name):
     for suf, extra in (('', {}), ('_t', {'talk': True}), ('_b', {'blink': True})):
         big = chars.draw(name, **extra) if chars.has(name) else portrait(dict(lk, **extra))
         save(big, 'big_' + name + suf, 'Faces')
-        save(small_of(big), name + suf, 'Faces')
+        small = small_of(big)
+        if chars.has(name) and suf != '_b':
+            top = min(y for y in range(big.h) for x in range(big.w) if big.get(x, y) is not None)
+            chars.small_eyes(name, small, max(0, min(top - 2, big.h - 120)))
+        save(small, name + suf, 'Faces')
         if not suf:
             sil = Img(big.w, big.h)
             sil.px = [rgb('night') if p is not None else None for p in big.px]
@@ -924,6 +928,11 @@ if __name__ == '__main__':
     check_palette()
     if sys.argv[1:2] == ['lunch']:  # только кадры кат-сцен; второе слово — часть имени: lunch eve-flood
         lunch_art(*sys.argv[2:3])
+        sys.exit()
+    if sys.argv[1:] == ['chars']:  # только лица из tools/art/chars
+        for k in NAMED:
+            if chars.has(k):
+                face3(traits.single(NAMED[k], k), k)
         sys.exit()
     if sys.argv[1:] == ['lunch-faces']:  # только лица обеда: отражения героя и новые персонажи
         rng = random.Random(42)

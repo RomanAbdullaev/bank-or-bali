@@ -35,9 +35,13 @@ def curve(pts, closed=True, step=.35):
 
 def mask(im, pts):
     """Множество пикселей внутри фигуры — чтобы обрезать по ней тени и блики."""
-    t = type(im)(im.w, im.h)
-    t.poly(curve(pts), 'ffffff')
-    return {(x, y) for y in range(im.h) for x in range(im.w) if t.px[y * im.w + x] is not None}
+    c = curve(pts)
+    x0, y0 = int(math.floor(min(p[0] for p in c))) - 1, int(math.floor(min(p[1] for p in c))) - 1
+    w, h = int(max(p[0] for p in c)) - x0 + 3, int(max(p[1] for p in c)) - y0 + 3
+    t = type(im)(w, h)                                    # холст по размеру фигуры: на кадрах 512×300 это в десятки раз быстрее
+    t.poly([(x - x0, y - y0) for x, y in c], 'ffffff')
+    return {(x + x0, y + y0) for y in range(h) for x in range(w)
+            if t.px[y * w + x] is not None and 0 <= x + x0 < im.w and 0 <= y + y0 < im.h}
 
 
 def plane(im, pts, c, clip=None):

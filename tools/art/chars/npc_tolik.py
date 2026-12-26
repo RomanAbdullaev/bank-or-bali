@@ -20,6 +20,9 @@ from planes import mask, plane, rows, stroke  # noqa: E402
 L0, L, M, D, S, X = 'ffecdb', 'ffc6b5', 'f8a691', 'd78579', 'cb7053', '94432e'
 K0, K1, K2 = '6a4d58', '402b2f', '2a191c'
 
+# глаза для копии 40×48: левый край, правый край, строка, зрачок, цвет
+EYES = ((45, 55, 51, 50, '2a191c'), (69, 78, 50, 73, '2a191c'))
+
 
 def draw(talk=False, blink=False):
     im = Img(128, 128)

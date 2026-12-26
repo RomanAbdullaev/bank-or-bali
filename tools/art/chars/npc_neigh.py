@@ -29,6 +29,9 @@ def lock(im, pts, w, clip=None):
     stroke(im, [(x + w * .2, y + 1) for x, y in pts[1:]], Y2, max(1, w // 3), 1, clip)
     stroke(im, [(x - w * .3, y - 1) for x, y in pts[:-2]], Y0, max(1, w // 4), 1, clip)
 
+# глаза для копии 40×48: левый край, правый край, строка, зрачок, цвет
+EYES = ((47, 58, 50, 52, '3c4a31'), (75, 85, 48, 80, '3c4a31'))
+
 
 def draw(talk=False, blink=False):
     im = Img(128, 128)
