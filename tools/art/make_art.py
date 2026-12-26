@@ -14,6 +14,7 @@ sys.path.insert(0, os.path.dirname(__file__))
 from pix import Img, PAL, rgb, load_png, shrink  # noqa: E402
 from faces import face, look_random, NAMED, look_from_words  # noqa: E402
 from portraits import portrait  # noqa: E402
+import chars  # noqa: E402
 import traits  # noqa: E402
 import scenes  # noqa: E402
 import intro  # noqa: E402
@@ -814,11 +815,12 @@ def small_of(big):
 
 def face3(lk, name):
     """Портрет 128×128 в манере дизайнера (big_<лицо>) с кадрами _t — говорит, _b — моргает, _s — силуэт;
-    и копии 40×48 под прежним именем. Лица из tools/art/hand/faces делает hand_art()."""
+    и копии 40×48 под прежним именем. Порядок: рисунок дизайнера (tools/art/hand/faces,
+    его делает hand_art()) → tools/art/chars/<лицо>.py → прежний portrait()."""
     if os.path.exists(os.path.join(HAND, 'faces', name + '.png')):
         return
     for suf, extra in (('', {}), ('_t', {'talk': True}), ('_b', {'blink': True})):
-        big = portrait(dict(lk, **extra))
+        big = chars.draw(name, **extra) if chars.has(name) else portrait(dict(lk, **extra))
         save(big, 'big_' + name + suf, 'Faces')
         save(small_of(big), name + suf, 'Faces')
         if not suf:

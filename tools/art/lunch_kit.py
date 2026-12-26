@@ -7,6 +7,7 @@
 """
 import os
 
+import chars
 import traits
 from faces import NAMED
 from pix import Img, load_png, rgb, shrink
@@ -19,7 +20,9 @@ CHINA = ('ffffff', 'ffffff', 'b9c4d4', '8797b0')
 
 
 def bust(key, **extra):
-    """Портрет персонажа 128×128 — то же лицо, что в окне диалога."""
+    """Портрет персонажа 128×128 — то же лицо, что в окне диалога. У рисунков из chars/ меняются только речь и моргание."""
+    if chars.has(key):
+        return chars.draw(key, extra.get('talk'), extra.get('blink'))
     return portrait(dict(traits.single(NAMED[key], key), **extra))
 
 
