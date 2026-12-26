@@ -24,11 +24,21 @@ if ($Command -eq 'selfcheck') {
     $exe = "$game\Builds\Windows\BankOrBali.exe"
     if (-not (Test-Path $exe)) { throw 'Нет сборки — сначала build-win.' }
     $fail = 0
-    foreach ($run in @(@('auto', 1280, 720), @('auto-wide', 1500, 1000))) {
+    # Оба окна — одновременно: у каждого своя папка со снимками, сохранением и логом
+    $runs = @(@('auto', 1280, 720), @('auto-wide', 1500, 1000))
+    $procs = foreach ($run in $runs) {
         $dir = "$game\Builds\Screens\$($run[0])"
         if (Test-Path $dir) { Remove-Item -Recurse -Force $dir }
-        $p = Start-Process -FilePath $exe -ArgumentList @('-screen-width', $run[1], '-screen-height', $run[2], '-screen-fullscreen', '0', '-bob-shots', "`"$dir`"") -PassThru
-        if (-not $p.WaitForExit(600000)) { $p.Kill(); throw "Игра не закрылась за 10 минут ($($run[0]))" }
+        New-Item -ItemType Directory -Force $dir | Out-Null
+        Start-Process -FilePath $exe -ArgumentList @('-screen-width', $run[1], '-screen-height', $run[2], '-screen-fullscreen', '0', '-logFile', "`"$dir\player.log`"", '-bob-shots', "`"$dir`"") -PassThru
+    }
+    $until = (Get-Date).AddMinutes(20)
+    foreach ($p in $procs) {
+        $left = [int][Math]::Max(1, ($until - (Get-Date)).TotalMilliseconds)
+        if (-not $p.WaitForExit($left)) { $procs | Where-Object { -not $_.HasExited } | ForEach-Object { $_.Kill() }; throw 'Игра не закрылась за 20 минут' }
+    }
+    foreach ($run in $runs) {
+        $dir = "$game\Builds\Screens\$($run[0])"
         $shots = @(Get-ChildItem $dir -Filter *.png).Count
         $ray = Get-Content "$dir\raycast.txt"
         $bad = @($ray | Where-Object { $_ -like 'FAIL*' })

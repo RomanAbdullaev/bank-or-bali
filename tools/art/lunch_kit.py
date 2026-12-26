@@ -7,9 +7,9 @@
 """
 import os
 
-import chars
 import traits
 from faces import NAMED
+from hands import arm, fan, grip, offer, point, rest, spread, tube  # noqa: F401 — руки берут отсюда же
 from pix import Img, load_png, rgb, shrink
 from portraits import CLOTH, HAIR, SKIN, blob, portrait, thick
 
@@ -20,9 +20,8 @@ CHINA = ('ffffff', 'ffffff', 'b9c4d4', '8797b0')
 
 
 def bust(key, **extra):
-    """Портрет персонажа 128×128 — то же лицо, что в окне диалога. У рисунков из chars/ меняются только речь и моргание."""
-    if chars.has(key):
-        return chars.draw(key, extra.get('talk'), extra.get('blink'))
+    """Портрет персонажа 128×128 для кадров 320×180. Лица — прежние, с гримасами: новые из chars/ умеют только
+    говорить и моргать, поэтому лицо меняется вместе со всем кадром, когда он рисуется заново в shots/."""
     return portrait(dict(traits.single(NAMED[key], key), **extra))
 
 
@@ -93,32 +92,14 @@ def limb(im, pts, c, w):
             im.ellipse(x0 + (x1 - x0) * i / n, y0 + (y1 - y0) * i / n, w / 2, w / 2, c)
 
 
-def fist(im, x, y, sk, sleeve, frm, ring=False, flip=False, cuff='white'):
-    """Кулак, сжимающий прибор: рукав от точки frm, манжета, костяшки, большой палец. flip — правая сторона кадра."""
-    s = -1 if flip else 1
-    ex, ey = frm
-    dx, dy = x - ex, y - ey
-    n = (dx * dx + dy * dy) ** .5
-    ux, uy = dx / n, dy / n
-    wx, wy = x - ux * 12, y - uy * 12
-    limb(im, [(ex, ey), (wx, wy)], 'ink', 28); limb(im, [(ex, ey), (wx, wy)], sleeve[1], 26)
-    thick(im, [(ex - s, ey - 9), (wx - s, wy - 9)], sleeve[0], 3); limb(im, [(ex, ey + 8), (wx, wy + 8)], sleeve[2], 7)
-    if cuff:
-        thick(im, [(wx, wy), (wx + ux * 4, wy + uy * 4)], 'ink', 27); thick(im, [(wx, wy), (wx + ux * 4, wy + uy * 4)], cuff, 25)
-    blob(im, x, y, 15, 13, (sk[4],) * 4); blob(im, x, y, 14, 12, sk)
-    for i in range(4):  # пальцы
-        fx, fy = x + s * (7 - i * 1), y - 9 + i * 6
-        blob(im, fx, fy, 7, 4, (sk[4],) * 4); blob(im, fx, fy, 6, 3, sk)
-    if ring:
-        rx, ry = x + s * 7, y - 3
-        im.rect(rx - 1, ry - 4, 4, 8, 'gold'); im.rect(rx - 1, ry - 6, 5, 4, 'ink'); im.rect(rx, ry - 6, 3, 3, 'redl'); im.set(rx, ry - 6, 'white')
-    blob(im, x - s * 2, y - 11, 9, 5, (sk[4],) * 4); blob(im, x - s * 2, y - 11, 8, 4, sk)
+def fist(im, x, y, sk, sleeve, frm, ring=False, flip=False, cuff='white', wide=False):
+    """Кисть держит предмет: рукав от точки frm. flip — рука входит справа."""
+    grip(im, x, y, sk, sleeve, frm, flip, cuff, ring, wide=wide)
 
 
 def sleeve_to(im, shoulder, elbow, sleeve):
     """Плечо → локоть: верхняя часть рукава, предплечье рисует fist(frm=локоть)."""
-    limb(im, [shoulder, elbow], 'ink', 28); limb(im, [shoulder, elbow], sleeve[1], 26)
-    thick(im, [(shoulder[0], shoulder[1] - 10), (elbow[0], elbow[1] - 10)], sleeve[0], 3)
+    tube(im, shoulder, elbow, 25, 24, sleeve, False, True)
 
 
 def holder(im, x, y, f, s=1):
@@ -275,12 +256,6 @@ def phone(im, x, y, w, h, screen='night'):
     im.rect(x - 2, y - 2, w + 4, h + 4, 'ink'); im.rect(x - 1, y - 1, w + 2, h + 2, 'slate2'); im.rect(x + 1, y + 3, w - 2, h - 8, screen); im.rect(x + w // 2 - 3, y + h - 3, 6, 1, 'slate4')
 
 
-def finger(im, tip, base, sk, w=9):
-    """Вытянутый указательный палец."""
-    limb(im, [base, tip], (sk[4]), w + 2); limb(im, [base, tip], sk[1], w)
-    limb(im, [(base[0], base[1] + w * .25), (tip[0], tip[1] + w * .25)], sk[2], w * .4)
-
-
 def poster(im, x, y, w, h):
     """Плакат председателя «Честно — значит вместе!»."""
     im.rect(x - 2, y - 2, w + 4, h + 4, 'ink'); im.rect(x, y, w, h, 'paper'); im.rect(x + 3, y + 3, w - 6, h - 24, 'cyan')
@@ -349,15 +324,7 @@ def puff(im, x, y, r, c='fog', c2='mist'):
 
 def palm(im, x, y, sk, sleeve, frm, flip=False):
     """Раскрытая ладонь вверх, пальцы влево (flip — вправо)."""
-    s = -1 if flip else 1
-    limb(im, [frm, (x + s * 34, y + 6)], 'ink', 32); limb(im, [frm, (x + s * 34, y + 6)], sleeve[1], 30)
-    limb(im, [(x + s * 30, y + 5), (x + s * 26, y + 4)], 'ink', 30); limb(im, [(x + s * 30, y + 5), (x + s * 26, y + 4)], 'white', 28)
-    for k in (3, 2, 1, 0):
-        a, b = (x - s * 8, y - 4 + k * 5), (x - s * (44 - abs(k - 1) * 4), y - 8 + k * 7)
-        limb(im, [a, b], sk[4], 11); limb(im, [a, b], sk[1], 9); limb(im, [(a[0], a[1] + 2), (b[0], b[1] + 2)], sk[2], 4)
-    blob(im, x + s * 6, y + 4, 27, 17, (sk[4],) * 4); blob(im, x + s * 6, y + 4, 26, 16, sk)
-    im.ellipse(x + s * 2, y + 2, 16, 8, sk[2])
-    limb(im, [(x + s * 14, y - 8), (x - s * 4, y - 18)], sk[4], 11); limb(im, [(x + s * 14, y - 8), (x - s * 4, y - 18)], sk[1], 9)
+    offer(im, x, y, sk, sleeve, frm, flip)
 
 
 def stander(im, x, y, w, cloth, legs, bottom=H, pockets=False):
@@ -365,7 +332,7 @@ def stander(im, x, y, w, cloth, legs, bottom=H, pockets=False):
     waist = y + int(w * .95)
     torso(im, x, y, w + 2, waist + 1, 'ink'); torso(im, x, y, w, waist, cloth[1]); im.vline(x, y + 6, waist, cloth[2])
     for s in (-1, 1):
-        limb(im, [(x + s * w * .48, y + w * .28), (x + s * w * .62, waist - 4)], 'ink', w * .22 + 2); limb(im, [(x + s * w * .48, y + w * .28), (x + s * w * .62, waist - 4)], cloth[1], w * .22)
+        tube(im, (x + s * w * .46, y + w * .26), (x + s * w * .6, waist), w * .26, w * .2, cloth)
     im.rect(x - w * .42 - 1, waist, w * .84 + 2, bottom - waist, 'ink'); im.rect(x - w * .42, waist, w * .84, bottom - waist, legs); im.vline(x, waist + 10, bottom, 'ink')
     if pockets:
         for s in (-1, 1):

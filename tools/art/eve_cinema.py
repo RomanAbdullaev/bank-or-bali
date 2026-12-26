@@ -147,12 +147,7 @@ def seat(im, x, y, w=70, h=70):
 def wave(im, x, y, sk, f, s=1):
     """Приветственно поднятая ладонь: x, y — середина ладони."""
     t = (-3, 0, 3, 0)[f]
-    for i, dx in enumerate((-8, -3, 3, 8)):
-        a, b = (x + dx, y - 5), (x + dx * 1.35 + t, y - 22 + abs(i - 1.5) * 2)
-        limb(im, [a, b], sk[4], 8)
-        limb(im, [a, b], sk[1], 6)
-    limb(im, [(x - s * 8, y + 2), (x - s * 18 + t, y - 6)], sk[4], 8); limb(im, [(x - s * 8, y + 2), (x - s * 18 + t, y - 6)], sk[1], 6)
-    blob(im, x, y, 13, 12, (sk[4],) * 4); blob(im, x, y, 12, 11, sk)
+    spread(im, x, y, sk, s, t * .035 * s, 1.15)
 
 
 # ================= «Киборг-убийца» =================
@@ -220,7 +215,7 @@ def block_3b(f):
     im.rect(196, 0, 124, 84, 'ink'); s = Img(118, 80, 'uv'); cyborg(s, 24, 0, 76, f, True); drops(s, f, 'cyan', 24, 80); im.blit(s, 200, 0)
     d = (0, 3, -1, 2)[f]
     bag(im, -8 + d, 26 - f % 2 * 2, 234, 170, 'МАКСИ', 7)
-    fist(im, 208 + d, 98, SKIN['1'], CLOTH['green'], (330, 150), flip=True, cuff=None)
+    fist(im, 208 + d, 98, SKIN['1'], CLOTH['green'], (330, 150), flip=True, cuff=None, wide=True)
     for x, y in ((70, 10), (120, 4), (160, 14)):
         im.ellipse(x, y + f * 2, 9, 5, 'ink'); im.ellipse(x, y + f * 2, 8, 4, 'yellow'); im.ellipse(x - 2, y - 1 + f * 2, 4, 2, 'gold')
     text(im, 'ХРУМ', 20 + d, 42 - f % 2 * 2, 'red' if f % 2 else 'redd', 4)
@@ -271,7 +266,7 @@ def date_2(f, key):
     shade(im, 224, 14, 118, 'ink'); im.line(204, 28, 200, 44, 'cyan'); im.line(200, 44, 203, 56, 'cyan'); thick(im, [(168, 92), (178, 84), (190, 80)], 'cyan', 1)
     im.rect(146, 104, 40, 80, 'ink'); im.rect(148, 106, 36, 76, 'woodl'); im.rect(148, 106, 36, 3, 'brass')
     d = f % 2
-    limb(im, [(130, 128), (158 + d, 102)], 'ink', 19); limb(im, [(130, 128), (158 + d, 102)], cloth_ramp(NAMED[key]['cloth'])[1], 17); limb(im, [(206, 128), (176 + d, 102)], 'slate4', 19); limb(im, [(206, 128), (176 + d, 102)], 'ink', 17)
+    tube(im, (128, 130), (154 + d, 106), 21, 17, cloth_ramp(NAMED[key]['cloth'])); tube(im, (208, 130), (180 + d, 106), 21, 17, CLOTH['night']); rest(im, 174 + d, 102, SKIN['1'], 1, .8); rest(im, 160 + d, 100, skin_ramp(key), -1, .8)
     return im
 
 
@@ -367,11 +362,7 @@ def boss_2(f):
     im.blit(bust('npc_snezh', blink=f == 3), 160, -4); im.rect(160, 122, 128, 60, cloth_ramp('redl')[1])
     tub(im, 164, 104, 58, 60)
     sn = skin_ramp('npc_snezh')
-    limb(im, [(92, 134), (150, 100)], 'ink', 20); limb(im, [(92, 134), (146, 100)], 'woodd', 18); limb(im, [(238, 134), (180, 100)], 'ink', 20); limb(im, [(238, 134), (184, 100)], 'redl', 18)
-    for x, s in ((156, 1), (172, -1)):
-        blob(im, x, 92, 13, 11, (sn[4],) * 4); blob(im, x, 92, 12, 10, sn)
-    for i in range(4):
-        limb(im, [(158 + i * 5, 86), (160 + i * 5, 97)], sn[4], 6); limb(im, [(158 + i * 5, 86), (160 + i * 5, 97)], sn[0 if i % 2 else 1], 4)
+    grip(im, 176, 94, sn, cloth_ramp('redl'), (240, 136), True, None, k=.8); grip(im, 158, 96, SKIN['1'], CLOTH['night'], (90, 136), False, k=.85)
     heart = (164, 66 - f * 2)
     for dx in (-3, 3):
         im.ellipse(heart[0] + dx, heart[1], 4, 4, 'redl')
@@ -395,7 +386,7 @@ def boss_3a(f):
     im.blit(p, 46, -2); im.rect(46, 124, 128, 60, 'ink'); drop(im, 78, 24 + f * 4)
     im.blit(bust('npc_snezh', mouth='grin', eyes='wide'), 164, -2); im.rect(164, 124, 128, 60, cloth_ramp('redl')[1])
     sn = skin_ramp('npc_snezh')
-    limb(im, [(280, 128), (300, 66)], 'ink', 20); limb(im, [(280, 128), (300, 66)], 'redl', 18); wave(im, 300, 48, sn, f)
+    tube(im, (282, 128), (300, 64), 23, 18, cloth_ramp('redl')); wave(im, 300, 48, sn, f)
     for i, (x, y) in enumerate(((22, 30), (40, 72), (152, 14), (168, 92), (190, 104), (24, 96), (150, 108), (58, 12))):
         corn(im, x, y + (f + i) % 2 * 2, 2)
     return im
@@ -489,7 +480,7 @@ def art_3b(f, skin='1'):
     sk = SKIN[skin]; d = (0, -2, 0, 2)[f]
     for s in (-1, 1):
         a, b, c = (160 + s * 24, 78), (160 + s * 50, 66 + d), (160 + s * 74, 42 + d)
-        limb(im, [a, b, c], 'ink', 20); limb(im, [a, b, c], HERO_SLEEVE[1], 18); wave(im, 160 + s * 80, 30 + d, sk, f, s)
+        arm(im, [a, b, (160 + s * 78, 46 + d)], HERO_SLEEVE, 21); wave(im, 160 + s * 80, 30 + d, sk, f, s)
     back(im, 160, 26, 76, DARK_HAIR, HERO_SLEEVE, bottom=H, neck=sk[2]); drops(im, f, 'white', 120)
     return im
 
@@ -628,7 +619,7 @@ def broken_3a(f, skin='1'):
     for a in (46, 54):
         im.line(a, 60, a + 26, 26, 'white')
     im.rect(26, 100, 204, 12, 'ink'); im.rect(28, 102, 200, 8, 'brass')
-    bill(im, 146, 76 - f % 2, 54, 26); sk, sl = skin_ramp('npc_kassa'), cloth_ramp('violet'); fist(im, 142, 90 - f % 2, sk, sl, (110, 118), cuff=None)
+    bill(im, 146, 76 - f % 2, 54, 26); sk, sl = skin_ramp('npc_kassa'), cloth_ramp('violet'); fist(im, 142, 90 - f % 2, sk, sl, (110, 118), cuff=None, wide=True)
     back(im, 262, 20, 104, DARK_HAIR, HERO_SLEEVE, bottom=H, neck=SKIN[skin][2])
     return im
 
@@ -642,7 +633,7 @@ def broken_3b(f, skin='1'):
             im.rect(x, y, 25 + n * 7, 60, 'redd'); im.rect(x, y, 25 + n * 7, 2, 'red')
     back(im, 130, 80, 50, DARK_HAIR, HERO_SLEEVE, bottom=H, neck=SKIN[skin][2])
     sk = SKIN[skin]  # рука с часами: два ночи
-    limb(im, [(340, 172), (290, 126)], 'ink', 40); limb(im, [(340, 172), (290, 126)], HERO_SLEEVE[1], 38); limb(im, [(278, 117), (254, 104)], sk[4], 28); limb(im, [(278, 117), (254, 104)], sk[1], 26); blob(im, 240, 98, 18, 15, (sk[4],) * 4); blob(im, 240, 98, 17, 14, sk)
+    tube(im, (344, 178), (292, 130), 42, 36, HERO_SLEEVE); tube(im, (300, 132), (250, 102), 28, 21, (sk[1], sk[2], sk[3], sk[4]), False); grip(im, 232, 92, sk, (sk[1], sk[2], sk[3], sk[4]), (262, 110), True, 'skin', k=1.1)
     limb(im, [(278, 98), (260, 126)], 'ink', 9); clock(im, 269, 111, 15, 2, 0)
     return im
 

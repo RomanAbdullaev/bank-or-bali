@@ -1,6 +1,8 @@
 """Иллюстрации 320×180 (показываются ×2): места дня, катсцены и кадры концовок."""
 import random
+from hands import grip
 from pix import Img
+from portraits import CLOTH, SKIN
 from faces import face, NAMED
 
 W, H = 320, 180
@@ -398,8 +400,7 @@ def jar_close():
             tx += 10
     im.vline(x + 3, y + 16, y + 118, 'white'); im.vline(x + 4, y + 20, y + 60, 'white')
     im.outline('ink')
-    im.rect(x - 26, y + 70, 30, 40, 'skin2'); im.rect(x + 72, y + 70, 30, 40, 'skin2')
-    im.rect(x - 40, y + 100, 20, 30, 'blue'); im.rect(x + 96, y + 100, 20, 30, 'blue')
+    grip(im, x - 6, y + 72, SKIN['1'], CLOTH['blue'], (x - 112, y + 190), False, k=1.15); grip(im, x + 82, y + 72, SKIN['1'], CLOTH['blue'], (x + 188, y + 190), k=1.15)
     return im
 
 
@@ -534,8 +535,7 @@ def board():
 
 def handshake():
     im = office(False)
-    im.rect(80, 90, 70, 26, 'slate2'); im.rect(170, 90, 70, 26, 'night')
-    im.ellipse(160, 103, 18, 12, 'skin1'); im.ellipse(150, 100, 10, 8, 'skin2')
+    grip(im, 172, 92, SKIN['1'], CLOTH['night'], (344, 146), k=1.1); grip(im, 150, 94, SKIN['2'], ('8797b0', '5b6d89', '415069', '2f3749'), (-24, 148), False, k=1.1)
     return im
 
 

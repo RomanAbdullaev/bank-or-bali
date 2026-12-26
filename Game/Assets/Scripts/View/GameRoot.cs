@@ -38,7 +38,7 @@ namespace BankOrBali.View
 #else
         private const bool Trial = false;
 #endif
-        private string SavePath => Path.Combine(Application.persistentDataPath, Trial ? "save-trial.json" : "save.json");
+        private string SavePath => Path.Combine(AutoShots.Dir ?? Application.persistentDataPath, Trial ? "save-trial.json" : "save.json");
         private int _savedSeq;
         private bool _menuOpen;
         private const int W = 640, H = 360;

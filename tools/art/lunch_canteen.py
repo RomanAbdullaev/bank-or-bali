@@ -118,8 +118,7 @@ def cutlet_3b(f, skin='1'):
         im.hline(212 - i, 236 + (i * 11) % 18, 96 + i * 4, 'slate4')
     hx = (246, 249, 252, 249)[f]
     thick(im, [(hx - 8, 106), (hx + 6, 88)], 'ink', 4); thick(im, [(hx - 6, 104), (hx + 6, 88)], 'gold', 2)
-    blob(im, hx + 6, 99, 9, 7, (SKIN['1'][4],) * 4); blob(im, hx + 6, 99, 8, 6, SKIN['1'])
-    limb(im, [(hx + 18, 100), (288, 102), (282, 88)], 'ink', 16); limb(im, [(hx + 18, 100), (288, 102), (282, 86)], RIMMA_SLEEVE[2], 14); limb(im, [(hx + 18, 98), (287, 99), (281, 84)], RIMMA_SLEEVE[1], 10)
+    arm(im, [(284, 86), (288, 101)], RIMMA_SLEEVE, 16); grip(im, hx + 5, 98, SKIN['1'], RIMMA_SLEEVE, (290, 102), True, None, k=.5, wide=False)
     # передний план: тарелка с пюре, вилка с котлетой
     im.rect(0, 112, 176, 68, 'ink'); im.rect(0, 114, 174, 66, 'woodl'); im.rect(0, 114, 174, 2, 'brass')
     plate(im, 58, 122, 54, 14); blob(im, 46, 113, 28, 11, ('ffffff', 'fce497', 'debd52', 'cd8d59'))
@@ -145,8 +144,7 @@ def favor_1(f):
     room(im)
     poster(im, 14, 24, 62, 66)
     behind(im, bust('npc_lesha', eyeshape='big'), 104, -20)
-    limb(im, [(112, 92), (120, 108)], 'ink', 28); limb(im, [(112, 92), (120, 108)], LC[1], 26)
-    limb(im, [(226, 92), (218, 108)], 'ink', 28); limb(im, [(226, 92), (218, 108)], LC[1], 26)
+    arm(im, [(112, 92), (110, 114)], LC, 26); arm(im, [(226, 92), (228, 114)], LC, 26)
     cs = ('red', 'green', 'yellow', 'blue', 'brass', 'uv')
     for i in range(6):  # снизу вверх, качается сильнее к вершине
         sw = round((0, 1, 0, -1)[f] * i * .9)
@@ -154,9 +152,7 @@ def favor_1(f):
     sw = (0, 5, 0, -5)[f]
     im.poly([(206 + sw, 50), (236 + sw, 62), (228 + sw, 72), (204 + sw, 60)], 'ink'); im.poly([(207 + sw, 52), (233 + sw, 62), (227 + sw, 70), (206 + sw, 59)], 'paper')
     for x, s in ((124, 1), (214, -1)):
-        blob(im, x, 114, 11, 9, (LS[4],) * 4); blob(im, x, 114, 10, 8, LS)
-        for k in range(3):
-            im.hline(x - 4, x + 5, 110 + k * 4, LS[3])
+        grip(im, x + s * 3, 110, LS, LC, (x - s * 22, 122), s < 0, k=.66)
     im.rect(268, 40, 30, 54, 'ink'); im.rect(270, 42, 26, 52, 'redd'); im.rect(273, 46, 20, 24, 'night')
     for k in range(6):
         im.rect(275 + k % 3 * 6, 49 + k // 3 * 10, 4, 7, ('yellow', 'phos', 'cyan')[k % 3])
@@ -182,12 +178,7 @@ def favor_2(f):
             im.set(int(118 + r * math.cos(math.radians(a))), int(102 + r * .9 * math.sin(math.radians(a))), 'brass')
     glass(im, 270, 18, 34, 48)
     dx = (0, -1, 0, 1)[f]
-    limb(im, [(330, 128), (246, 100)], 'ink', 40); limb(im, [(330, 128), (246, 100)], LC[1], 38); limb(im, [(330, 142), (246, 112)], LC[2], 10)
-    limb(im, [(240, 98), (234, 96)], 'white', 34)
-    blob(im, 212 + dx, 90, 22, 17, (LS[4],) * 4); blob(im, 212 + dx, 90, 21, 16, LS)
-    finger(im, (142 + dx, 77), (200 + dx, 80), LS, 12); im.rect(136 + dx, 74, 6, 5, LS[0])
-    for k in range(3):
-        blob(im, 196 + dx + k * 3, 90 + k * 6, 9, 5, (LS[4],) * 4); blob(im, 196 + dx + k * 3, 90 + k * 6, 8, 4, LS)
+    point(im, (138 + dx, 76), 208 + dx, 90, LS, LC, (334, 134), k=1.4)
     im.line(104, 116, 150, 104, 'ink')
     thick(im, [(96, 124), (138, 112)], 'ink', 5); thick(im, [(98, 123), (134, 113)], 'blue', 3)
     return im
@@ -203,8 +194,8 @@ def favor_3a(f, skin='1'):
         im.hline(100, 180, y, 'slate4')
     d = (0, -2, 0, 2)[f]
     sleeve_to(im, (166, 92), (176, 102), LC)
-    fist(im, 146, 88 + d, LS, LC, (184, 104), flip=True)
-    fist(im, 124, 88 + d, SKIN[skin], HERO_SLEEVE, (10, 124))
+    fist(im, 146, 88 + d, LS, LC, (184, 104), flip=True, wide=True)
+    fist(im, 124, 88 + d, SKIN[skin], HERO_SLEEVE, (10, 124), wide=True)
     # билет
     sleeve_to(im, (262, 92), (280, 104), LC)
     t = (0, -1, -2, -1)[f]
@@ -234,7 +225,7 @@ def favor_3b(f):
     for i in range(4):
         folder(im, 176 + (i * 3) % 5, 66 - i * 10 + dy, 44, cloth_ramp(cs[i]))
     back(im, 156, 20 + dy, 72, hair_ramp('brown'), LC, curly=True, bottom=122 + dy)
-    limb(im, [(186, 82 + dy), (196, 78 + dy)], 'ink', 18); limb(im, [(186, 82 + dy), (196, 78 + dy)], LC[1], 16)
+    arm(im, [(184, 84 + dy), (198, 77 + dy)], LC, 17)
     im.rect(122, 122 + dy, 68, 58, 'ink'); im.rect(124, 122 + dy, 64, 58, 'slate1'); im.vline(156, 126, 179, 'ink')
     im.poly([(66, 104), (102, 100), (110, 116), (72, 121)], 'ink'); im.poly([(68, 105), (101, 102), (108, 115), (73, 119)], 'paper')
     for k in range(3):
@@ -305,12 +296,7 @@ def rumor_2(kind):
         counter(im)
         sleeve_to(im, (196, 96), (182, 100), VC)
         # ладонь у рта
-        limb(im, [(182, 100), (200, 76)], 'ink', 24); limb(im, [(182, 100), (200, 76)], VC[1], 22)
-        for k in range(4):
-            limb(im, [(206, 74), (212 + k * 3, 46 + k * 4)], VS[4], 9)
-        for k in range(4):
-            limb(im, [(206, 74), (212 + k * 3, 46 + k * 4)], VS[1 + k % 2], 7)
-        blob(im, 205, 72, 12, 11, VS)
+        tube(im, (182, 102), (201, 84), 25, 20, VC); spread(im, 207, 66, VS, 1, .32, 1.1)
         return im
     return draw
 
@@ -433,12 +419,8 @@ def boss_3a(kind):
         im.blit(palych(kind), 92, 14)
         im.rect(92, 142, 128, 38, 'ink')
         d = (0, -2, -3, -2)[f]
-        limb(im, [(250, 170), (238, 110 + d)], 'ink', 32)
-        r = {'classic': '263b84', 'motley': 'c03a5b', 'white': 'ffffff'}[kind]
-        limb(im, [(250, 170), (238, 110 + d)], r, 30)
-        limb(im, [(232, 76 + d), (232, 56 + d)], '94432e', 14); limb(im, [(232, 76 + d), (232, 56 + d)], SKIN['1'][1], 12); im.rect(228, 50 + d, 6, 5, SKIN['1'][0])
-        fist(im, 234, 84 + d, SKIN['1'], CLOTH['night'], (237, 104 + d), flip=True)
-        limb(im, [(238, 112 + d), (240, 124 + d)], r, 30); im.rect(224, 98 + d, 28, 5, 'white')
+        r = {'classic': CLOTH['blue'], 'motley': CLOTH['redl'], 'white': CLOTH['white']}[kind]
+        point(im, (232, 46 + d), 236, 82 + d, SKIN['1'], r, (252, 172), k=1.05)
         for i, (x, y) in enumerate(((60, 30), (268, 28), (54, 90), (286, 70))):
             star(im, x, y, 2 + (f + i) % 3, 'lamp')
         return im
@@ -459,12 +441,11 @@ def boss_3b(kind):
         thick(im, [(52, 46), (hx, hy)], 'red', 1); im.rect(50, 44, 4, 4, 'ink')
         im.blit(palych(kind, 'flat'), 104, 0)
         im.rect(0, 122, W, 58, 'ink'); im.rect(0, 124, W, 56, 'woodl'); im.rect(0, 124, W, 2, 'brass')
-        r = {'classic': '263b84', 'motley': 'c03a5b', 'white': 'ffffff'}[kind]
+        r = {'classic': CLOTH['blue'], 'motley': CLOTH['redl'], 'white': CLOTH['white']}[kind]
         # короткий рукав и голое предплечье
-        limb(im, [(224, 108), (254, 116)], 'ink', 30); limb(im, [(224, 108), (254, 116)], r, 28)
-        limb(im, [(256, 114), (232, 74)], '94432e', 20); limb(im, [(256, 114), (232, 74)], SKIN['1'][1], 18)
+        tube(im, (222, 106), (250, 112), 29, 26, r, True, True)
         phone(im, 208, 40, 13, 42)
-        fist(im, 218, 66, SKIN['1'], SKIN['1'], (234, 80), flip=True, cuff=None)
+        fist(im, 218, 66, SKIN['1'], (SKIN['1'][1], SKIN['1'][2], 'cb7053', SKIN['1'][4]), (250, 112), flip=True, cuff='skin')
         text(im, '— — —', 262, 40, 'fog', 2)
         return im
     return draw
@@ -658,11 +639,11 @@ def gossip_3b(f):
     for y in range(86, 180, 13):
         im.hline(0, W - 1, y, 'wood')
     secret(im, 124, 104)
-    limb(im, [(-10, 120), (70, 92)], 'ink', 42); limb(im, [(-10, 120), (70, 92)], SC[1], 40)
+    nails = []
     for k in range(4):  # растопыренные пальцы
-        tip = (150 + (0, 8, 6, -4)[k], 54 + k * 12)
-        finger(im, tip, (96, 78 + k * 7), SS, 9); im.ellipse(tip[0] + 1, tip[1], 5, 4, 'ink'); im.ellipse(tip[0] + 1, tip[1], 4, 3, 'redl'); im.set(tip[0], tip[1] - 1, 'white')
-    blob(im, 88, 88, 22, 19, (SS[4],) * 4); blob(im, 88, 88, 21, 18, SS)
+        tip = (136 + (0, 8, 6, -4)[k], 58 + k * 11)
+        nails.append(tip)
+    fan(im, 88, 88, SS, SC, (-16, 128), nails, polish='c03a5b')
     dx = (0, 5, 0, -5)[f]
     thick(im, [(150 + dx, 46), (238 + dx, 78)], 'ink', 9); thick(im, [(150 + dx, 46), (238 + dx, 78)], 'fog', 7); thick(im, [(152 + dx, 45), (230 + dx, 73)], 'white', 2)
     fist(im, 236 + dx, 78, SS, SC, (340, 124), flip=True, cuff=None)

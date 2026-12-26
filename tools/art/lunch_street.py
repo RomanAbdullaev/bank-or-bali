@@ -83,11 +83,7 @@ def zaven_2(f):
             im.rect(86, y + 5, 150, 2, 'uv')
     im.ellipse(64, 40, 13, 9, 'brass'); im.ellipse(64, 40, 10, 6, 'paper')
     d = (0, 1, 0, -1)[f]
-    limb(im, [(330, 150), (276, 112)], 'ink', 38); limb(im, [(330, 150), (276, 112)], ZC[1], 36)
-    blob(im, 256, 104 + d, 20, 15, (ZS[4],) * 4); blob(im, 256, 104 + d, 19, 14, ZS)
-    finger(im, (190, 90 + d), (246, 98 + d), ZS, 12)
-    for k in range(3):
-        blob(im, 242 + k * 4, 104 + d + k * 6, 9, 5, (ZS[4],) * 4); blob(im, 242 + k * 4, 104 + d + k * 6, 8, 4, ZS)
+    point(im, (190, 90 + d), 250, 100 + d, ZS, ZC, (334, 152), k=1.3, cuff=None)
     return im
 
 
@@ -122,7 +118,7 @@ def zaven_3b(f):
     for i, x in enumerate(range(-8, 150, 18)):
         im.poly([(x, 0), (x + 18, 0), (x + 18, 12), (x + 9, 17), (x, 12)], 'red' if i % 2 else 'white')
     im.rect(0, 98, 152, 9, 'ink'); im.rect(0, 99, 150, 6, 'woodl')
-    fist(im, 72, 24 + (0, 3, 0, 0)[f], ZS, ZC, (120, 92), flip=True, cuff=None)
+    fist(im, 72, 24 + (0, 3, 0, 0)[f], ZS, ZC, (120, 92), flip=True, cuff=None, wide=True)
     sleeve_to(im, (112, 94), (122, 90), ZC)
     # двойник в пальто
     x = 236 + f * 2; d = f % 2
@@ -130,7 +126,7 @@ def zaven_3b(f):
     m = shrink(portrait(dict(traits.single(dict(NAMED['courier'], hat=None, skin='1', hair='dark', style='short', mustache=True, cloth='slate4', collar='shirt', mouth='flat'), 'npc_double'), facial='handlebar')), (20, 0, 88, 96), 60, 65)
     im.blit(m, x - 30, 3 + d)
     for s in (-1, 1):
-        limb(im, [(x + s * 34, 78), (x + s * 40, 116)], 'ink', 18); limb(im, [(x + s * 34, 78), (x + s * 40, 116)], 'slate4', 16)
+        tube(im, (x + s * 33, 80), (x + s * 40, 124), 20, 16, HERO_SLEEVE)
     for k in range(3):
         im.hline(x - 62 + k * 3, x - 48, 70 + k * 12, 'fog')
     return im
@@ -151,7 +147,7 @@ def zaven_3c(f):
     torso(im, 160, 88 + j, 34, 124, 'ink'); torso(im, 160, 89 + j, 32, 123, 'white')
     p = shrink(bust('npc_zaven', talk=True), (20, 0, 88, 96), 30, 32); im.blit(p, 145, 62 + j)
     for s in (-1, 1):
-        limb(im, [(160 + s * 15, 98 + j), (160 + s * 28, 84 + j), (160 + s * 26, 70 + j)], 'ink', 9); limb(im, [(160 + s * 15, 98 + j), (160 + s * 28, 84 + j), (160 + s * 26, 70 + j)], 'white', 7); im.ellipse(160 + s * 26, 67 + j, 5, 5, ZS[1])
+        arm(im, [(160 + s * 15, 98 + j), (160 + s * 28, 84 + j), (160 + s * 27, 72 + j)], CLOTH['white'], 9); spread(im, 160 + s * 27, 66 + j, ZS, s, 0, .5)
     for k in range(3):
         im.line(112 - k * 6, 74 + k * 6, 104 - k * 6, 70 + k * 6, 'redl'); im.line(208 + k * 6, 74 + k * 6, 216 + k * 6, 70 + k * 6, 'redl')
     text_mid(im, 'Э!', 226, 84, 'red', 3) if f % 2 else text_mid(im, 'Э!', 96, 84, 'red', 3)
@@ -196,7 +192,7 @@ def bum_2(f):
     for i in range(7):
         im.ellipse(190 + i * 18, 118 + i % 2 * 8, 6, 2, 'cyan')
     im.rect(186, 112, 40 + d, 18, 'brass')
-    sleeve_to(im, (128, 104), (150, 116), CLOTH['woodl']); fist(im, 214 + d, 104, BS, CLOTH['woodl'], (146, 116), cuff='wood')
+    sleeve_to(im, (128, 104), (150, 116), CLOTH['woodl']); fist(im, 214 + d, 104, BS, CLOTH['woodl'], (146, 116), cuff='wood', wide=True)
     for k in range(4):
         im.ellipse(240 + d + k * 7, 98 - k * 5 + (f * 3) % 7, 2, 2, 'cyan')
     return im
@@ -436,7 +432,7 @@ def fil_2(f):
         im.ellipse(x, 47, 14, 14, 'ink'); im.ellipse(x, 47, 12, 12, 'night'); tcoin(im, x, 47, 9, sq)
     im.rect(102, 45, 5, 3, 'ink')
     torso(im, 268, 72, 128, H, 'ink'); torso(im, 268, 74, 124, H, HERO_SLEEVE[1]); im.ellipse(268, 42, 26, 32, 'ink'); im.rect(256, 64, 24, 14, 'ink')
-    sleeve_to(im, (146, 104), (168, 112), FC); fist(im, 222, 88, FS, FC, (164, 116), cuff=None)
+    sleeve_to(im, (146, 104), (168, 112), FC); fist(im, 222, 88, FS, FC, (164, 116), cuff=None, wide=True)
     return im
 
 
@@ -469,8 +465,8 @@ def fil_3b(f):
     for k, x, c, w in (('npc_fil', 178, FC, 76), ('npc_tolik', 250, CLOTH['night'], 86)):
         torso(im, x, 70 + j, w, H, 'ink'); torso(im, x, 72 + j, w - 4, H, c[1])
         im.blit(shrink(bust(k, talk=(k == 'npc_fil'), mouth='flat'), (14, 0, 100, 96), 74, 71), x - 37, 4 + j)
-    limb(im, [(286, 100 + j), (268, 122 + j), (216, 108 + j)], 'ink', 22); limb(im, [(286, 100 + j), (268, 122 + j), (216, 108 + j)], CLOTH['night'][1], 20); im.ellipse(212, 107 + j, 12, 10, 'ink'); im.ellipse(212, 107 + j, 11, 9, skin_ramp('npc_tolik')[1])
-    limb(im, [(150, 92 + j), (130, 74 + j), (134, 50 + j)], 'ink', 18); limb(im, [(150, 92 + j), (130, 74 + j), (134, 50 + j)], FC[1], 16); im.ellipse(134, 44 + j, 10, 10, 'ink'); im.ellipse(134, 44 + j, 9, 9, FS[1])
+    tube(im, (286, 98 + j), (270, 120 + j), 23, 22, CLOTH['night'], False); grip(im, 212, 104 + j, skin_ramp('npc_tolik'), CLOTH['night'], (272, 121 + j), True, None, k=.72)
+    arm(im, [(150, 92 + j), (130, 76 + j), (134, 56 + j)], FC, 18); spread(im, 134, 42 + j, FS, 1, 0, .85)
     return im
 
 
@@ -487,8 +483,7 @@ def fil_3c(f, skin='1'):
                 im.set(x, y, cs[((x + y) // 4 + f * 2) % 6])
     text_mid(im, 'Т', 204, 35, 'white', 3); star(im, 214, 30, 2 + f, 'white')
     sk = SKIN[skin]
-    limb(im, [(330, 170), (262, 110)], 'ink', 36); limb(im, [(330, 170), (262, 110)], HERO_SLEEVE[1], 34); limb(im, [(262, 110), (256, 104)], 'white', 34)
-    finger(im, (218, 92), (244, 100), sk, 12); blob(im, 244, 98, 20, 17, (sk[4],) * 4); blob(im, 244, 98, 19, 16, sk); finger(im, (216, 78), (244, 88), sk, 12)
+    grip(im, 236, 92, sk, HERO_SLEEVE, (334, 172), k=1.15)
     return im
 
 
@@ -505,7 +500,7 @@ def granny_1(f):
     im.rect(52, 112, 124, 68, GC[1])
     sleeve_to(im, (62, 102), (70, 124), GC); sleeve_to(im, (166, 102), (158, 124), GC)
     im.poly([(86, 92), (142, 92), (150, 110), (78, 110)], 'ink'); im.poly([(88, 93), (140, 93), (147, 108), (81, 108)], 'slate2'); im.poly([(92, 95), (136, 95), (141, 105), (87, 105)], 'cyan' if f != 3 else 'red')
-    fist(im, 80, 108, GS, GC, (68, 130), cuff=None); fist(im, 148, 108, GS, GC, (160, 130), flip=True, cuff=None)
+    fist(im, 80, 108, GS, GC, (68, 130), cuff=None, wide=True); fist(im, 148, 108, GS, GC, (160, 130), flip=True, cuff=None, wide=True)
     return im
 
 
@@ -520,7 +515,7 @@ def granny_2(f):
         im.line(156 + k * 4, 14 + k % 2 * 4, 158 + k * 4, 20 + k % 2 * 4, 'lamp')
     text_mid(im, 'ОШИБКА', 163, 66, 'red', 5); text_mid(im, '8', 162, 96, 'red', 6)
     for s, x in ((1, 52), (-1, 268)):
-        blob(im, x, 92, 15, 22, (GS[4],) * 4); blob(im, x, 92, 14, 21, GS)
+        grip(im, x, 94, GS, GC, (x - s * 60, 150), s < 0, None, k=.9)
     return im
 
 
@@ -535,7 +530,7 @@ def granny_3a(f):
     im.blit(bust('granny', blink=f == 2, mouth='smile'), 10, -10); im.rect(12, 117, 124, 63, GC[1])
     shade(im, 262, 12, 122, 'ink')
     phone(im, 128, 72, 62, 90, 'white'); im.rect(130, 76, 58, 24, 'greend'); hands_logo(im, 159, 85, 2); star(im, 178, 80, 1 + f, 'white')
-    limb(im, [(232, 118), (200, 122)], 'ink', 20)
+    limb(im, [(232, 118), (206, 122)], 'ink', 18); rest(im, 192, 122, (rgb('ink'),) * 5, 1, 1.1)
     d = (0, -2, 0, 2)[f]
     bill(im, 72, 60 + d, 54, 26, -5); fist(im, 88, 92 + d, GS, GC, (60, 134), cuff=None)
     return im
@@ -549,8 +544,7 @@ def granny_3b(f):
         im.blit(mini(bust(k, mouth='flat'), 74), x, 34)
     im.rect(150, 106, 170, 74, 'slate2')
     im.blit(bust('granny', mouth='frown', eyeshape='narrow', blink=f == 3), 34, -8); im.rect(36, 119, 124, 61, GC[1])
-    limb(im, [(48, 104), (56, 122), (118, 112)], 'ink', 26); limb(im, [(48, 104), (56, 122), (118, 112)], GC[1], 24); limb(im, [(148, 104), (140, 124), (80, 114)], 'ink', 26); limb(im, [(148, 104), (140, 124), (80, 114)], GC[1], 24); thick(im, [(140, 114), (82, 105)], GC[0], 3)
-    blob(im, 74, 113, 11, 9, (GS[4],) * 4); blob(im, 74, 113, 10, 8, GS)
+    arm(im, [(48, 104), (56, 122), (118, 112)], GC, 26); arm(im, [(148, 104), (140, 124), (84, 113)], GC, 26); rest(im, 74, 110, GS, 1, 1.05)
     im.rect(0, 0, 26, H, 'ink'); im.rect(0, 0, 23, H, 'wood')
     im.rect(210, 12, 90, 20, 'ink'); im.rect(212, 14, 86, 16, 'night'); text_mid(im, 'ОКНО 1', 256, 17, 'phos', 2)
     return im

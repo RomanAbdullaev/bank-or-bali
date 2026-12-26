@@ -3,6 +3,7 @@ import math
 
 from lunch_kit import *  # noqa: F401,F403
 from lunch_single import wrap
+from shots import flood_3a
 
 DARK_HAIR = ('2a191c',) * 4
 
@@ -159,31 +160,6 @@ def bucket(im, x, y):
     im.poly([(x - 26, y), (x + 26, y), (x + 34, y + 44), (x - 34, y + 44)], 'ink'); im.poly([(x - 25, y + 1), (x + 25, y + 1), (x + 32, y + 43), (x - 32, y + 43)], 'mist'); im.poly([(x - 25, y + 1), (x - 15, y + 1), (x - 20, y + 43), (x - 32, y + 43)], 'fog')
 
 
-def flood_3a(f, key, skin='1'):
-    """Кухня наверху: вода по щиколотку, двое на перевёрнутых вёдрах пьют чай."""
-    im = Img(W, H)
-    im.rect(0, 0, W, 104, 'wood')
-    for x in range(0, W, 20):
-        im.rect(x, 0, 2, 104, 'woodd')
-    glow(im, 160, 26, 118, 'brass', 104); lampshade(im, 160, 8, 56)
-    im.rect(4, 20, 44, 40, 'ink'); im.rect(6, 22, 40, 36, 'uv'); im.rect(24, 22, 3, 36, 'fog')
-    im.rect(0, 100, W, 80, 'uv'); im.rect(0, 100, W, 2, 'cyan')
-    for i in range(9):
-        x = (i * 41 + f * 5) % 330 - 10; im.hline(x, x + 16, 106 + i * 7 % 40, 'blue'); im.hline(x + 4, x + 9, 107 + i * 7 % 40, 'cyan')
-    for k in range(4):
-        w = 34 - k * 7 + f % 2 * 4; im.hline(160 - w, 160 + w, 106 + k * 5, 'lamp')
-    bucket(im, 92, 84); bucket(im, 232, 84)
-    p = bust(key, blink=f == 3, mouth='smile')
-    behind(im, shrink(p, (0, 0, 128, 128), 98, 98), 43, 0, 98)
-    back(im, 232, 10, 84, DARK_HAIR, HERO_SLEEVE, bottom=98, neck=SKIN[skin][2])
-    thick(im, [(306, 18), (296, 112)], 'ink', 6); thick(im, [(306, 18), (296, 112)], 'gold', 4); im.poly([(284, 110), (308, 110), (314, 122), (278, 122)], 'fog')
-    sk, sl = skin_ramp(key), cloth_ramp('uv')
-    sleeve_to(im, (62, 88), (70, 106), sl); mug(im, 118, 68, 22, 20, CLOTH['redl']); fist(im, 108, 82, sk, sl, (76, 106), cuff=None)
-    mug(im, 196, 68, 22, 20, ('ffffff', 'b9c4d4', '8797b0')); limb(im, [(204, 98), (190, 84)], 'ink', 22); limb(im, [(204, 98), (190, 84)], HERO_SLEEVE[1], 20)
-    steam(im, 118, 62, f, 22); steam(im, 196, 62, (f + 2) % 4, 22)
-    return im
-
-
 def flood_3b(f):
     """Ночь: таз в лунном круге, дорожка бликов к кровати."""
     im = Img(W, H, 'night')
@@ -300,8 +276,8 @@ def mom_3a(f, skin='1'):
         im.hline(0, 145, y, 'slate1'); im.hline(174, W - 1, y, 'slate2')
     for x in (20, 200):
         im.rect(x - 5, 11, 110, 102, 'ink'); im.rect(x - 3, 13, 106, 98, 'fog'); im.rect(x, 16, 100, 92, 'lamp'); im.dither_rect(x, 16, 100, 92, 'gold', 2); im.rect(x - 8, 110, 116, 6, 'ink'); im.rect(x - 7, 111, 114, 4, 'white')
-    t = Img(100, 92); back(t, 50, 14, 82, DARK_HAIR, HERO_SLEEVE, bottom=92, neck=SKIN[skin][2]); limb(t, [(84, 74), (76, 50)], 'ink', 16); limb(t, [(84, 74), (76, 50)], HERO_SLEEVE[1], 14); t.rect(70, 22, 8, 30, 'ink'); im.blit(t, 20, 16)
-    t = Img(100, 92); t.blit(shrink(bust('npc_mom', talk=f in (0, 2)), (0, 0, 128, 118), 100, 92), 0, 0); limb(t, [(16, 34), (19, 58)], 'ink', 10); limb(t, [(16, 34), (19, 58)], 'redd', 8); im.blit(t, 200, 16)
+    t = Img(100, 92); back(t, 50, 14, 82, DARK_HAIR, HERO_SLEEVE, bottom=92, neck=SKIN[skin][2]); t.rect(70, 20, 8, 32, 'ink'); grip(t, 76, 42, SKIN[skin], HERO_SLEEVE, (90, 84), k=.6); im.blit(t, 20, 16)
+    t = Img(100, 92); t.blit(shrink(bust('npc_mom', talk=f in (0, 2)), (0, 0, 128, 118), 100, 92), 0, 0); limb(t, [(16, 34), (19, 58)], 'ink', 10); limb(t, [(16, 34), (19, 58)], 'redd', 8); grip(t, 17, 50, MS, MC, (6, 92), False, None, k=.6); im.blit(t, 200, 16)
     drops(im, f, 'mist', 90, H)
     pts = [(124 + i * 9, 60 + 14 * math.sin(math.pi * i / 8)) for i in range(9)]
     thick(im, pts, 'ink', 4); thick(im, pts, 'slate4', 2); a = pts[1 + f * 2]; im.ellipse(a[0], a[1], 5, 5, 'gold'); star(im, int(a[0]), int(a[1]), 6, 'white')
@@ -358,8 +334,7 @@ def course_1(f, skin='1'):
     glow(im, 160, 66, 140, 'cyan')
     phone(im, 104, 2, 112, 190, 'white'); feed(im, 106, 8, 108, 172, f)
     sk = SKIN[skin]; d = (10, 2, -6, 0)[f]
-    limb(im, [(330, 170), (276, 128)], 'ink', 38); limb(im, [(330, 170), (276, 128)], HERO_SLEEVE[1], 36); blob(im, 254, 116, 27, 22, (sk[4],) * 4); blob(im, 254, 116, 26, 21, sk)
-    finger(im, (192, 74 + d), (242, 106), sk, 17); im.ellipse(189, 71 + d, 5, 4, sk[0])
+    point(im, (190, 72 + d), 250, 112, sk, HERO_SLEEVE, (334, 176), k=1.6)
     return im
 
 
@@ -415,8 +390,7 @@ def course_3b(f, skin='1'):
     shade(im, 162, 14, 118, 'slate3', 178); im.line(200, 10, 184, 40, 'slate4'); im.line(208, 10, 192, 40, 'slate4')
     star(im, 114, 26, 2 + f % 3, 'lamp'); star(im, 212, 62, 1 + (f + 2) % 3, 'lamp')
     sk = SKIN[skin]; d = (0, -8, -14, -6)[f]
-    limb(im, [(340, 168), (290, 124)], 'ink', 36); limb(im, [(340, 168), (290, 124)], HERO_SLEEVE[1], 34)
-    finger(im, (222 + d, 92), (270, 108), sk, 14); blob(im, 274, 112, 23, 19, (sk[4],) * 4); blob(im, 274, 112, 22, 18, sk)
+    point(im, (218 + d, 90), 270, 106, sk, HERO_SLEEVE, (342, 172), k=1.35)
     return im
 
 
@@ -517,7 +491,7 @@ def cook_3a_turkey(f):
         im.ellipse(100 + k * 22, 96, 7, 3, 'green')
     steam(im, 128, 40, f, 28); steam(im, 176, 38, (f + 2) % 4, 28)
     for s, x in ((1, 62), (-1, 258)):
-        limb(im, [(x - s * 60, 160), (x, 108)], 'ink', 38); limb(im, [(x - s * 60, 160), (x, 108)], HERO_SLEEVE[1], 36); blob(im, x + s * 8, 100, 25, 20, DARK_HAIR); blob(im, x + s * 8, 100, 24, 19, CLOTH['green']); limb(im, [(x + s * 12, 94), (x + s * 24, 82)], 'ink', 15); limb(im, [(x + s * 12, 94), (x + s * 24, 82)], 'green', 13)
+        tube(im, (x - s * 60, 160), (x, 108), 40, 34, HERO_SLEEVE); blob(im, x + s * 8, 100, 25, 20, DARK_HAIR); blob(im, x + s * 8, 100, 24, 19, CLOTH['green']); limb(im, [(x + s * 12, 94), (x + s * 24, 82)], 'ink', 15); limb(im, [(x + s * 12, 94), (x + s * 24, 82)], 'green', 13)
         im.rect(x + s * 4 - 8, 98, 16, 3, 'lamp')
     return im
 
@@ -561,7 +535,7 @@ def cook_3b(f):
     for i in range(3):
         puff(im, 24 + i * 36, 16 - (f * 3 + i * 5) % 10, 15, 'slate4', 'slate3')
     j = (18, 14, 18, 14)[f]  # сидит на полу
-    torso(im, 170, 84 + j, 74, H, 'ink'); torso(im, 170, 86 + j, 70, H, HERO_SLEEVE[1]); blob(im, 162, 66 + j, 18, 20, DARK_HAIR); limb(im, [(200, 104 + j), (214, 82 + j)], 'ink', 16); limb(im, [(200, 104 + j), (214, 82 + j)], HERO_SLEEVE[1], 14)
+    torso(im, 170, 84 + j, 74, H, 'ink'); torso(im, 170, 86 + j, 70, H, HERO_SLEEVE[1]); blob(im, 162, 66 + j, 18, 20, DARK_HAIR); grip(im, 213, 72 + j, SKIN['1'], HERO_SLEEVE, (198, 108 + j), False, None, k=.6, wide=False)
     text(im, 'ХА', 122, 36 - f, 'white', 2); text(im, 'ХА', 142, 20 + f, 'mist', 2)
     return im
 
@@ -615,8 +589,8 @@ def window_3a(f, skin='1'):
             im.rect(int(x + 7 * math.cos(math.radians(a + f * 11))), int(y + 7 * math.sin(math.radians(a + f * 11))), 2, 2, 'woodd')
     jar(im, 14, 14, 44, 54, .1)
     sk = SKIN[skin]; d = (0, 2, 4, 2)[f]
-    fist(im, 84, 104, sk, HERO_SLEEVE, (30, 158)); limb(im, [(330, 160), (276, 116)], 'ink', 34); limb(im, [(330, 160), (276, 116)], HERO_SLEEVE[1], 32)
-    finger(im, (228 - d, 82), (256, 100), sk, 11); blob(im, 262, 106, 21, 17, (sk[4],) * 4); blob(im, 262, 106, 20, 16, sk); coin(im, 219 - d, 78)
+    fist(im, 84, 104, sk, HERO_SLEEVE, (30, 158))
+    point(im, (226 - d, 82), 258, 102, sk, HERO_SLEEVE, (334, 164), k=1.15); coin(im, 217 - d, 78)
     return im
 
 
@@ -719,7 +693,7 @@ def series_3b(f):
 
 
 SHOTS = [
-    ('eve-flood-1', flood_1, False), ('eve-flood-2', flood_2, False), ('eve-flood-3a-f', lambda f, skin='1': flood_3a(f, 'npc_neigh', skin), True), ('eve-flood-3a-m', lambda f, skin='1': flood_3a(f, 'npc_neigh_m', skin), True),
+    ('eve-flood-1', flood_1, False), ('eve-flood-2', flood_2, False), ('eve-flood-3a-f', lambda f, skin='1': flood_3a.draw(f, 'npc_neigh', skin), True), ('eve-flood-3a-m', lambda f, skin='1': flood_3a.draw(f, 'npc_neigh_m', skin), True),
     ('eve-flood-3b', flood_3b, False), ('eve-flood-3c', flood_3c, True), ('eve-flood-note', flood_note, False),
     ('eve-mom-1', mom_1, False), ('eve-mom-2', mom_2, False), ('eve-mom-3a', mom_3a, True), ('eve-mom-3b', mom_3b, False),
     ('eve-course-1', course_1, True), ('eve-course-2', course_2, False), ('eve-course-3a', course_3a, False), ('eve-course-3b', course_3b, True),

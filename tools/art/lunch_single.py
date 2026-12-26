@@ -79,7 +79,7 @@ def week1_4(f):
             im.ellipse(x + 3, y + 1, 4, 6, 'ink'); im.ellipse(x + 3, y + 1, 3, 5, 'ink' if k in (4, 5) else 'redd'); im.set(x + 2, y - 2, 'redl')
     RS = skin_ramp('npc_rimma')
     sleeve_to(im, (144, 98), (140, 118), RIMMA_SLEEVE)
-    limb(im, [(140, 118), (164, 108)], RIMMA_SLEEVE[1], 24); finger(im, (188 + f * 5, 90), (176, 104), RS, 8); blob(im, 172, 106, 13, 11, (RS[4],) * 4); blob(im, 172, 106, 12, 10, RS)
+    point(im, (190 + f * 5, 90), 170, 104, RS, RIMMA_SLEEVE, (138, 120), False, .72, None)
     return im
 
 
@@ -97,7 +97,7 @@ def week1_5(f):
     im.poly([(86, 100), (230, 100), (242, 122), (74, 122)], 'ink'); im.poly([(88, 101), (228, 101), (239, 120), (77, 120)], 'mist'); im.poly([(94, 104), (222, 104), (230, 117), (86, 117)], 'fog')
     plate(im, 134, 110, 34, 8); cutlet(im, 126, 107, 16, 6, 2); mash(im, 148, 107, 13, 5); glass(im, 194, 82, 20, 30)
     IS, IC = skin_ramp('ilya'), cloth_ramp('green')
-    sleeve_to(im, (108, 96), (66, 108), IC); fist(im, 82, 112, IS, IC, (50, 128), cuff=None)
+    sleeve_to(im, (108, 96), (66, 108), IC); fist(im, 82, 112, IS, IC, (50, 128), cuff=None, wide=True)
     star(im, 254, 104, 2 + f % 3, 'white')
     return im
 
@@ -326,7 +326,7 @@ def hint_tour(f):
         im.line(220 + k * 12, 92, 210 + k * 12, 136, 'white')
     d = (0, 10, 18, 8)[f]
     im.poly([(238 + d, 78), (278 + d, 76), (284 + d, 90), (240 + d, 92)], 'ink'); im.poly([(240 + d, 80), (277 + d, 78), (281 + d, 88), (242 + d, 90)], 'redl')
-    sleeve_to(im, (154, 80), (204, 84), VC); fist(im, 254 + d, 74, VS, VC, (202, 86), cuff=None)
+    sleeve_to(im, (154, 80), (204, 84), VC); fist(im, 254 + d, 74, VS, VC, (202, 86), cuff=None, wide=True)
     return im
 
 

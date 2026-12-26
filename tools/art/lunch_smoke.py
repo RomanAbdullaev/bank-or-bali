@@ -16,7 +16,7 @@ def borrow_1(f):
     for s, x in ((1, 78), (-1, 242)):
         sleeve_to(im, (160 - s * 54, 98), (x, 112), TC)
         im.poly([(x + s * 4, 92), (x + s * 26, 92), (x + s * 30, 120), (x + s * 8, 124)], 'ink'); im.poly([(x + s * 6, 93), (x + s * 24, 93), (x + s * 28, 118), (x + s * 9, 122)], 'white'); im.line(x + s * 15, 95, x + s * 18, 119, 'fog')
-        fist(im, x + s * 14, 88, TS, TC, (x - s * 6, 118), flip=s < 0, cuff=None)
+        fist(im, x + s * 14, 88, TS, TC, (x - s * 6, 118), flip=s < 0, cuff=None, wide=True)
     im.ellipse(142, 112, 7, 7, 'ink'); im.ellipse(142, 112, 6, 6, 'gold'); im.ellipse(142, 112, 3, 3, 'slate3'); thick(im, [(148, 114), (160, 120)], 'ink', 5); thick(im, [(148, 114), (160, 120)], 'gold', 3)
     im.poly([(174, 108), (190, 106), (194, 116), (178, 119)], 'ink'); im.poly([(176, 110), (189, 108), (192, 115), (179, 117)], 'redl'); im.line(180, 111, 188, 115, 'white')
     for i, (x, y) in enumerate(((124, 116), (130, 121), (118, 122), (168, 122), (200, 120))):
@@ -129,7 +129,7 @@ def cat_2(f):
     blob(im, 196, 108, 33, 20, ('2a191c',) * 4); blob(im, 196, 108, 32, 19, HAIR['blond'])
     limb(im, [(180, 104), (164, 112)], 'ink', 14); limb(im, [(180, 104), (164, 112)], 'brass', 12); limb(im, [(171, 108), (163, 113)], 'white', 14); im.line(166, 104, 172, 116, 'redl'); im.line(160, 108, 167, 119, 'redl')
     sleeve_to(im, (60, 100), (92, 122), ZC); fist(im, 146, 116, ZS, ZC, (84, 122), cuff=None)
-    fist(im, 238, 112, ZS, ZC, (290, 150), flip=True, cuff=None)
+    fist(im, 238, 112, ZS, ZC, (290, 150), flip=True, cuff=None, wide=True)
     return im
 
 
@@ -294,8 +294,8 @@ def tolik_mock_1(f):
     for a in range(0, 90, 10):  # воображаемое окно пунктиром
         im.rect(102 + a * 116 // 90, 4, 6, 3, 'lamp'); im.rect(102 + a * 116 // 90, 100, 6, 3, 'lamp')
         im.rect(100, 6 + a, 3, 6, 'lamp'); im.rect(218, 6 + a, 3, 6, 'lamp')
-    sleeve_to(im, (112, 104), (72, 116), TC); fist(im, 101, 70, TS, TC, (76, 116), cuff=None)
-    sleeve_to(im, (210, 104), (248, 116), TC); fist(im, 219, 70, TS, TC, (244, 116), flip=True, cuff=None)
+    sleeve_to(im, (112, 104), (72, 116), TC); fist(im, 101, 70, TS, TC, (76, 116), cuff=None, wide=True)
+    sleeve_to(im, (210, 104), (248, 116), TC); fist(im, 219, 70, TS, TC, (244, 116), flip=True, cuff=None, wide=True)
     for s, x in ((-1, 92), (1, 228)):
         for k in range(2):
             im.line(x + s * (4 + k * 5), 34 + k * 4, x + s * (9 + k * 5), 26 + k * 4 - f % 2 * 2, 'white')
@@ -311,7 +311,7 @@ def tolik_mock_2(f):
     parapet(im, 108)
     torso(im, 262, 66, 132, H, 'ink'); torso(im, 262, 68, 128, H, HERO_SLEEVE[1]); im.ellipse(262, 36, 26, 32, 'ink'); im.rect(250, 58, 24, 14, 'ink')
     sleeve_to(im, (150, 98), (158, 112), TC)
-    fist(im, 214, 82 + (0, -8, 0, 0)[f], TS, TC, (160, 116), cuff=None)
+    fist(im, 214, 82 + (0, -8, 0, 0)[f], TS, TC, (160, 116), cuff=None, wide=True)
     if f != 1:
         for k in range(3):
             im.line(206 + k * 9, 62 - k % 2 * 3, 204 + k * 10, 54 - k % 2 * 3, 'lamp')
@@ -366,7 +366,7 @@ def kirill_1(f):
     im.poly([(126, 76), (238, 76), (246, 124), (118, 124)], 'ink'); im.poly([(128, 78), (236, 78), (243, 122), (121, 122)], 'slate2'); im.poly([(128, 78), (236, 78), (236, 80), (128, 80)], 'phos' if f != 2 else 'green')
     dino(im, 168, 88)
     for s, x in ((1, 120), (-1, 244)):
-        fist(im, x, 112, KS, KC, (x - s * 26, 140), flip=s < 0, cuff=None)
+        fist(im, x, 112, KS, KC, (x - s * 26, 140), flip=s < 0, cuff=None, wide=True)
     return im
 
 
@@ -444,7 +444,7 @@ def kirill_3c(f):
         for x in range(40):
             if d.get(x, y) is not None:
                 im.rect(180 + x * 2, 60 + y * 2, 2, 2, 'phos' if d.get(x, y) != rgb('ink') else 'ink')
-    fist(im, 160, 100, KS, KC, (118, 134), cuff=None); fist(im, 288, 90, KS, KC, (330, 130), flip=True, cuff=None)
+    fist(im, 160, 100, KS, KC, (118, 134), cuff=None, wide=True); fist(im, 288, 90, KS, KC, (330, 130), flip=True, cuff=None, wide=True)
     return im
 
 
@@ -461,7 +461,7 @@ def masha_1(f):
     cactus(im, 214, 96, .9); im.rect(118, 80, 14, 18, 'ink'); im.rect(120, 82, 10, 16, 'white')
     box(im, 104, 94, 132, 60)
     for s, x in ((1, 98), (-1, 242)):
-        fist(im, x, 112, MS, MC, (x - s * 24, 150), flip=s < 0, cuff=None)
+        fist(im, x, 112, MS, MC, (x - s * 24, 150), flip=s < 0, cuff=None, wide=True)
     return im
 
 

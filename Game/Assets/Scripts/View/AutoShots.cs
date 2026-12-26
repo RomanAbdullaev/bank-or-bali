@@ -14,6 +14,17 @@ namespace BankOrBali.View
     /// </summary>
     public sealed class AutoShots : MonoBehaviour
     {
+        /// <summary>Папка снимков бота; null — обычная игра. Бот хранит в ней и своё сохранение, чтобы не стереть сохранение игрока.</summary>
+        public static string Dir
+        {
+            get
+            {
+                var args = Environment.GetCommandLineArgs();
+                int i = Array.IndexOf(args, "-bob-shots");
+                return i < 0 || i + 1 >= args.Length ? null : args[i + 1];
+            }
+        }
+
         private string _dir;
         private readonly HashSet<string> _taken = new HashSet<string>();
         private readonly List<string> _report = new List<string>();
@@ -21,10 +32,8 @@ namespace BankOrBali.View
 
         private void Start()
         {
-            var args = Environment.GetCommandLineArgs();
-            int i = Array.IndexOf(args, "-bob-shots");
-            if (i < 0 || i + 1 >= args.Length) { enabled = false; return; }
-            _dir = args[i + 1];
+            _dir = Dir;
+            if (_dir == null) { enabled = false; return; }
             Directory.CreateDirectory(_dir);
             Application.runInBackground = true; // бот не должен замирать, когда окно теряет фокус
             StartCoroutine(Run());

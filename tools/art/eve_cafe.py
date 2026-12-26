@@ -316,7 +316,7 @@ def class_1(f):
     sk, sl = skin_ramp('npc_classmate'), CLOTH['slate4']
     for s in (-1, 1):
         x = 168 + s * (76 + d * s)
-        limb(im, [(168 + s * 54, 96), (x, 62)], 'ink', 20); limb(im, [(168 + s * 54, 96), (x, 62)], 'white', 18); wave(im, x, 44, sk, f, s)
+        tube(im, (168 + s * 54, 96), (x, 58), 22, 18, CLOTH['white']); wave(im, x, 44, sk, f, s)
     im.rect(0, 102, W, 10, 'ink'); im.rect(0, 103, W, 8, 'woodl')
     s = Img(W, H); s.ellipse(56, 52, 19, 22, 'cyan'); s.rect(48, 70, 16, 12, 'cyan'); s.ellipse(56, 100, 42, 22, 'cyan')
     for y in range(20, 102):  # отражение героя в стекле
@@ -404,7 +404,7 @@ def recog_1(f):
     for s in (-1, 1):
         if f > 0:
             for k in range(3):
-                limb(im, [(160 + s * 42 + k * 6, 72), (160 + s * 42 + k * 6, 79)], SKIN['1'][4], 7); limb(im, [(160 + s * 42 + k * 6, 72), (160 + s * 42 + k * 6, 79)], SKIN['1'][1], 5)
+                tube(im, (160 + s * 42 + k * 6, 80 + k % 2), (160 + s * 42 + k * 6, 70 + abs(k - 1) * 2), 6, 5, (SKIN['1'][1], SKIN['1'][2], 'cb7053', SKIN['1'][4]), False)
     tabletop(im, 98); plate(im, 128, 110, 46, 13); cutlet(im, 118, 106, 20, 8); im.ellipse(148, 107, 13, 5, 'lamp'); im.ellipse(148, 105, 9, 4, 'gold')
     fork(im, (62, 88), (56, 130)); cup(im, 226, 90, 40, 26); steam(im, 226, 84, f, 16)
     return im
@@ -432,10 +432,10 @@ def recog_3a(f):
     for k, x, y in (('npc_masha', 6, 34), ('npc_lesha', 188, 34)):
         im.blit(mini(bust(k, mouth='grin'), 60), x, y); im.rect(x, y + 59, 60, 30, cloth_ramp(NAMED[k]['cloth'])[1])
         cup(im, x + (64 if x < 100 else -4), 34 + up, 22, 15)
-        cx = x + (62 if x < 100 else 0); limb(im, [(cx + (-8 if x < 100 else 10), 96), (cx + 2, 56 + up)], cloth_ramp(NAMED[k]['cloth'])[1], 9); im.ellipse(cx + 2, 51 + up, 6, 5, skin_ramp(k)[1])
+        cx = x + (62 if x < 100 else 0); tube(im, (cx + (-8 if x < 100 else 10), 96), (cx + 3, 58 + up), 13, 10, cloth_ramp(NAMED[k]['cloth'])); grip(im, cx + 2, 47 + up, skin_ramp(k), cloth_ramp(NAMED[k]['cloth']), (cx + 4, 60 + up), x > 100, None, k=.42)
     im.blit(bust('npc_guest', mouth='grin', blink=f == 3), 74, -6); im.rect(74, 121, 128, 60, CLOTH['redd'][1])
     tabletop(im, 104)
-    sk = skin_ramp('npc_guest'); cup(im, 218, 48 + up, 40, 28); fist(im, 208, 76 + up, sk, CLOTH['redd'], (186, 134)); steam(im, 218, 42 + up, f, 14)
+    sk = skin_ramp('npc_guest'); cup(im, 218, 48 + up, 40, 28); fist(im, 208, 76 + up, sk, CLOTH['redd'], (186, 134), wide=True); steam(im, 218, 42 + up, f, 14)
     napkin(im, 20, 82, 92, 34, 4); text(im, 'СЧЁТ', 28, 88, 'slate4', 1)
     im.poly([(38, 96), (106, 90), (107, 108), (39, 114)], 'red'); im.poly([(40, 98), (104, 92), (105, 106), (41, 112)], 'white'); text_mid(im, 'ОПЛАЧЕНО', 74, 100, 'red', 1)
     return im
@@ -450,7 +450,7 @@ def recog_3b(f, skin='1'):
     sl = CLOTH['redd'][1]
     for s in (-1, 1):
         a, b, c = (145 + s * 16, 50), (145 + s * 36, 42 - s * d), (145 + s * 54, 22 - s * d)
-        limb(im, [a, b, c], 'ink', 12); limb(im, [a, b, c], sl, 10); im.ellipse(c[0], c[1], 7, 7, 'ink'); im.ellipse(c[0], c[1], 6, 6, SKIN['1'][1])
+        arm(im, [a, b, c], CLOTH['redd'], 13); spread(im, c[0], c[1] - 6, SKIN['1'], s, s * .3, .6)
     stander(im, 145, 44, 40, CLOTH['redd'], 'uv', 87); im.blit(mini(bust('npc_guest', mouth='o' if f % 2 else 'frown'), 52), 119, 0)
     for x, y in ((106, 96), (186, 98), (228, 96), (152, 108)):
         im.ellipse(x, y, 12, 13, 'slate3'); im.ellipse(x, y, 11, 12, 'ink'); torso(im, x, y + 11, 36, H, 'ink')
@@ -458,7 +458,7 @@ def recog_3b(f, skin='1'):
     im.rect(4, 82, 96, H, 'ink'); im.rect(6, 84, 92, H, 'blue'); im.rect(10, 88, 84, H, 'paper'); text_mid(im, 'МЕНЮ', 53, 96, 'red', 3); im.hline(18, 86, 114, 'mist')
     for x in (10, 88):
         for k in range(3):
-            limb(im, [(x + k * 1, 90 + k * 8), (x + 7, 90 + k * 8)], SKIN[skin][4], 8); limb(im, [(x + k * 1, 90 + k * 8), (x + 7, 90 + k * 8)], SKIN[skin][1], 6)
+            sk = SKIN[skin]; tube(im, (x - 4 if x < 50 else x + 12, 92 + k * 7), (x + 10 - k * 2 if x < 50 else x - 3 + k * 2, 90 + k * 7), 8, 6, (sk[1], sk[2], sk[3], sk[4]), False)
     return im
 
 
@@ -473,7 +473,7 @@ def swiper_1(f, key, skin='1'):
     im.poly([(104, 104), (150, 70), (154, 75), (110, 110)], 'ink'); im.poly([(106, 104), (150, 72), (152, 75), (110, 108)], 'woodd')  # гитара
     im.ellipse(100, 106, 15, 11, 'ink'); im.ellipse(100, 106, 14, 10, 'brass'); im.ellipse(103, 104, 4, 3, 'ink')
     im.rect(79, 110, 86, 26, 'white'); heart(im, 145, 118 + f % 2, 7, 'redl')
-    fist(im, 72, 104, SKIN[skin], HERO_SLEEVE, (0, 156))
+    fist(im, 72, 104, SKIN[skin], HERO_SLEEVE, (0, 156), wide=True)
     return im
 
 
@@ -487,7 +487,7 @@ def swiper_2(f, key):
             im.set(int(264 + x + y * .16), int(20 + y - x * .26), R.get(x, y))
     im.ellipse(278, 16, 15, 5, 'ink'); im.ellipse(278, 16, 13, 4, 'white'); im.ellipse(278, 16, 8, 2, 'ink'); im.ellipse(278, 16, 6, 1, 'fog'); thick(im, [(268, 60), (298, 54)], 'red', 3)
     im.blit(bust(key, talk=f in (0, 2), blink=f == 3), 104, -4); c = cloth_ramp(NAMED[key]['cloth']); im.rect(104, 123, 128, 60, c[1])
-    limb(im, [(218, 128), (240, 72)], 'ink', 20); limb(im, [(218, 128), (240, 72)], c[1], 18); wave(im, 240, 50, skin_ramp(key), f, 1)
+    tube(im, (220, 128), (240, 66), 23, 18, c); wave(im, 240, 50, skin_ramp(key), f, 1)
     tabletop(im, 112); cup(im, 72, 92, 36, 26); steam(im, 72, 86, f, 16)
     return im
 
@@ -641,7 +641,7 @@ def fortune_3b(f):
         im.ellipse(184, 52, 8, 5, sk[2]); im.hline(178, 190, 53, 'ink')
     im.ellipse(154, 66, 33, 29, 'ink'); im.ellipse(154, 66, 31, 27, 'white'); im.ellipse(158, 70, 26, 22, 'fog'); im.ellipse(152, 64, 25, 21, 'white')  # чашка донышком к нам
     im.ellipse(152, 64, 15, 12, 'mist'); im.ellipse(152, 64, 13, 10, 'white'); thick(im, [(126, 76), (136, 88), (154, 94), (174, 90)], RIM, 3)
-    fist(im, 122, 84, sk, CLOTH['redd'], (84, 146), cuff=None)
+    fist(im, 122, 84, sk, CLOTH['redd'], (84, 146), cuff=None, wide=True)
     im.rect(236, 106, 90, H, 'ink'); im.rect(238, 108, 90, H, 'violet'); candle(im, 262, 112, f, 34, False)
     for i in range(46):
         im.rect(int(262 + 5 * math.sin(i * .22 + f * 1.57) * (i / 40)), 72 - i, 3 if i < 24 else 2, 1, 'fog' if i < 24 else 'mist')

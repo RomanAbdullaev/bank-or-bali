@@ -177,7 +177,7 @@ def mirror_2(f, skin='1'):
                 im.set(x, y, 'fog' if (x + y) % 5 else 'white')
     d = (0, -3, 0, 3)[f]
     im.poly([(246 + d, 52), (276 + d, 46), (282 + d, 78), (250 + d, 84)], 'ink'); im.poly([(248 + d, 54), (275 + d, 48), (280 + d, 76), (251 + d, 82)], 'white')
-    fist(im, 268 + d, 66, SKIN[skin], HERO_SLEEVE, (316, 116), flip=True)
+    fist(im, 268 + d, 66, SKIN[skin], HERO_SLEEVE, (316, 116), flip=True, wide=True)
     return im
 
 
@@ -421,10 +421,7 @@ def envelope_2(f, skin='1'):
     envelope(im, 112, 78, 118, 42, ('lamp', 'gold', 'brass'), 6)
     d = (0, 1, 0, -1)[f]
     sk = SKIN[skin]
-    limb(im, [(330, 4), (246, 40 + d)], 'ink', 34); limb(im, [(330, 4), (246, 40 + d)], HERO_SLEEVE[1], 32); limb(im, [(246, 40 + d), (240, 42 + d)], 'white', 32)
-    for k in range(4):
-        finger(im, (182 + k * 8, 72 + d - abs(k - 1) * 3), (208 + k * 6, 48 + d), sk, 8)
-    blob(im, 220, 46 + d, 20, 15, (sk[4],) * 4); blob(im, 220, 46 + d, 19, 14, sk)
+    fan(im, 220, 46 + d, sk, HERO_SLEEVE, (334, 2), [(182 + k * 9, 74 + d - (0, 4, 2, -4)[k]) for k in range(4)], flip=True, cuff='white', k=.9)
     return im
 
 
@@ -439,7 +436,7 @@ def envelope_3a(f, skin='1'):
         P = lambda u, v: (160 + ux * u + px * v, 112 + uy * u + py * v)
         im.poly([P(20, -14), P(94, -14), P(94, 14), P(20, 14)], 'ink'); im.poly([P(22, -12), P(92, -12), P(92, 12), P(22, 12)], 'green'); im.poly([P(26, -9), P(88, -9), P(88, 9), P(26, 9)], 'phos')
         cx, cy = P(70, 0); im.ellipse(cx, cy, 8, 8, 'greend'); im.rect(cx - 1, cy - 4, 3, 8, 'phos')
-    fist(im, 160, 110, sk, HERO_SLEEVE, (170, 176))
+    fist(im, 160, 110, sk, HERO_SLEEVE, (170, 176), wide=True)
     for i, (x, y) in enumerate(((50, 40), (270, 44), (40, 96), (286, 100))):
         star(im, x, y, 2 + (f + i) % 4, 'lamp')
     im.ellipse(138, 118 + f * 3, 2, 3, 'cyan')
@@ -458,7 +455,7 @@ def envelope_3b(f, skin='1'):
     im.ellipse(160, 62, 35, 35, 'blue'); im.ellipse(160, 62, 32, 32, 'white')
     im.ellipse(148, 52, 4, 6, 'blue'); im.ellipse(172, 52, 4, 6, 'blue') if f != 2 else im.rect(166, 52, 12, 3, 'blue')
     thick(im, [(143, 70), (150, 79), (160, 82), (170, 79), (177, 70)], 'blue', 3)
-    fist(im, 88, 92, SKIN[skin], HERO_SLEEVE, (30, 150)); fist(im, 232, 92, SKIN[skin], HERO_SLEEVE, (290, 150), flip=True)
+    fist(im, 88, 92, SKIN[skin], HERO_SLEEVE, (30, 150), wide=True); fist(im, 232, 92, SKIN[skin], HERO_SLEEVE, (290, 150), flip=True, wide=True)
     return im
 
 
