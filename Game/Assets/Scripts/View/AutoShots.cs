@@ -185,6 +185,8 @@ namespace BankOrBali.View
                     {
                         Hero(g, 1 + pass * 10 + pick, pass % 2 == 1);
                         g.S.Money = 1000;
+                        if (id == "cFortune") g.PreviewFate(new[] { "door", "beach", "office", "box", "mug" }[pass % 5]);
+                        if (id == "cRecog" && pass % 2 == 1) g.PreviewBadDay();
                         g.PreviewEvening(id);
                         for (int k = 1; ; k++)
                         {
@@ -208,7 +210,11 @@ namespace BankOrBali.View
             Hero(g, 1, false);
             g.PreviewEvening("kBlock", true);
             yield return LunchShot(root, "eve-kBlock-invited");
-            _report.Add($"OK evening: экранов {seen.Count + 3}");
+            Hero(g, 1, false);
+            g.PreviewEvening("cFortune", true);
+            g.Choose(0);
+            yield return LunchShot(root, "eve-cFortune-invited");
+            _report.Add($"OK evening: экранов {seen.Count + 4}");
         }
 
         private static void Hero(Game g, int seed, bool f)

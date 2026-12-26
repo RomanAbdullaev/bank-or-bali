@@ -123,6 +123,62 @@ namespace BankOrBali.Tests
             Assert.That((g.Scene.Pic, g.S.Life, g.S.Forced.Contains("smoke|tolik_mock")), Is.EqualTo((pic, life, pick == 1)));
         }
 
+        [TestCase("m", "eve-swiper-2-f", "npc_match_f")]
+        [TestCase("f", "eve-swiper-2-m", "npc_match_m")]
+        public void MatchIsOfOppositeGender(string gender, string pic, string face)
+        {
+            var g = Start(gender);
+            g.PreviewEvening("cSwiper");
+            Assert.That(g.Scene.Pic, Is.EqualTo(pic.Replace("-2-", "-1-")));
+            g.Choose(0);
+            Assert.That((g.Scene.Pic, g.Scene.Face, g.Scene.Who), Is.EqualTo((pic, face, "Мэтч из «Свайпера»")));
+            ToSleep(g);
+            Assert.That((g.Scene.Pic, g.S.Life, g.S.Flags.Contains("swiperDate")), Is.EqualTo(("eve-swiper-3", 3, true)));
+        }
+
+        [TestCase("m", "door", "Ты выходишь в неё сам —")]
+        [TestCase("f", "door", "Ты выходишь в неё сама —")]
+        [TestCase("m", "beach", "пустой телефон")]
+        [TestCase("m", "office", "табличку с твоим именем")]
+        [TestCase("m", "box", "Береги фикус")]
+        [TestCase("m", "mug", "Большую кружку")]
+        public void FortuneDrawsItsProphecy(string gender, string key, string text)
+        {
+            var g = Start(gender);
+            g.PreviewFate(key);
+            int money = g.S.Money;
+            g.PreviewEvening("cFortune");
+            g.Choose(0);
+            Assert.That(g.Scene.Choices[0].Label, Is.EqualTo("Заплатить 100"));
+            g.Choose(0);
+            Assert.That((g.Scene.Pic, g.S.Money), Is.EqualTo(("eve-fortune-3a-" + key, money - 100)));
+            Assert.That(g.Scene.Pages[0], Does.Contain(text));
+        }
+
+        [Test]
+        public void FortuneIsFreeFromValya()
+        {
+            var g = Start("m");
+            g.PreviewEvening("cFortune", true);
+            g.Choose(0);
+            Assert.That(g.Scene.Pages[0], Does.Contain("От Валентины"));
+            Assert.That(g.Scene.Choices[0].Label, Is.EqualTo("Послушать"));
+            g.Choose(0);
+            Assert.That(g.S.Money, Is.EqualTo(1000));
+        }
+
+        [TestCase(false, "eve-recog-3a", 2)]
+        [TestCase(true, "eve-recog-3b", 0)]
+        public void RecognitionDependsOnShift(bool bad, string pic, int life)
+        {
+            var g = Start("m");
+            if (bad) g.PreviewBadDay();
+            g.PreviewEvening("cRecog");
+            while (g.Scene.Choices[0].Label != "Признаться") g.Choose(0);
+            g.Choose(0);
+            Assert.That((g.Scene.Pic, g.S.Life), Is.EqualTo((pic, life)));
+        }
+
         /// <summary>У каждого конца варианта — своя развязка или мини-игра.</summary>
         private static bool Ends(JNode o) => o["shot"].Exists || o["do"].Items.Any(q => q["cook"].Exists) || (o["then"].Exists && o["else"].Exists && Ends(o["then"]) && Ends(o["else"]));
 
@@ -135,6 +191,7 @@ namespace BankOrBali.Tests
 
         [TestCase("home")]
         [TestCase("cinema")]
+        [TestCase("cafe")]
         public void EveryEveningIsDrawn(string place)
         {
             string dir = Path.Combine(Application.dataPath, "Art", "Gen", "Scenes");

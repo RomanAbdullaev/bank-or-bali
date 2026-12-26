@@ -30,7 +30,7 @@ namespace BankOrBali.Core
         /// <summary>Порядок кнопок стойки: «Кирилл перепутал кнопки» меняет его на день.</summary>
         public List<string> ActOrder = new List<string> { "do", "refuse", "bribe", "ask" };
 
-        /// <summary>Подстановки текста события: {v} — сколько просили, {pay} — цена на кнопке, {pick}, {rumor}, {fortune}.</summary>
+        /// <summary>Подстановки текста события: {v} — сколько просили, {pay} — цена на кнопке, {pick}, {rumor}, {fortune} и {fortuneKey} — рисунок гущи.</summary>
         public sealed class EvX
         {
             public int? V, Pay;
@@ -76,7 +76,7 @@ namespace BankOrBali.Core
             return v;
         }
 
-        private string Fortune() => St["evening"]["fortune"].Items.First(f => EvCond(f["if"]))["text"].Str;
+        private JNode Fortune() => St["evening"]["fortune"].Items.First(f => EvCond(f["if"]));
 
         private static readonly Regex Ph = new Regex(@"\{(\w+)\}");
 
@@ -94,7 +94,8 @@ namespace BankOrBali.Core
                     case "pick": return x.Pick;
                     case "rumor": return x.Rumor;
                     case "rumorKey": return RumorPick;
-                    case "fortune": return Fortune();
+                    case "fortune": return Fortune()["text"].Str;
+                    case "fortuneKey": return Fortune()["pic"].Str;
                     default: return null;
                 }
             }
@@ -205,7 +206,7 @@ namespace BankOrBali.Core
         {
             var p = o["do"].Items.FirstOrDefault(q => q["pay"].Exists);
             int? pay = p.Exists ? (Treat ? 0 : Math.Min(S.Money, Math.Max(0, EvPayArg(p["pay"])))) : (int?)null;
-            return EvText(o["label"].Str, new EvX { Pay = pay });
+            return EvText(EvPick(o["label"]), new EvX { Pay = pay });
         }
 
         /// <summary>Главная реплика события. Для слуха заодно выбирает примету — она останется в x.</summary>

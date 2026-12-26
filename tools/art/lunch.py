@@ -4,6 +4,7 @@
 Имя кадра — код из сценария через дефис: lunch-cutlet-1. Низ кадра (ниже строки ≈115) закрывает окно диалога.
 Кадры, где видны руки героя, рисуются для каждого тона кожи: lunch-cutlet-2-s1 … -s4.
 """
+import eve_cafe
 import eve_cinema
 import eve_home
 import lunch_canteen
@@ -13,7 +14,7 @@ import lunch_street
 import lunch_wc
 
 SKINS = '1234'
-SHOTS = lunch_canteen.SHOTS + lunch_smoke.SHOTS + lunch_wc.SHOTS + lunch_street.SHOTS + lunch_single.SHOTS + eve_home.SHOTS + eve_cinema.SHOTS
+SHOTS = lunch_canteen.SHOTS + lunch_smoke.SHOTS + lunch_wc.SHOTS + lunch_street.SHOTS + lunch_single.SHOTS + eve_home.SHOTS + eve_cinema.SHOTS + eve_cafe.SHOTS
 
 
 def full(im, name):
