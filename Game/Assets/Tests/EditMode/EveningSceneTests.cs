@@ -93,19 +93,61 @@ namespace BankOrBali.Tests
         }
 
         [Test]
-        public void EveryHomeEveningIsDrawn()
+        public void InvitedPremiereMentionsTicket()
+        {
+            var g = Start("m");
+            g.PreviewEvening("kBlock", true);
+            Assert.That(g.Scene.Pages[0], Does.Contain("Лёшин билет"));
+            Assert.That(g.S.Money, Is.EqualTo(1000), "по приглашению — бесплатно");
+            g = Start("m");
+            g.PreviewEvening("kBlock");
+            Assert.That(g.Scene.Pages[0], Does.StartWith("Премьера"));
+            Assert.That(g.S.Money, Is.EqualTo(900));
+        }
+
+        [TestCase("m", "eve-date-2-f", "npc_date_f", "Незнакомка")]
+        [TestCase("f", "eve-date-2-m", "npc_date_m", "Незнакомец")]
+        public void DateIsOfOppositeGender(string gender, string pic, string face, string who)
+        {
+            var g = Start(gender);
+            g.PreviewEvening("kDate");
+            g.Choose(0);
+            Assert.That((g.Scene.Pic, g.Scene.Face, g.Scene.Who), Is.EqualTo((pic, face, who)));
+        }
+
+        [TestCase(0, "eve-date-3a", 3)]
+        [TestCase(1, "eve-date-3b", 1)]
+        public void DateOutcome(int pick, string pic, int life)
+        {
+            var g = Outcome("m", "kDate", pick);
+            Assert.That((g.Scene.Pic, g.S.Life, g.S.Forced.Contains("smoke|tolik_mock")), Is.EqualTo((pic, life, pick == 1)));
+        }
+
+        /// <summary>У каждого конца варианта — своя развязка или мини-игра.</summary>
+        private static bool Ends(JNode o) => o["shot"].Exists || o["do"].Items.Any(q => q["cook"].Exists) || (o["then"].Exists && o["else"].Exists && Ends(o["then"]) && Ends(o["else"]));
+
+        private static System.Collections.Generic.IEnumerable<JNode> EndShots(JNode o)
+        {
+            if (o["shot"].Exists) yield return o["shot"];
+            foreach (var k in new[] { "then", "else" })
+                if (o[k].Exists) foreach (var s in EndShots(o[k])) yield return s;
+        }
+
+        [TestCase("home")]
+        [TestCase("cinema")]
+        public void EveryEveningIsDrawn(string place)
         {
             string dir = Path.Combine(Application.dataPath, "Art", "Gen", "Scenes");
             var eve = JNode.Parse(Read("story.json"))["evening"];
-            var home = eve["events"].Items.Where(e => e["place"].Str == "home").ToList();
+            var home = eve["events"].Items.Where(e => e["place"].Str == place).ToList();
             var g = Start("m");
             Assert.That(home.Count, Is.EqualTo(6));
             foreach (var e in home)
             {
                 string id = e["id"].Str;
                 Assert.That(e["shots"].Items.Count(), Is.EqualTo(2), id);
-                foreach (var o in e["opts"].Items) Assert.That(o["shot"].Exists || o["do"].Items.Any(q => q["cook"].Exists), Is.True, $"{id}: нет развязки у «{o["label"].Str}»");
-                foreach (var say in e["shots"].Items.Concat(e["opts"].Items.Where(o => o["shot"].Exists).Select(o => o["shot"])).SelectMany(s => s["say"].Items).Where(s => s["who"].Exists && s["who"].Str != "hero"))
+                foreach (var o in e["opts"].Items) Assert.That(Ends(o), Is.True, $"{id}: нет развязки у «{o["label"].Str}»");
+                foreach (var say in e["shots"].Items.Concat(e["opts"].Items.SelectMany(EndShots)).SelectMany(s => s["say"].Items).Where(s => s["who"].Exists && s["who"].Str != "hero" && s["who"].Str != "boss"))
                     Assert.That(eve["npcs"][say["who"].Str].Exists, Is.True, $"{id}: кто такой {say["who"].Str}?");
                 foreach (var p in g.EvePics(id).Append("eve-flood-note"))
                     for (int f = 0; f < 4; f++)

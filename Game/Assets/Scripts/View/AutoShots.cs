@@ -178,11 +178,12 @@ namespace BankOrBali.View
             foreach (var id in g.EveScenes())
             {
                 var left = g.EvePics(id);
-                for (int pass = 0; pass < 2; pass++)
+                // Проходы: герой и героиня; дальше — другие случайности, пока не увидим все кадры
+                for (int pass = 0; pass < 2 || (left.Count > 0 && pass < 30); pass++)
                 {
                     for (int pick = 0, picks = 1; pick < picks; pick++)
                     {
-                        Hero(g, 1 + pass * 10 + pick, pass == 1);
+                        Hero(g, 1 + pass * 10 + pick, pass % 2 == 1);
                         g.S.Money = 1000;
                         g.PreviewEvening(id);
                         for (int k = 1; ; k++)
@@ -204,7 +205,10 @@ namespace BankOrBali.View
                 g.PreviewNote();
                 yield return LunchShot(root, "eve-note-" + i);
             }
-            _report.Add($"OK evening: экранов {seen.Count + 2}");
+            Hero(g, 1, false);
+            g.PreviewEvening("kBlock", true);
+            yield return LunchShot(root, "eve-kBlock-invited");
+            _report.Add($"OK evening: экранов {seen.Count + 3}");
         }
 
         private static void Hero(Game g, int seed, bool f)

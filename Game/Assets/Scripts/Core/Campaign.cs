@@ -392,7 +392,7 @@ namespace BankOrBali.Core
         {
             { "lesha", "npc_lesha" }, { "valya", "valya" }, { "zina", "npc_zina" }, { "rimma", "npc_rimma" }, { "tolik", "npc_tolik" }, { "zaven", "npc_zaven" }, { "bum", "npc_bum" },
             { "fil", "npc_fil" }, { "granny", "granny" }, { "chair", "chair" }, { "kirill", "npc_kirill" }, { "masha", "npc_masha" }, { "boss", "palych" }, { "snezh", "npc_snezh" }, { "diplo", "npc_diplo" }, { "hero", "hero" },
-            { "door", "npc_neigh" }, { "mom", "npc_mom" }, { "yar", "npc_yar" }, { "tv", "npc_tv" }, { "classmate", "npc_classmate" }, { "friend", "npc_friend" }, { "friend2", "npc_friend2" },
+            { "door", "npc_neigh" }, { "mom", "npc_mom" }, { "yar", "npc_yar" }, { "tv", "npc_tv" }, { "date", "npc_date_f" }, { "kassa", "npc_kassa" }, { "scarf", "npc_scarf" }, { "cyborg", "npc_cyborg" }, { "classmate", "npc_classmate" }, { "friend", "npc_friend" }, { "friend2", "npc_friend2" },
         };
 
         private JNode LunchEv(string place, string id) => St["lunch"]["events"].Items.FirstOrDefault(e => e["place"].Str == place && e["id"].Str == id);
@@ -467,8 +467,8 @@ namespace BankOrBali.Core
 
         private string NpcWho(string npc) => npc == null || npc == "hero" ? null : npc == "boss" ? St["titles"]["bossWho"].Str : St["lunch"]["npcs"][npc].Str ?? (Eve["npcs"][npc].Exists ? G(Eve["npcs"][npc].Str) : NpcName(npc));
 
-        /// <summary>Портрет говорящего; у соседа сверху пол противоположен полу героя.</summary>
-        private string SayFace(string npc) => npc == null || !NpcFaces.TryGetValue(npc, out var fc) ? null : npc == "door" && S.Hero.Gender == "f" ? "npc_neigh_m" : fc;
+        /// <summary>Портрет говорящего; сосед сверху и пара на свидании — противоположного пола.</summary>
+        private string SayFace(string npc) => npc == null || !NpcFaces.TryGetValue(npc, out var fc) ? null : S.Hero.Gender != "f" ? fc : npc == "door" ? "npc_neigh_m" : npc == "date" ? "npc_date_m" : fc;
 
         private void PlayLunch(string place, JNode ev)
         {
@@ -739,8 +739,9 @@ namespace BankOrBali.Core
         public List<string> EveScenes() => EveShots.Select(e => e["id"].Str).ToList();
         public HashSet<string> EvePics(string id) => ScenePics(EveShots.First(e => e["id"].Str == id));
 
-        public void PreviewEvening(string id)
+        public void PreviewEvening(string id, bool invited = false)
         {
+            Treat = Invited = invited;
             var ev = EveShots.First(e => e["id"].Str == id);
             PlayEvening(ev["place"].Str, ev);
         }

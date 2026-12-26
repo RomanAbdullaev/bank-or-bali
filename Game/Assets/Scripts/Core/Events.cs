@@ -60,6 +60,7 @@ namespace BankOrBali.Core
             if (c["repBelow"].Exists) return S.Rep < Num(c["repBelow"]);
             if (c["baliShare"].Exists) return S.Money >= BaliPrice * Num(c["baliShare"]);
             if (c["canFree"].Bool) return CanFree;
+            if (c["invited"].Bool) return Invited;
             if (c["jacket"].Exists) return S.BossAnswer == c["jacket"].Str;
             if (c["goodDay"].Bool) return Results.Count(r => r.Good) >= Results.Count / 2.0;
             return true;

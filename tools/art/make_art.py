@@ -928,7 +928,7 @@ if __name__ == '__main__':
         for g in 'mf':
             for i, lk in enumerate(traits.crowd([look_random(rng, g) for _ in range(24)], g)):
                 hero_faces(lk, '%s%02d' % (g, i))
-        for k in ('npc_snezh', 'npc_diplo', 'npc_neigh', 'npc_neigh_m', 'npc_yar', 'npc_tv'):
+        for k in ('npc_snezh', 'npc_diplo', 'npc_neigh', 'npc_neigh_m', 'npc_yar', 'npc_tv', 'npc_date_f', 'npc_date_m', 'npc_kassa', 'npc_scarf', 'npc_cyborg'):
             face3(traits.single(NAMED[k], k), k)
         sys.exit()
     save(counter_bg(), 'counter-bg')
