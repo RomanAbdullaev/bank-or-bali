@@ -962,14 +962,15 @@ def hand_art():
                         os.remove(q)
 
 
-def lunch_shot(i):
-    for name, f, img in lunch.all_lunch(shots=[lunch.SHOTS[i]]):
+def lunch_shot(job):
+    i, skins = job
+    for name, f, img in lunch.all_lunch(shots=[lunch.SHOTS[i]], skins=skins):
         save(img, '%s_%d' % (name, f), 'Scenes')
 
 
 def lunch_art(only=''):
     with multiprocessing.Pool(min(8, os.cpu_count() or 1)) as pool:
-        pool.map(lunch_shot, [i for i, s in enumerate(lunch.SHOTS) if only in s[0]], chunksize=1)
+        pool.map(lunch_shot, [(i, k) for i, s in enumerate(lunch.SHOTS) if only in s[0] for k in (lunch.SKINS if s[2] else '1')], chunksize=1)  # каждый тон кожи — отдельно
     # Тон кожи лица анкеты — в data/game.json: руки героя в кадрах должны совпадать с портретом
     rng = random.Random(42)
     skins = json.load(open(os.path.join(ROOT, 'data', 'game.json'), encoding='utf-8'))['hero']['skins']

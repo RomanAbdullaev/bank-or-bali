@@ -46,14 +46,14 @@ def full(im, name):
     return im
 
 
-def all_lunch(only=None, shots=None):
+def all_lunch(only=None, shots=None, skins=SKINS):
     """(имя, номер кадра 0–3, картинка). only — часть имени, чтобы рисовать не всё."""
     for name, fn, skinned in shots or SHOTS:
         if only and only not in name:
             continue
         for f in range(4):
             if skinned:
-                for s in SKINS:
+                for s in skins:
                     yield name + '-s' + s, f, full(fn(f, s), name)
             else:
                 yield name, f, full(fn(f), name)
