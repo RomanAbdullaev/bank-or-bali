@@ -1,10 +1,10 @@
 fileFormatVersion: 2
-guid: 0692ce60552b23d44ae11535106c25aa
+guid: 3e8cf4601e5c604488653eb310163be4
 TextureImporter:
   internalIDToNameTable:
   - first:
-      213: 5239410425241416266
-    second: lunch-valya_mock-1_3_0
+      213: -6884088247004907080
+    second: lunch-valya_mock-1-s4_2_0
   externalObjects: {}
   serializedVersion: 13
   mipmaps:
@@ -115,13 +115,13 @@ TextureImporter:
     serializedVersion: 2
     sprites:
     - serializedVersion: 2
-      name: lunch-valya_mock-1_3_0
+      name: lunch-valya_mock-1-s4_2_0
       rect:
         serializedVersion: 2
         x: 0
         y: 0
-        width: 320
-        height: 180
+        width: 512
+        height: 300
       alignment: 0
       pivot: {x: 0, y: 0}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -130,8 +130,8 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: -1
       bones: []
-      spriteID: a423efca50026b840800000000000000
-      internalID: 5239410425241416266
+      spriteID: 8b9b4da763ec670a0800000000000000
+      internalID: -6884088247004907080
       vertices: []
       indices: 
       edges: []

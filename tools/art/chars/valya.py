@@ -27,7 +27,7 @@ EYES = ((43, 53, 53, 46, '2a191c'), (67, 79, 51, 72, '2a191c'))
 
 
 def draw(talk=False, blink=False, mood=None):
-    """mood='solemn' для кат-сцен: прощается с последней котлетой — глаза вниз, брови домиком."""
+    """mood='solemn' для кат-сцен: прощается с последней котлетой — глаза вниз, брови домиком; mood='wink' — подмигивает."""
     im = Img(128, 128)
     # пучок сзади справа и волосы за ушами
     bun = [(94, 34), (103, 28), (113, 32), (118, 42), (115, 53), (105, 58), (96, 53)]
@@ -86,7 +86,9 @@ def draw(talk=False, blink=False, mood=None):
     # глазницы, глаза: смотрит влево
     plane(im, [(43, 50), (48, 47), (55, 49), (57, 54), (50, 53), (44, 55)], D, f); plane(im, [(65, 49), (72, 46), (82, 47), (85, 53), (75, 51), (66, 54)], D, f)
     K = {'x': X, 'k': '2a191c', 'w': 'ffe5ce', 'o': 'ffc086', 'b': '80432e', 'B': H3, 'd': D, 'm': M, 'l': L}
-    if blink or mood == 'solemn':
+    if mood == 'wink':
+        rows(im, 43, 51, ['...ddddd...', '..xxxxxxx..', '.xxmmmmmxx.', 'xxmmmmmmmxx', 'x.ddddddd.x', '...........'], K); rows(im, 67, 49, ['...xxxxxxxx..', '.xxwwBkBwwxx.', '.xwwBkbBwwwox', '.dwwbbbwwwwd.', '...ddwwwwdd..', '.....ddd.....'], K)
+    elif blink or mood == 'solemn':
         rows(im, 43, 51, ['..ddddddd..', '.dmmmmmmmd.', '.mmmmmmmmm.', 'xxmmmmmmxx.', '..xxxxxx...', '...dddd....'], K); rows(im, 67, 49, ['...dddddddd..', '.ddmmmmmmmmd.', '.mmmmmmmmmmm.', '.xmmmmmmmmmxx', '..xxxxxxxxx..', '....ddddd....'], K)
     else:
         rows(im, 43, 51, ['..xxxxxxx..', '.xBkBooowx.', 'xwBkbwwwwo.', '.wbbbwwwd..', '..ddwwwdd..', '....ddd....'], K); rows(im, 67, 49, ['...xxxxxxxx..', '.xxoBkBoowxx.', '.xwwBkbwwwwox', '.dwwbbbwwwwd.', '...ddwwwwdd..', '.....ddd.....'], K)

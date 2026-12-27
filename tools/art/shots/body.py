@@ -34,8 +34,8 @@ def _u(a, b):
     return (b[0] - a[0]) / n, (b[1] - a[1]) / n
 
 
-def arm(im, s, e, w, k, c, size=1.0):
-    """Рукав одной формой: плечо s, локоть e, запястье w. c — свет, основной, тень, складка."""
+def arm(im, s, e, w, k, c, size=1.0, folds=True):
+    """Рукав одной формой: плечо s, локоть e, запястье w. c — свет, основной, тень, складка. folds=False — прямой кусок рукава без сгиба."""
     d1, d2 = _u(s, e), _u(e, w)
     n1, n2 = (-d1[1], d1[0]), (-d2[1], d2[0])
     m = (n1[0] + n2[0], n1[1] + n2[1]); q = math.hypot(*m) or 1; m = (m[0] / q, m[1] / q)
@@ -54,7 +54,7 @@ def arm(im, s, e, w, k, c, size=1.0):
     part(im, side(low) + side(low, .3)[::-1], c[2], o)
     hi = side(-low, .62); stroke(im, [p[:2] for p in hi[:2]], c[0], 5 * k, 2 * k, o); stroke(im, [p[:2] for p in hi[3:]], c[0], 3 * k, 1.5 * k, o)
     f = side(-low, .9)[2]; g = side(low, .35)[2]           # складки сходятся во внутреннем сгибе
-    for t in (-.34, 0, .3):
+    for t in (-.34, 0, .3) if folds else ():
         a = (f[0] + d2[0] * t * r1, f[1] + d2[1] * t * r1); b = (g[0] + (d2[0] - d1[0]) * t * r1 * 1.4, g[1] + (d2[1] - d1[1]) * t * r1 * 1.4)
         stroke(im, [a, ((a[0] + b[0]) / 2 + 2 * k, (a[1] + b[1]) / 2), b], c[3], 2.4 * k, 1, o)
     return o
