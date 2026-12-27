@@ -26,7 +26,8 @@ R0, R1, R2, R3 = 'c03a5b', '9e1e26', '820f0f', '5b1018'
 EYES = ((43, 53, 53, 46, '2a191c'), (67, 79, 51, 72, '2a191c'))
 
 
-def draw(talk=False, blink=False):
+def draw(talk=False, blink=False, mood=None):
+    """mood='solemn' для кат-сцен: прощается с последней котлетой — глаза вниз, брови домиком."""
     im = Img(128, 128)
     # пучок сзади справа и волосы за ушами
     bun = [(94, 34), (103, 28), (113, 32), (118, 42), (115, 53), (105, 58), (96, 53)]
@@ -85,13 +86,19 @@ def draw(talk=False, blink=False):
     # глазницы, глаза: смотрит влево
     plane(im, [(43, 50), (48, 47), (55, 49), (57, 54), (50, 53), (44, 55)], D, f); plane(im, [(65, 49), (72, 46), (82, 47), (85, 53), (75, 51), (66, 54)], D, f)
     K = {'x': X, 'k': '2a191c', 'w': 'ffe5ce', 'o': 'ffc086', 'b': '80432e', 'B': H3, 'd': D, 'm': M, 'l': L}
-    if blink:
+    if blink or mood == 'solemn':
         rows(im, 43, 51, ['..ddddddd..', '.dmmmmmmmd.', '.mmmmmmmmm.', 'xxmmmmmmxx.', '..xxxxxx...', '...dddd....'], K); rows(im, 67, 49, ['...dddddddd..', '.ddmmmmmmmmd.', '.mmmmmmmmmmm.', '.xmmmmmmmmmxx', '..xxxxxxxxx..', '....ddddd....'], K)
     else:
         rows(im, 43, 51, ['..xxxxxxx..', '.xBkBooowx.', 'xwBkbwwwwo.', '.wbbbwwwd..', '..ddwwwdd..', '....ddd....'], K); rows(im, 67, 49, ['...xxxxxxxx..', '.xxoBkBoowxx.', '.xwwBkbwwwwox', '.dwwbbbwwwwd.', '...ddwwwwdd..', '.....ddd.....'], K)
     stroke(im, [(44, 59), (50, 60), (55, 57)], D, 1); stroke(im, [(69, 58), (77, 59), (84, 56)], D, 1); stroke(im, [(86, 52), (90, 50)], D, 1); stroke(im, [(87, 55), (91, 56)], D, 1); stroke(im, [(41, 53), (39, 51)], D, 1)
     # брови
-    stroke(im, [(42, 46), (47, 43), (55, 45)], H3, 1, 2); stroke(im, [(65, 43), (73, 36), (84, 42)], H3, 3, 1); stroke(im, [(68, 40), (74, 37)], H2, 1); stroke(im, [(68, 35), (75, 32), (82, 35)], D, 1, 1, f)
+    if mood == 'solemn':
+        stroke(im, [(41, 48), (47, 44), (56, 40)], H3, 1, 3); stroke(im, [(65, 39), (74, 42), (85, 47)], H3, 3, 1)
+    else:
+        stroke(im, [(42, 46), (47, 43), (55, 45)], H3, 1, 2); stroke(im, [(65, 43), (73, 36), (84, 42)], H3, 3, 1)
+    if mood != 'solemn':
+        stroke(im, [(68, 40), (74, 37)], H2, 1)
+    stroke(im, [(68, 35), (75, 32), (82, 35)], D, 1, 1, f)
     # нос
     plane(im, [(57, 49), (61, 49), (61, 58), (63, 64), (59, 69), (52, 69), (51, 64), (56, 59)], L, f); plane(im, [(61, 50), (64, 53), (64, 60), (68, 65), (67, 69), (62, 71), (62, 64)], D, f)
     stroke(im, [(51, 69), (55, 72), (61, 72), (67, 69)], D, 1); im.rect(54, 71, 3, 1, X); im.rect(61, 71, 3, 1, X); im.rect(54, 64, 2, 2, L0)

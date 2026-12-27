@@ -23,7 +23,8 @@ R0, R1, R2, R3 = 'c03a5b', '9e1e26', '820f0f', '5b1018'
 EYES = ((46, 57, 49, 53, '2a191c'), (68, 79, 47, 75, '2a191c'))
 
 
-def draw(talk=False, blink=False):
+def draw(talk=False, blink=False, mood=None):
+    """mood для кат-сцен: 'duel' — прищур в упор, 'count' — смотрит вниз и довольна, 'cold' — прищур, углы рта вниз."""
     im = Img(128, 128)
     # волосы за шеей
     plane(im, [(36, 40), (92, 36), (95, 66), (86, 76), (44, 80), (35, 68)], K2)
@@ -62,7 +63,10 @@ def draw(talk=False, blink=False):
     plane(im, [(43, 47), (50, 42), (58, 44), (60, 51), (54, 55), (46, 54)], D, f); plane(im, [(66, 43), (73, 40), (81, 43), (82, 50), (75, 53), (67, 51)], D, f)
     plane(im, [(45, 46), (51, 43), (58, 45), (57, 49), (47, 49)], M, f); plane(im, [(67, 44), (73, 41), (80, 43), (79, 47), (69, 48)], M, f)
     C = {'x': K2, 'w': 'ffe5ce', 'o': 'ffc086', 'g': '5e6c37', 'h': '3c4a31', 'b': '81b7e2', 'm': M, 'd': D, 's': S}
-    if blink:
+    if mood in ('duel', 'cold'):
+        rows(im, 45, 45, ['...bbbbbb...', '..bbbbbbbbb.', '.mbbbbbbbmm.', 'xxxxxxxxxxx.', '.xwghxxhgwxx', '..xxxxxxxxx.', '...ssssss...'], C)
+        rows(im, 67, 43, ['...bbbbbb...', '.bbbbbbbbb..', '.mbbbbbbbmm.', '.xxxxxxxxxxx', 'xxwghxxhgwx.', '.xxxxxxxxx..', '...ssssss...'], C)
+    elif blink or mood == 'count':
         rows(im, 45, 45, ['...bbbbbb...', '..bbbbbbbbb.', '.mmbbbbbbbm.', '.mmmmmmmmmm.', 'xmmmmmmmmmxx', '.xxxxxxxxxx.', '...ssssss...'], C)
         rows(im, 67, 43, ['...bbbbbb...', '.bbbbbbbbb..', '.mbbbbbbbmm.', '.mmmmmmmmmm.', 'xxmmmmmmmmmx', '.xxxxxxxxxx.', '...ssssss...'], C)
     else:
@@ -70,7 +74,10 @@ def draw(talk=False, blink=False):
         rows(im, 67, 43, ['...bbbbbb...', '.bbbbbbbbb..', '.xxxxxxxxxxx', 'xxowhxxhwxx.', 'x.owgxxhwo..', '..dogggwod..', '...ssssss...'], C)
     stroke(im, [(47, 55), (52, 57), (57, 54)], D, 1, 1, f); stroke(im, [(70, 53), (75, 54), (80, 51)], S, 1, 1, f); stroke(im, [(48, 59), (53, 60)], M, 1, 1, f)
     # брови: левая ровная, правая поднята — «ну?»
-    stroke(im, [(44, 43), (50, 40), (59, 42)], K2, 1, 2); stroke(im, [(66, 42), (73, 38), (82, 41)], K2, 2, 1)
+    if mood in ('duel', 'cold'):
+        stroke(im, [(44, 40), (51, 41), (60, 45)], K2, 1, 3); stroke(im, [(66, 44), (73, 40), (82, 38)], K2, 3, 1)
+    else:
+        stroke(im, [(44, 43), (50, 40), (59, 42)], K2, 1, 2); stroke(im, [(66, 42), (73, 38), (82, 41)], K2, 2, 1)
     stroke(im, [(61, 41), (62, 45)], D, 1, 1, f); stroke(im, [(65, 43), (65, 46)], S, 1, 1, f)
     # нос: длинный, горбинка выступает и ломает линию, кончик нависает
     plane(im, [(61, 42), (65, 42), (67, 48), (70, 53), (68, 59), (69, 65), (68, 71), (62, 73), (57, 70), (57, 65), (60, 60), (58, 53), (60, 48)], L0, f)
@@ -81,7 +88,11 @@ def draw(talk=False, blink=False):
     # складки
     stroke(im, [(54, 69), (50, 74), (49, 80)], D, 2, 1, f); stroke(im, [(75, 68), (78, 73), (77, 79)], S, 1, 1, f)
     # губы: сжаты, правый угол вниз
-    if talk:
+    if mood == 'count':
+        plane(im, [(52, 76, 1), (59, 76), (64, 78), (69, 76), (77, 73, 1), (70, 82), (60, 83)], R1, f); stroke(im, [(51, 75), (58, 79), (67, 80), (78, 72)], R3, 1); stroke(im, [(60, 82), (66, 82)], R0, 2); stroke(im, [(79, 71), (80, 75)], S, 1, 1, f)
+    elif mood == 'cold':
+        plane(im, [(53, 82, 1), (59, 77), (64, 78), (69, 77), (75, 82, 1), (69, 81), (59, 81)], R1, f); stroke(im, [(52, 83), (59, 80), (66, 80), (76, 83)], R3, 1); stroke(im, [(59, 83), (68, 83)], R0, 2); stroke(im, [(51, 83), (50, 87)], S, 1, 1, f)
+    elif talk:
         plane(im, [(53, 78, 1), (59, 75), (64, 76), (69, 75), (75, 79, 1), (69, 85), (60, 85)], R3, f); plane(im, [(53, 78, 1), (59, 74), (64, 76), (69, 74), (75, 79, 1), (69, 78), (59, 78)], R1, f); plane(im, [(57, 82), (64, 84), (72, 81), (68, 87), (60, 87)], R0, f)
     else:
         plane(im, [(53, 78, 1), (59, 74), (64, 76), (69, 74), (75, 80, 1), (69, 79), (59, 79)], R1, f); plane(im, [(54, 78), (64, 79), (74, 80), (69, 84), (60, 84)], R0, f); stroke(im, [(52, 78), (59, 78), (66, 79), (76, 81)], R3, 1); im.rect(60, 81, 3, 1, 'e3775c')
