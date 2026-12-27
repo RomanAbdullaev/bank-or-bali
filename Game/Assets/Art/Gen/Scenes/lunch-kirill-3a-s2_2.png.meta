@@ -1,10 +1,10 @@
 fileFormatVersion: 2
-guid: 7462683a9c34f9f45bf1b97927b77aac
+guid: 9767f3c195f7ef148bf737000715cbe1
 TextureImporter:
   internalIDToNameTable:
   - first:
-      213: 5677268508711036394
-    second: lunch-kirill-3a_3_0
+      213: 8693703483399357656
+    second: lunch-kirill-3a-s2_2_0
   externalObjects: {}
   serializedVersion: 13
   mipmaps:
@@ -115,13 +115,13 @@ TextureImporter:
     serializedVersion: 2
     sprites:
     - serializedVersion: 2
-      name: lunch-kirill-3a_3_0
+      name: lunch-kirill-3a-s2_2_0
       rect:
         serializedVersion: 2
         x: 0
         y: 0
-        width: 320
-        height: 180
+        width: 512
+        height: 300
       alignment: 0
       pivot: {x: 0, y: 0}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -130,8 +130,8 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: -1
       bones: []
-      spriteID: ae5ab3411a5b9ce40800000000000000
-      internalID: 5677268508711036394
+      spriteID: 8d44896c14d36a870800000000000000
+      internalID: 8693703483399357656
       vertices: []
       indices: 
       edges: []
