@@ -835,6 +835,10 @@ def face3(lk, name):
 
 def hero_faces(lk, name):
     """Лицо героя в зеркале (обед «Репетиция лица»): улыбка и оскал."""
+    if chars.has(name):
+        for mood in ('smile', 'scowl'):
+            save(chars.draw(name, mood=mood), mood + '_' + name, 'Faces')
+        return
     save(portrait(dict(lk, mouth='grin')), 'smile_' + name, 'Faces')
     save(portrait(dict(lk, mouth='frown', brow='thick', eyeshape='narrow')), 'scowl_' + name, 'Faces')
 
