@@ -1,7 +1,7 @@
 """Столовая для кадров 512×300: зал с точкой схода, плакат, стол, папки Лёши."""
 from chars import chair
 from planes import plane, stroke
-from shots.common import lay, layer, part
+from shots.common import POSTER, lay, layer, part
 
 W, H = 512, 300
 B0, B1, B2, B3, B4 = 'b86640', '94432e', '80432e', '6c2418', '3a1a16'
@@ -42,7 +42,7 @@ def poster(im, x, y, k):
         return [(x + a * k, y + b * k, 1) for a, b in q]
     part(im, p((5, 6), (150, 6), (150, 178), (5, 178)), B4)
     part(im, p((0, 0), (144, 0), (144, 172), (0, 172)), 'ffecdb'); s = part(im, p((8, 8), (136, 8), (136, 132), (8, 132)), '81b7e2')
-    part(im, p((8, 100), (50, 60), (136, 44), (136, 132), (8, 132)), '456fa6', s); lay(im, layer(chair, x + 8 * k, y + 6 * k, .98 * k), s)
+    part(im, p((8, 100), (50, 60), (136, 44), (136, 132), (8, 132)), '456fa6', s); lay(im, layer(chair, x + 8 * k, y + 10 * k, .95 * k, **POSTER), s)
     stroke(im, [(x + 22 * k, y + 143 * k), (x + 122 * k, y + 143 * k)], 'c03a5b', 8 * k); stroke(im, [(x + 36 * k, y + 159 * k), (x + 108 * k, y + 159 * k)], '9e1e26', 11 * k)
 
 

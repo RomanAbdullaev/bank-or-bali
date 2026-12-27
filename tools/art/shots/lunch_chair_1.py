@@ -14,7 +14,7 @@ sys.path.insert(0, os.path.dirname(HERE))
 from chars import chair, npc_kirill  # noqa: E402
 from pix import Img  # noqa: E402
 from planes import plane, stroke  # noqa: E402
-from shots.common import SKINS, finger, glint, lay, layer, part, tint  # noqa: E402
+from shots.common import POSTER, spot, SKINS, finger, glint, lay, layer, part, tint  # noqa: E402
 
 W, H = 512, 300
 VX, VY = 256, 118
@@ -38,7 +38,7 @@ def back(im):
         im.rect(0, y, W, 1, N1)
     # плакат на левой стене
     p = part(im, [(34, 30, 1), (96, 38, 1), (96, 108, 1), (34, 112, 1)], G1); part(im, [(40, 38, 1), (90, 44, 1), (90, 88, 1), (40, 90, 1)], '81b7e2', p)
-    lay(im, layer(chair, 41, 41, .37), {(x, y) for x in range(40, 90) for y in range(38, 89)})
+    lay(im, layer(chair, 41, 42, .36, **POSTER), {(x, y) for x in range(40, 90) for y in range(38, 89)})
     stroke(im, [(44, 96), (88, 94)], 'c03a5b', 3); stroke(im, [(50, 103), (80, 101)], 'c03a5b', 2)
     # раздача справа
     part(im, [(420, 52, 1), (480, 42, 1), (480, 112, 1), (420, 112, 1)], '5b1018'); stroke(im, [(420, 112), (482, 114)], 'c0a6ae', 4)
@@ -98,7 +98,7 @@ def boss(im, f):
     for p in ([(236, 128), (243, 140), (240, 156)], [(276, 126), (270, 142), (273, 158)]):
         stroke(im, p, '997d84' if p[0][0] < 250 else '6a4d58', 2, 1, b)
     X0, Y0, K = 257 - 69 * .56, 42, .56
-    o = layer(chair, X0, Y0, K)
+    o = layer(chair, X0, Y0, K, tilt=-7, mood='laugh')
     src = list(o.px); tint(o, DARK)
     for n, c in enumerate(src):                           # против света видно зубы; ткань темнее, но не в цвет кожи
         h = c and '%02x%02x%02x' % tuple(c[:3]); v = (n // W - Y0) / K
@@ -107,7 +107,7 @@ def boss(im, f):
         elif h in SHIRT and v > 74:
             o.px[n] = im_color(h if v < 88 else SHIRT[h])
     lay(im, o)
-    glint(im, 262, 86, (0, 5, 9, 4)[f], 'ffffff')
+    glint(im, *spot(chair, X0, Y0, K, (77, 80), -7), (0, 5, 9, 4)[f], 'ffffff')
 
 
 def im_color(h):
@@ -118,7 +118,7 @@ def photographer(out):
     """Кирилл с камерой: нанят на полставки, присел у створки."""
     im = Img(W, H)
     part(im, [(334, 160), (356, 146), (384, 154), (396, 180), (392, 212), (396, 240, 1), (370, 240, 1), (366, 214), (352, 212), (346, 240, 1), (326, 240, 1), (332, 206)], N)
-    lay(im, tint(layer(npc_kirill, 116, 96, .62, True), (N, N1, '6c2418', '80432e', 'a26342')), {(x, y) for x in range(330, 512) for y in range(0, 156)})
+    lay(im, tint(layer(npc_kirill, 116, 96, .62, True, tilt=6), (N, N1, '6c2418', '80432e', 'a26342')), {(x, y) for x in range(330, 512) for y in range(0, 156)})
     c = part(im, [(318, 134, 1), (346, 132, 1), (347, 154, 1), (319, 156, 1)], N); stroke(im, [(319, 135), (345, 133)], N2, 2, 2, c)
     part(im, [(310, 138), (318, 136), (320, 154), (311, 152)], N2); part(im, [(309, 141), (313, 140), (314, 150), (310, 149)], '81b7e2'); part(im, [(326, 124, 1), (342, 123, 1), (342, 133, 1), (326, 134, 1)], N1); im.rect(328, 126, 10, 5, G1)
     sk = ('a26342', '80432e', '6c2418', '3a1a16')

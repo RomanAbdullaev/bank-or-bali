@@ -212,7 +212,7 @@ def draw(f=0, skin=1):
     rain(im, f, {(i, j) for j in range(256) for i in range(W) if '%02x%02x%02x' % tuple(im.px[j * W + i][:3]) in bg})
     pigeon(im)
     torso(im)
-    View(im, npc_fil, 150, -106, 1.7).draw()
+    View(im, npc_fil, 150, -106, 1.7, tilt=-6).draw(mood='sly')
     cloth(im)
     b = bag(im)
     stuffing(im, d)

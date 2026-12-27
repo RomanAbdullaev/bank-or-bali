@@ -22,8 +22,8 @@ P0, P1, P2, P3 = 'e7a3b8', 'c96a90', '9a3f6b', '5b1018'
 EYES = ((41, 49, 63, 43, '456fa6'), (61, 72, 63, 65, '456fa6'))
 
 
-def draw(talk=False, blink=False, props=True):
-    """props=False — без руки с пилкой: только для кат-сцен."""
+def draw(talk=False, blink=False, props=True, mood=None):
+    """Для кат-сцен: props=False — без руки с пилкой; mood: sly — подмигивает, sweet — улыбается, stern — поджала губы."""
     im = Img(128, 128)
     # локон за шеей
     plane(im, [(74, 60), (92, 58), (100, 74), (98, 92), (106, 102), (94, 106), (80, 98), (76, 80)], Y2); stroke(im, [(90, 64), (94, 80), (92, 94), (98, 102)], Y3, 2, 1); stroke(im, [(84, 66), (86, 84), (84, 96)], Y3, 2, 1)
@@ -48,18 +48,34 @@ def draw(talk=False, blink=False, props=True):
     # тени на веках, глаза смотрят вниз на ногти
     plane(im, [(40, 60), (46, 58), (51, 61), (50, 64), (40, 64)], '81b7e2', f); plane(im, [(61, 60), (68, 57), (74, 60), (74, 64), (62, 64)], '81b7e2', f)
     K = {'x': '2a191c', 'w': W, 'o': 'e9ac9a', 'b': '456fa6', 'k': '2a191c', 'd': E, 'v': '81b7e2', 'V': '456fa6'}
-    if blink:
+    if mood == 'sly':                                      # левый глаз прищурен в подмигивании
+        rows(im, 40, 61, ['.vvvvvvvv.', 'vvvvvvvvvv', 'vvvvvvvvvv', 'xxvvvvvvxx', '.xxxxxxxx.', '..dddddd..'], K); rows(im, 61, 60, ['..VVVVVVVVV.', '.VVVVVVVVVVV', 'xxxxxxxxxxxx', '.wbkbwwwwwxx', '.wbkbwwwwwo.', '..wbwwwwoo..', '...dddddd...'], K)
+    elif mood == 'sweet':
+        rows(im, 40, 61, ['.VVVVVVVV.', 'xxxxxxxxxx', 'xwwwwwbkbx', '.owwwwbkb.', '..ddddddd.', '..........'], K); rows(im, 61, 61, ['..VVVVVVVVV.', 'xxxxxxxxxxxx', '.wwwwwwbkbxx', '.owwwwwbkbo.', '..dddddddd..', '............'], K)
+    elif blink:
         rows(im, 40, 61, ['.vvvvvvvv.', 'vvvvvvvvvv', 'vvvvvvvvvv', 'xxvvvvvvxx', '.xxxxxxxx.', '..........'], K); rows(im, 61, 61, ['..vvvvvvvvv.', '.vvvvvvvvvvv', 'vvvvvvvvvvvv', 'xxvvvvvvvvxx', '.xxxxxxxxxx.', '............'], K)
     else:
         rows(im, 40, 61, ['.VVVVVVVV.', 'xxxxxxxxxx', 'xwbkbwwwwx', '.wbkbwwwo.', '..wbwwwo..', '...dddd...'], K); rows(im, 61, 61, ['..VVVVVVVVV.', 'xxxxxxxxxxxx', '.wwbkbwwwwxx', '.wwbkbwwwwo.', '..wwbwwwoo..', '...dddddd...'], K)
     # ресницы веером
     for x0, y0, x1, y1 in ((41, 62, 34, 60), (41, 61, 35, 56), (44, 61, 40, 54), (73, 62, 83, 61), (72, 61, 81, 56), (69, 61, 75, 53)):
         stroke(im, [(x0, y0 + (3 if blink else 0)), (x1, y1 + (9 if blink else 0))], '2a191c', 1, 1)
-    stroke(im, [(40, 53), (45, 50), (52, 53)], Y4, 1); stroke(im, [(60, 53), (68, 48), (77, 52)], Y4, 2, 1)
+    if mood == 'stern':
+        stroke(im, [(40, 52), (46, 53), (53, 57)], Y4, 2, 1); stroke(im, [(60, 57), (68, 52), (77, 51)], Y4, 2, 1); stroke(im, [(56, 52), (56, 57)], E, 1)
+    else:
+        u = {'sly': 4, 'sweet': 2}.get(mood, 0)
+        stroke(im, [(40, 53 - u // 2), (45, 50 - u // 2), (52, 53 - u // 2)], Y4, 1); stroke(im, [(60, 53 - u), (68, 48 - u), (77, 52 - u)], Y4, 2, 1)
     # нос-кнопка
     plane(im, [(53, 58), (57, 58), (57, 68), (56, 75), (51, 76), (48, 73), (51, 67)], L, f); plane(im, [(57, 60), (60, 66), (60, 74), (56, 77), (57, 70)], D, f); stroke(im, [(49, 76), (53, 77), (59, 75)], E, 1); im.rect(51, 76, 2, 1, X); im.rect(56, 76, 2, 1, X); im.rect(49, 72, 2, 2, W)
     # губы трубочкой
-    if talk:
+    if mood == 'sweet':
+        plane(im, [(44, 80, 1), (51, 81), (55, 82), (60, 80), (68, 77, 1), (64, 87), (57, 92), (50, 89)], 'c03a5b', f); plane(im, [(47, 82, 1), (55, 84), (65, 80, 1), (61, 87), (55, 88), (50, 86)], W if not talk else '5b1018', f)
+        if talk:
+            plane(im, [(47, 82, 1), (55, 84), (65, 80, 1), (62, 84), (55, 86), (50, 85)], W, f)
+    elif mood == 'sly':
+        plane(im, [(51, 85), (56, 82), (61, 81), (69, 77, 1), (67, 84), (61, 89), (55, 90)], 'c03a5b', f); stroke(im, [(52, 85), (60, 85), (68, 78)], '5b1018', 1 if not talk else 4, 1 if not talk else 2); stroke(im, [(70, 74), (71, 79)], E, 1)
+    elif mood == 'stern':
+        plane(im, [(47, 88, 1), (51, 83), (55, 84), (59, 82), (65, 87, 1), (59, 89), (52, 90)], 'c03a5b', f); stroke(im, [(47, 88), (55, 86), (65, 87)], '5b1018', 1 if not talk else 4, 1 if not talk else 3); stroke(im, [(46, 88), (44, 92)], E, 1); stroke(im, [(66, 87), (68, 91)], E, 1)
+    elif talk:
         plane(im, [(47, 83), (51, 80), (54, 82), (58, 80), (62, 84), (58, 90), (52, 91), (48, 88)], 'c03a5b', f); plane(im, [(50, 84), (54, 83), (59, 84), (57, 88), (52, 88)], '5b1018', f)
     else:
         plane(im, [(49, 85), (50, 81), (54, 82), (58, 80), (60, 84), (59, 89), (54, 91), (50, 89)], 'c03a5b', f); plane(im, [(52, 85), (54, 84), (57, 85), (55, 87), (53, 87)], '5b1018', f); stroke(im, [(52, 89), (56, 89)], 'e7a3b8', 1); stroke(im, [(46, 82), (47, 87)], D, 1); stroke(im, [(63, 81), (63, 87)], E, 1); stroke(im, [(51, 81), (53, 82)], 'e7a3b8', 1)

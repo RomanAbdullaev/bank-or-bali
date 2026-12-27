@@ -97,8 +97,8 @@ def table(im):
 
 def tolik(im):
     b = part(im, [(322, 300, 1), (316, 180), (322, 146), (350, 126), (420, 124), (448, 138), (460, 170), (470, 230), (476, 300, 1)], K1)
-    v = View(im, npc_tolik, 316, 12, 1.08)
-    v.draw()
+    v = View(im, npc_tolik, 316, 12, 1.08, tilt=-6)
+    v.draw(mood='duty')
     y0 = 149
     b = {q for q in b if q[1] >= y0}
     for x, y in b:
@@ -115,7 +115,7 @@ def tolik(im):
 def fil(im, f):
     shape = [(186, 300, 1), (180, 210), (184, 166), (204, 140), (292, 132), (314, 142), (326, 172), (330, 230), (334, 300, 1)]
     part(im, shape, Y1)
-    v = View(im, npc_fil, 190, 26, .97)
+    v = View(im, npc_fil, 190, 26, .97, tilt=-9)
     v.draw(talk=True)
     b = {q for q in mask(im, shape) if q[1] >= 149}
     for x, y in b:

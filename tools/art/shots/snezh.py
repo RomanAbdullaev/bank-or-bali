@@ -172,7 +172,7 @@ def office_door(im, kind, f):
 
 def whisper(im, f, kind):
     """Снежаночка спиной к двери, большой палец — через плечо."""
-    woman(im, 6, -4, 1.82, bottom=H, talk=f in (0, 2))
+    woman(im, 6, -4, 1.82, bottom=H, talk=f in (0, 2), **{'high': dict(mood='sweet', tilt=6), 'mid': dict(mood='sly', tilt=-6), 'low': dict(mood='stern', tilt=-3)}[kind])
     d = (0, -2, 0, 1)[f]
     # рука целиком: плечо, локоть на столе, предплечье вверх
     sleeve(im, [(186, 176), (210, 168), (234, 180), (248, 192), (246, 180 + d, 1), (282, 180 + d, 1), (290, 206), (287, 232), (264, 244), (228, 244), (200, 230)],

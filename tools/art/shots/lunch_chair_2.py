@@ -13,7 +13,7 @@ sys.path.insert(0, os.path.dirname(HERE))
 from chars import chair  # noqa: E402
 from pix import Img  # noqa: E402
 from planes import plane, stroke  # noqa: E402
-from shots.common import SKINS, cutlet, finger, glint, lay, layer, letters, part  # noqa: E402
+from shots.common import POSTER, spot, SKINS, cutlet, finger, glint, lay, layer, letters, part  # noqa: E402
 
 W, H = 512, 300
 TAN = ('e0a377', 'cd8d59', 'ae6942', '80432e')
@@ -34,7 +34,7 @@ def poster(im, f):
     part(im, [(337, 13, 1), (497, 7, 1), (499, 178, 1), (339, 176, 1)], B4)
     p = part(im, [(332, 8, 1), (492, 2, 1), (494, 172, 1), (334, 170, 1)], 'ffecdb'); s = part(im, [(340, 16, 1), (484, 10, 1), (485, 132, 1), (341, 132, 1)], '81b7e2', p)
     part(im, [(340, 100), (380, 60), (484, 40), (484, 132), (340, 132)], '456fa6', s)
-    lay(im, layer(chair, 352, 12, .97), s)
+    lay(im, layer(chair, 352, 15, .94, **POSTER), s)
     letters(im, 'ЧЕСТНО - ЗНАЧИТ', lambda u, v: (350 + u, 139 + v), 2, 'c03a5b'); letters(im, 'ВМЕСТЕ!', lambda u, v: (376 + u, 153 + v), 3, '9e1e26')
     for x, y in ((338, 13), (487, 7)):
         im.rect(x - 2, y - 2, 4, 4, 'debd52')
@@ -77,14 +77,14 @@ def glass(im):
 def draw(f=0):
     im = Img(W, H)
     back(im); poster(im, f)
-    o = layer(chair, 6, -14, 2.15)
+    o = layer(chair, 6, -8, 2.15, tilt=7, mood='side')
     for y in range(258, H):                               # низ портрета продолжается под окном диалога
         o.px[y * W:(y + 1) * W] = o.px[257 * W:258 * W]
     lay(im, o)
     hand(im); glass(im)
     i = (0, 1, 2, 3)[f]
-    x, y = ((132, 156), (148, 158), (168, 158), (186, 153))[i]; glint(im, x, y, (5, 10, 13, 7)[i])
-    x, y = ((408, 88), (417, 89), (427, 89), (436, 87))[i]; glint(im, x, y, (3, 5, 6, 4)[i])
+    x, y = spot(chair, 6, -8, 2.15, ((60, 79), (68, 81), (77, 81), (85, 78))[i], 7); glint(im, x, y, (5, 10, 13, 7)[i])
+    x, y = spot(chair, 352, 15, .94, ((52, 15), (58, 10), (65, 8), (72, 9))[i], 5, True); glint(im, x, y, (3, 5, 6, 4)[i])
     return im
 
 

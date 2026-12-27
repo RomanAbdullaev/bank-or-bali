@@ -46,8 +46,8 @@ def back(im):
 def fil(im):
     shape = [(-10, 300, 1), (-10, 180), (10, 160), (110, 152), (150, 150), (160, 180), (166, 230), (168, 300, 1)]
     part(im, shape, Y1)
-    v = View(im, npc_fil, -8, 8, 1.24)
-    v.draw()
+    v = View(im, npc_fil, -8, 8, 1.24, tilt=8)
+    v.draw(mood='sly')
     b = {q for q in mask(im, shape) if q[1] >= 165}
     for x, y in b:
         im.set(x, y, Y1)

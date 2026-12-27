@@ -28,7 +28,7 @@ def draw(f=0, skin=1):
     plane(im, [(462, 24, 1), (512, 20, 1), (512, 96, 1), (462, 92, 1)], 'ffecdb'); plane(im, [(470, 32, 1), (512, 28, 1), (512, 76, 1), (470, 74, 1)], '81b7e2'); stroke(im, [(470, 84), (512, 85)], 'c03a5b', 4)
     # стакан: восемь граней
     g = part(im, [(X0, TOP, 1), (X1, TOP, 1), (X1 - 22, 300, 1), (X0 + 22, 300, 1)], '9e1e26')
-    heads = [tint(layer(chair, 100, 60, k, fl), RED, ('ffffff',)) for k, fl in ((.8, False), (.88, True), (.84, False))]
+    heads = [tint(layer(chair, 100, 60, k, fl, tilt=a, mood=m), RED, ('ffffff',)) for k, fl, a, m in ((.8, False, -5, 'side'), (.88, True, 4, 'laugh'), (.84, False, 6, None))]
     n = 8
     for i in range(n):
         a, b = X0 + i * (X1 - X0) / n, X0 + (i + 1) * (X1 - X0) / n

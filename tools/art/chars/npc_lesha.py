@@ -25,8 +25,8 @@ def folder(im, p, c, d, l):
     stroke(im, [p[0][:2], p[1][:2]], l, 2, 2, m); stroke(im, [p[3][:2], p[2][:2]], d, 2, 2, m)
 
 
-def draw(talk=False, blink=False, props=True, grin=False):
-    """props=False — без папок и рук, grin — благодарная улыбка: только для кат-сцен."""
+def draw(talk=False, blink=False, props=True, grin=False, mood=None):
+    """props=False — без папок и рук, grin — благодарная улыбка, mood='clench' — косится влево, стиснув зубы: только для кат-сцен."""
     im = Img(128, 128)
     plane(im, [(48, 74, 1), (82, 74, 1), (92, 106, 1), (38, 106, 1)], E); stroke(im, [(56, 90), (60, 104)], X, 1); stroke(im, [(78, 88), (74, 102)], X, 1)
     # плечи подняты до ушей
@@ -53,7 +53,10 @@ def draw(talk=False, blink=False, props=True, grin=False):
     # глазницы, глаза навыкате поверх очков
     plane(im, [(46, 50), (54, 46), (61, 50), (62, 60), (54, 63), (47, 60)], D, f); plane(im, [(67, 50), (75, 47), (82, 51), (82, 60), (75, 63), (67, 60)], D, f)
     K = {'x': X, 'w': 'ffffff', 'l': L, 'o': 'e9ac9a', 'g': 'a26342', 'G': '6c2418', 'k': '2a191c', 'd': E, 'D': D, 'm': M}
-    if blink:
+    if mood == 'clench':
+        rows(im, 48, 50, ['...xxxxxx...', '.xxllllllxx.', 'xolllllllllx', 'dGGllllllllo', 'GkkGlllllllo', 'dkkGllllllo.', '.dolllllloD.', '..dddddddd..'], K)
+        rows(im, 68, 51, ['..xxxxxxx..', '.xllllllox.', 'dGGlllllllx', 'GkkGlllllld', 'dkkGllllld.', '.dollllllD.', '..ddddddd..'], K)
+    elif blink:
         rows(im, 48, 50, ['..DDDDDDDD..', '.mmmmmmmmmm.', 'mmmmmmmmmmmm', 'mmmmmmmmmmmm', 'mmmmmmmmmmmm', 'xmmmmmmmmmmx', '.xxxxxxxxxx.', '..dddddddd..'], K)
         rows(im, 68, 51, ['..DDDDDDD..', '.mmmmmmmmm.', 'mmmmmmmmmmm', 'mmmmmmmmmmm', 'xmmmmmmmmmx', '.xxxxxxxxx.', '..ddddddd..'], K)
     else:
@@ -70,11 +73,15 @@ def draw(talk=False, blink=False, props=True, grin=False):
     # рот «ой»
     if grin:
         plane(im, [(54, 80, 1), (62, 83), (70, 83), (77, 79, 1), (73, 88), (65, 91), (58, 88)], '5b1018', f); plane(im, [(55, 81, 1), (62, 84), (70, 84), (76, 80, 1), (73, 85), (65, 87), (58, 85)], 'ffe5ce', f); stroke(im, [(53, 79), (62, 82), (70, 82), (78, 78)], X, 1)
+    elif mood == 'clench':
+        plane(im, [(55, 82, 1), (65, 81), (75, 82, 1), (74, 89, 1), (65, 90), (56, 89, 1)], '5b1018', f); plane(im, [(56, 83, 1), (74, 83, 1), (73, 88, 1), (57, 88, 1)], 'ffe5ce', f); stroke(im, [(56, 86), (74, 86)], 'b9806f', 1)
+        for x in (60, 65, 70):
+            stroke(im, [(x, 83), (x, 88)], 'b9806f', 1)
     elif talk:
         plane(im, [(59, 82), (64, 79), (70, 82), (71, 89), (65, 94), (59, 90)], 'b9806f', f); plane(im, [(61, 83), (65, 81), (69, 84), (69, 88), (65, 92), (61, 89)], '5b1018', f)
     else:
         plane(im, [(59, 83), (64, 80), (69, 82), (70, 87), (65, 91), (59, 89)], 'b9806f', f); plane(im, [(61, 84), (65, 82), (68, 84), (68, 87), (64, 89), (61, 87)], '5b1018', f)
-    if not grin:
+    if not grin and mood != 'clench':
         im.rect(63, 83, 4, 1, 'ffe5ce')
     # усы щёткой
     us = [(52, 84, 1), (54, 78), (61, 75), (65, 77), (70, 75), (77, 78), (79, 84, 1), (72, 81), (65, 81), (59, 81)]

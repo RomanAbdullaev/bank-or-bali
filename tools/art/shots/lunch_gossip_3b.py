@@ -20,7 +20,7 @@ W, H = 512, 300
 def draw(f=0):
     im = Img(W, H, '80432e')
     im.rect(0, 96, W, 80, '6c2418'); im.rect(0, 93, W, 4, 'b86640')
-    woman(im, 72, -222, 2.72, bottom=170)
+    woman(im, 72, -222, 2.72, bottom=170, tilt=-4, mood='stern')
     part(im, [(0, 152, 1), (W, 146, 1), (W, H, 1), (0, H, 1)], 'ae6942'); stroke(im, [(0, 152), (W, 146)], 'debd52', 2)
     for i in range(-4, 14):
         stroke(im, [(250 + (i * 56 - 250) * .8, 153), (i * 56 - (250 - i * 56) * .25, 300)], '80432e', 1, 2)
