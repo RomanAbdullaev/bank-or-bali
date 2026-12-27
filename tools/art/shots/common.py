@@ -118,8 +118,8 @@ def note(im, p, skew=0):
     return at
 
 
-# плакат банка: на нём председатель всегда в каске, повёрнут в другую сторону — не как в кадре и не как в иконке
-POSTER = dict(mirror=True, tilt=5, mood='smirk', helmet=True)
+# плакат банка: на нём председатель всегда в солнцезащитных очках, повёрнут в другую сторону — не как в кадре и не как в иконке
+POSTER = dict(mirror=True, tilt=5, mood='smirk', shades=True)
 
 
 def layer(char, x, y, k, flip=False, tilt=0, mirror=False, **kw):

@@ -3,6 +3,7 @@ import math
 
 from chars import npc_snezh
 from planes import stroke
+from shots import body
 from shots.common import SKINS, finger, lay, layer, letters, part
 
 W, H = 512, 300
@@ -64,16 +65,14 @@ def nailfile(im, a, b, w):
     m = (a[0] + (b[0] - a[0]) * .26, a[1] + (b[1] - a[1]) * .26); stroke(im, [a, m], RED, w * 1.15)
 
 
-def sleeve(im, pts, shade, folds=()):
-    """Рукав жакета: контур, тень и складки."""
-    o = part(im, pts, P1); part(im, shade, P2, o)
-    for p in folds:
-        stroke(im, p, P2, 3, 1, o)
-    return o
+def limb(im, s, e, w, k):
+    """Рукав жакета от плеча s через локоть e к запястью w в масштабе головы k."""
+    return body.arm(im, s, e, w, k, (P0, P1, P2, P2))
 
 
-def cuff(im, a, b, w):
-    stroke(im, [a, b], P0, w); stroke(im, [(a[0], a[1] + w * .4), (b[0], b[1] + w * .4)], P2, 1)
+def cuff(im, w, deg, k):
+    """Манжета; deg — как у кисти: 0 — пальцы вверх."""
+    body.cuff(im, w, deg - 90, k, P0, P2)
 
 
 def woman(im, x, y, k, bottom=H, **kw):
@@ -175,14 +174,14 @@ def whisper(im, f, kind):
     woman(im, 6, -4, 1.82, bottom=H, talk=f in (0, 2), **{'high': dict(mood='sweet', tilt=6), 'mid': dict(mood='sly', tilt=-6), 'low': dict(mood='stern', tilt=-3)}[kind])
     d = (0, -2, 0, 1)[f]
     # рука целиком: плечо, локоть на столе, предплечье вверх
-    sleeve(im, [(186, 176), (210, 168), (234, 180), (248, 192), (246, 180 + d, 1), (282, 180 + d, 1), (290, 206), (287, 232), (264, 244), (228, 244), (200, 230)],
-           [(270, 186), (290, 200), (287, 232), (264, 244), (228, 244), (206, 232), (240, 228), (264, 216)], ([(248, 192), (256, 204), (254, 216)], [(214, 184), (226, 198), (224, 214)]))
+    limb(im, (206, 216), (248, 228), (250, 178 + d), 1.82)
     # кулак, большой палец показывает на дверь
-    x, y = 264, 156 + d
-    o = part(im, [(x - 20, y + 20), (x - 25, y - 2), (x - 18, y - 24), (x + 4, y - 30), (x + 20, y - 18), (x + 20, y + 6), (x + 10, y + 22)], SK[1]); part(im, [(x + 20, y - 18), (x + 20, y + 6), (x + 10, y + 22), (x - 6, y + 22), (x + 8, y + 2)], SK[2], o)
+    def z(*p):
+        return [(250 + a * 1.32, 178 + d + b * 1.32) for a, b in p]
+    o = part(im, z((-14, 2), (-23, -22), (-18, -46), (4, -52), (20, -40), (20, -16), (10, 2)), SK[1]); part(im, z((20, -40), (20, -16), (10, 2), (-4, 2), (8, -20)), SK[2], o)
     for i in range(4):
-        a, b, t = (x + 12 - i, y - 16 + i * 10), (x - 10, y - 20 + i * 10), (x - 24 + i, y - 13 + i * 9); finger(im, a, b, t, 12, SK)
-    a, b, t = (x + 4, y - 22), (x + 22, y - 36), (x + 44, y - 40); finger(im, a, b, t, 14, SK); nail(im, b, t, 13)
-    cuff(im, (x - 26, y + 24), (x + 18, y + 26), 11)
+        finger(im, *z((12 - i, -38 + i * 10), (-10, -42 + i * 10), (-23 + i, -35 + i * 9)), 15, SK)
+    a, b, t = z((4, -44), (20, -56), (35, -59)); finger(im, a, b, t, 18, SK); nail(im, b, t, 16)
+    cuff(im, (250, 178 + d), 0, 1.82)
     im.rect(0, 236, W, 64, 'ae6942'); im.rect(0, 235, W, 2, 'debd52'); im.rect(0, 250, W, 3, '80432e')
     lacquer(im, 316, 250, .9); secret(im, [(130, 230), (226, 228), (238, 249), (126, 251)], 2)

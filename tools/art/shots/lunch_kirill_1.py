@@ -8,8 +8,9 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from pix import Img  # noqa: E402
 from planes import mask, plane, stroke  # noqa: E402, F401
 
-from shots.common import finger, letters, part  # noqa: E402
-from shots.porch import G2, K1, K2, N, PH, S0, S1, S2, S3, S4, SK, H, W, cable, cuff, kirill, sleeve, window, yard  # noqa: E402
+from shots.common import letters, part  # noqa: E402
+from shots.body import arm, cuff, flat  # noqa: E402
+from shots.porch import G2, K0, K1, K2, N, PH, S0, S1, S2, S3, S4, SK, H, W, cable, kirill, window, yard  # noqa: E402
 
 
 def draw(f=0):
@@ -35,12 +36,8 @@ def draw(f=0):
         n = (i * 7 + f * 3) % 5; y = 95 + i * 6.4; x = 304 - i * 1.9
         stroke(im, [(x + i % 3 * 4, y), (x + 12 + n * 5, y)], PH, 2, 2, g)
     # рука от плеча через локоть к клавишам
-    sleeve(im, [(172, 142), (200, 146), (212, 168), (222, 186), (262, 168, 1), (268, 182, 1), (226, 208), (200, 206), (180, 184)], [(182, 184), (200, 206), (226, 208), (268, 182), (264, 176), (222, 194), (204, 184)], ([(196, 168), (206, 178), (204, 192)], [(222, 186), (230, 194)]), ([(182, 148), (194, 158)],))
-    d = (0, 2, 0, 1)[f]
-    h = part(im, [(262, 168), (276, 158), (292, 158), (296, 168), (284, 178), (268, 182)], SK[1])
-    for i in range(3):
-        finger(im, (284, 162 + i * 5), (296, 156 + i * 6 + d * (i % 2)), (304, 163 + i * 5 + d), 6, SK)
-    part(im, [(266, 176), (284, 172), (284, 178), (268, 182)], SK[2], h); cuff(im, (262, 167), (268, 183), 7)
+    d = (0, 1, 0, 1)[f]
+    arm(im, (184, 162), (206, 208), (258, 184), 1.2, (K0, K1, K2, N)); flat(im, (258, 184), -24 - d * 2, 1.2, SK, -1); cuff(im, (258, 184), -24, 1.2, K0, K2)
     # провод идёт по ступени к ноутбуку, бирка
     cable(im, [(30, 232), (120, 238), (230, 226), (330, 226), (410, 236), (456, 220), (430, 196), (380, 182), (350, 166), (340, 158)], 5)
     q = [(18, 204), (132, 198), (134, 219), (20, 226)]

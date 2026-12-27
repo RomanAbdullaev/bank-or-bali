@@ -13,6 +13,7 @@ from chars import ilya  # noqa: E402
 from pix import Img  # noqa: E402
 from planes import stroke  # noqa: E402
 from shots.canteen import folder, hall, poster, sheet, table  # noqa: E402
+from shots.body import arm, cuff, grip  # noqa: E402
 from shots.common import SKINS, lay, layer, letters, part  # noqa: E402
 
 W, H = 512, 300
@@ -34,8 +35,7 @@ def lesha_back(im, f):
     for p in ([(224, 112), (226, 160), (224, 216)], [(200, 120), (208, 146), (202, 176)], [(252, 116), (244, 144), (250, 180)], [(176, 186), (190, 200), (188, 218)]):
         stroke(im, p, C2 if p[0][0] < 250 else C3, 3, 1, b)
     stroke(im, [(152, 216), (220, 221), (286, 216)], '2a191c', 8, 8); part(im, [(216, 212, 1), (232, 212, 1), (232, 223, 1), (216, 223, 1)], '6a4d58')      # ремень со спины
-    part(im, [(286, 128), (306, 120), (322, 140), (334, 158), (326, 176), (300, 172), (286, 156)], C2); stroke(im, [(300, 134), (312, 146), (318, 160)], C3, 3, 1)
-    stroke(im, [(326, 156), (318, 176)], 'ffffff', 7, 6); part(im, [(326, 154), (342, 154), (346, 166), (336, 178), (320, 178)], SK[1]); stroke(im, [(330, 164), (344, 165)], SK[2], 1); stroke(im, [(328, 171), (342, 172)], SK[2], 1)
+    w = (322, 168 + d); arm(im, (284, 116 + d), (304, 182 + d), w, 1.0, (C1, C2, C3, C3)); grip(im, w, -24, 1.0, SK); cuff(im, w, -24, 1.0, 'ffffff', 'd6c0c7')
     # шея утонула, уши, затылок
     part(im, [(204, 76 + d), (248, 76 + d), (252, 104 + d), (226, 112 + d), (200, 104 + d)], SK[2]); part(im, [(192, 100 + d, 1), (206, 88 + d), (226, 96 + d), (246, 88 + d), (260, 100 + d, 1), (244, 110 + d), (226, 113 + d), (206, 110 + d)], 'eee2e6'); stroke(im, [(198, 106 + d), (226, 113 + d), (254, 106 + d)], 'c0a6ae', 2, 2)
     for s, x in ((1, 190), (-1, 262)):

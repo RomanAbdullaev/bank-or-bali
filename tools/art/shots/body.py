@@ -102,3 +102,23 @@ def pinch(im, w, deg, k, sk, up=1, nail=None, pen=('debd52', '2a191c')):
     stroke(im, q((16, -30), (51, 13)), pen[0], 5 * k, 5 * k); stroke(im, q((51, 13), (57, 21)), pen[1], 4 * k, 1)
     finger(im, *q((24, -8), (40, -8), (49, 8)), 9.5 * k, sk, nail); finger(im, *q((13, 5), (29, 9), (45, 11)), 10 * k, sk, nail)
     return q((57, 21))[0]
+
+
+def solid(im, *boxes):
+    """Убрать рябь: пиксели, которые касаются только углом, соединить. boxes — (x0, y0, x1, y1), надписи не включать."""
+    w, p = im.w, im.px
+    for _ in range(3):
+        n = 0
+        for x0, y0, x1, y1 in boxes:
+            for y in range(max(1, y0), min(im.h - 2, y1)):
+                for x in range(max(1, x0), min(w - 2, x1)):
+                    i = y * w + x; a, b, c, d = p[i], p[i + 1], p[i + w], p[i + w + 1]
+                    if a == d and b == c and a != b:
+                        near = [p[(y + j) * w + x + k] for j in range(-1, 3) for k in range(-1, 3)]
+                        if near.count(a) <= near.count(b):     # a — тонкая линия: дорисовать ей угол
+                            p[i + 1] = a
+                        else:
+                            p[i] = b
+                        n += 1
+        if not n:
+            break

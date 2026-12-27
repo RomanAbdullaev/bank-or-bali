@@ -12,7 +12,7 @@ sys.path.insert(0, os.path.dirname(HERE))
 from pix import Img  # noqa: E402
 from planes import stroke  # noqa: E402
 from shots.common import part  # noqa: E402
-from shots.snezh import cuff, grip, lacquer, nailfile, secret, sleeve, woman  # noqa: E402
+from shots.snezh import cuff, grip, limb, nailfile, woman  # noqa: E402
 
 W, H = 512, 300
 
@@ -50,9 +50,8 @@ def draw(f=0):
     woman(im, 226, -12, 2.12, tilt=-7, mood='sly', talk=f in (0, 2))
     # рука с пилкой вверх
     d = (0, -3, 0, 2)[f]
-    sleeve(im, [(276, 182), (244, 188), (214, 204), (190, 218), (186, 196 + d, 1), (142, 198 + d, 1), (134, 224), (142, 250), (168, 264), (214, 262), (262, 250), (292, 214)],
-           [(138, 236), (142, 250), (168, 264), (214, 262), (262, 250), (284, 226), (236, 234), (190, 244), (160, 240)], ([(190, 218), (180, 228), (182, 240)], [(246, 202), (236, 216), (240, 230)]))
-    grip(im, 164, 194 + d, 1.4, -10, tool=lambda q: nailfile(im, (170, 176 + d), (132, 60 + d), 13)); cuff(im, (142, 198 + d), (186, 195 + d), 14)
+    limb(im, (264, 238), (176, 246), (166, 198 + d), 2.12)
+    grip(im, 165, 196 + d, 1.85, -10, tool=lambda q: nailfile(im, (160, 150 + d), (130, 52 + d), 14)); cuff(im, (166, 197 + d), -10, 2.12)
     for a, b in (((118, 46), (112, 38)), ((129, 41), (128, 31)), ((142, 45), (147, 37))):
         if f % 2:
             stroke(im, [(a[0], a[1] + d), (b[0], b[1] + d)], 'ffffff', 3, 2)

@@ -14,7 +14,7 @@ from pix import Img  # noqa: E402
 from planes import stroke  # noqa: E402
 from shots.canteen import hall, poster, table  # noqa: E402
 from shots.common import lay, layer, part  # noqa: E402
-from shots.snezh import cuff, cup, grip, lacquer, nailfile, phone, secret, sleeve, spread, woman  # noqa: E402
+from shots.snezh import P2, cuff, cup, grip, lacquer, limb, nailfile, phone, secret, spread, woman  # noqa: E402
 
 W, H = 512, 300
 
@@ -34,12 +34,12 @@ def draw(f=0):
     for x in range(184, 480, 34):
         stroke(im, [(x, 258), (x - 3 + (x - 330) // 20, 300)], 'c0a6ae', 4, 2)
     # рука, которой достаётся маникюр
-    sleeve(im, [(236, 140), (222, 160), (212, 196), (222, 224), (244, 232), (268, 222), (278, 200), (256, 190), (252, 166)], [(214, 206), (222, 224), (244, 232), (268, 222), (274, 210), (246, 214), (228, 204)], ([(236, 164), (228, 182), (234, 200)],))
-    tips = spread(im, 264, 204, .86, 8); cuff(im, (252, 208), (276, 214), 9)
+    part(im, [(238, 192), (264, 194), (264, 210), (238, 212)], P2); part(im, [(376, 192), (404, 194), (408, 212), (376, 212)], P2)
+    limb(im, (250, 170), (226, 224), (266, 218), 1.36); spread(im, 266, 216, 1.2, 4); cuff(im, (266, 217), 4, 1.36)
     # рука с пилкой
     d = (0, 5, 0, -5)[f]
-    sleeve(im, [(392, 138), (410, 160), (420, 196), (408, 222), (384, 230), (356, 218), (344, 198), (366, 188), (380, 166)], [(406, 156), (420, 196), (408, 222), (384, 230), (356, 218), (384, 212), (400, 192)], ([(392, 160), (402, 180), (394, 200)],))
-    grip(im, 350 + d, 202, .86, -34, tool=lambda q: nailfile(im, (356 + d, 162), (288 + d, 143), 7)); cuff(im, (340 + d, 212), (362 + d, 198), 9)
+    limb(im, (378, 168), (416, 222), (372 + d, 222), 1.36)
+    grip(im, 370 + d, 220, 1.2, -34, tool=lambda q: nailfile(im, (362 + d, 172), (290 + d, 148), 8)); cuff(im, (371 + d, 221), -34, 1.36)
     for i in range(5):
         x, y = 282 + (i * 11) % 24, 152 + (i * 13 + f * 9) % 36; im.rect(x, y, 2, 2, 'ffffff')
     secret(im, [(188, 226), (290, 222), (300, 248), (184, 252)], 2); cup(im, 206, 232, .85)

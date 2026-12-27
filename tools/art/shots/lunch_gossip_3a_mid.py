@@ -9,12 +9,14 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.dirname(HERE))
 from pix import Img  # noqa: E402
+from shots.body import solid  # noqa: E402
 from shots.snezh import H, W, office_door, whisper  # noqa: E402
 
 def draw(f=0):
     im = Img(W, H)
     office_door(im, 'mid', f)
     whisper(im, f, 'mid')
+    solid(im, (300, 16, 470, 140), (205, 76, 312, 232))
     return im
 
 

@@ -8,8 +8,9 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from pix import Img  # noqa: E402
 from planes import mask, plane, stroke  # noqa: E402, F401
 
-from shots.common import finger, glint, part  # noqa: E402
-from shots.porch import K0, K1, K2, N, S0, S1, S2, S3, S4, SK, H, W, cable, cuff, dino, kirill, sleeve, window, yard  # noqa: E402
+from shots.common import glint, part  # noqa: E402
+from shots.body import arm, cuff, flat  # noqa: E402
+from shots.porch import K0, K1, K2, N, S0, S1, S2, S3, S4, SK, H, W, cable, dino, kirill, window, yard  # noqa: E402
 
 
 def draw(f=0):
@@ -30,13 +31,9 @@ def draw(f=0):
     part(im, [(x + 5, y + 7, 1) for x, y, _ in q((0, 0), (196, 0), (196, 118), (0, 118))], K2)
     part(im, q((0, 112), (196, 112), (196, 124), (0, 124)), S4); o = part(im, q((0, 0), (196, 0), (196, 114), (0, 114)), S2); part(im, q((0, 0), (110, 0), (50, 114), (0, 114)), S1, o); stroke(im, [at(1, 2), at(195, 2)], S0, 4, 4, o)
     stroke(im, [at(172, 12), at(186, 28), at(180, 42)], S4, 2, 1, o)
-    dino(im, lambda u, w: at(62 + u, 6 + w), 1.9)
+    dino(im, lambda u, w: at(84 + u, 4 + w), 1.75)
     # левая рука от плеча обнимает снизу
-    sleeve(im, [(150, 178), (186, 166), (210, 184), (214, 214), (262, 222, 1), (264, 250, 1), (204, 256), (164, 240), (146, 210)], [(150, 214), (170, 228), (206, 236), (262, 236), (264, 250), (204, 256), (164, 240)], ([(196, 184), (204, 200), (198, 216)], [(214, 214), (224, 224), (222, 236)]), ([(158, 184), (184, 174)],))
-    h = part(im, [(260, 224), (280, 218), (296, 220), (300, 236), (288, 248), (262, 250)], SK[1]); part(im, [(262, 240), (296, 236), (288, 250), (262, 252)], SK[2], h)
-    for i in range(4):
-        finger(im, (288, 220 + i * 7), (310, 214 + i * 7), (326 - i * 3, 217 + i * 6), 10, SK)
-    cuff(im, (260, 221), (263, 251), 10)
+    w = (252, 232); arm(im, (180, 190), (190, 244), w, 1.66, (K0, K1, K2, N)); flat(im, w, -6, 1.66, SK, -1); cuff(im, w, -6, 1.66, K0, K2)
     return im
 
 
