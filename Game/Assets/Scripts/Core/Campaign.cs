@@ -26,6 +26,38 @@ namespace BankOrBali.Core
         public bool LightOut => EventType == "light";
 
         private (int need, int of) DayNorm => Quota;
+        /// <summary>Сигнал звучит, когда засветка перешла порог: один раз за подъём и не чаще раза в несколько дней.</summary>
+        private bool Signal(int level, bool came, int day) => HeatSignal >= level && !came && (day == 0 || Day - day >= Heat["signalGap"].Int);
+
+        /// <summary>Изъятие ЦБ: доля от «благодарностей» с прошлой проверки (docs/economy.md). Старые накопления не трогают.</summary>
+        private int Seize(double share)
+        {
+            int lost = (int)Math.Floor(Math.Min(S.Money, S.BribeSumSince) * share);
+            S.Money -= lost;
+            return lost;
+        }
+
+        /// <summary>Что сегодня действует после обеда и вечера — список на свободном терминале.</summary>
+        public List<string> Boosts
+        {
+            get
+            {
+                var l = new List<string>();
+                if (W1) return l;
+                var T = Camp["boosts"];
+                void Add(bool on, string key) { if (on) l.Add(T[key].Str); }
+                Add(S.AutofillUntil >= Day, "autofill");
+                Add(SwapBtns, "swap");
+                Add(Fx.NoMath, "noMath"); Add(Fx.HardMath && !Fx.NoMath, "hardMath");
+                double k = Fx.PatMul * (Fx.Calm ? 1 / 1.2 : 1);
+                Add(k < 0.999, "patMore"); Add(k > 1.001, "patLess");
+                Add(Fx.BribeX > 1, "bribeMore"); Add(Fx.BribeX < 1, "bribeLess");
+                Add(Fx.RepX2, "repX2"); Add(Fx.NoFraud, "noFraud");
+                Add(SalaryMul > 1, "salaryMore"); Add(SalaryCut, "salaryCut");
+                return l;
+            }
+        }
+
         private int HeatSignal => Signals.Count(t => S.Heat >= t);
         private int[] Signals => (Week >= 3 ? C.N["signalsLate"] : C.N["signals"]).Items.Select(x => x.Int).ToArray();
         private JNode Heat => C.N["heat"];
@@ -65,16 +97,13 @@ namespace BankOrBali.Core
             if (MorningAudit(boost)) return;
             BuildClients();
             foreach (var k in special) { var c = F.Special(k); if (c != null) Inject(_later, c); }
-            GreyToday = HeatSignal >= 2;
-            if (HeatSignal >= 1)
-            {
-                var m = Camp["morning"];
-                var v = Talk("corridor", m["valyaTitle"].Str, m["valyaWho"].Str, "valya", "«" + m["signals"][0].Str + "»");
-                v.Choices.Add(new Choice { Label = m["toBrief"].Str });
-                Show(v);
-                Then(CampBrief);
-            }
-            else CampBrief();
+            ValyaToday = Signal(1, S.ValyaCame, S.ValyaDay);
+            if (HeatSignal < 1) S.ValyaCame = false;
+            if (ValyaToday) { S.ValyaCame = true; S.ValyaDay = Day; }
+            GreyToday = Signal(2, S.GreyCame, S.GreyDay);
+            if (HeatSignal < 2) S.GreyCame = false;
+            if (GreyToday) { S.GreyCame = true; S.GreyDay = Day; }
+            CampBrief(); // предупреждение тёти Вали — у окошка, в начале смены (StartHalf)
             Then(() => StartHalf(0));
         }
 
@@ -134,10 +163,10 @@ namespace BankOrBali.Core
             int n = S.BribesSinceCheck;
             var cn = St["check"]["numbers"];
             S.Heat *= Num(cn["heatKeep"]); S.BribesSinceCheck = 0;
-            if (n < cn["minBribes"].Int) { _auditClean = true; S.AuditStreak = 0; return false; }
+            if (n < cn["minBribes"].Int) { S.BribeSumSince = 0; _auditClean = true; S.AuditStreak = 0; return false; }
             _auditShare = AuditShare(n);
-            _auditLost = (int)Math.Floor(S.Money * _auditShare);
-            S.Money -= _auditLost;
+            _auditLost = Seize(_auditShare);
+            S.BribeSumSince = 0;
             AddRep(C.N["rep"]["audit"].Int);
             S.AuditStreak++; S.AuditsWeek++;
             if (S.AuditStreak >= h["fire"].Int)
@@ -204,7 +233,7 @@ namespace BankOrBali.Core
         /// <summary>Добавки к половине дня: слух, гость с улицы, опоздание (startHalf).</summary>
         private void CampHalf(int h)
         {
-            if (h == 1 && RumorToday != null) { var c = F.Special(RumorToday); if (c != null) Inject(_queue, c); RumorToday = null; }
+            if (h == 1 && RumorToday != null) { var c = F.Special(RumorToday); if (c != null) { Inject(_queue, c); _queue.Remove(c); _queue.Insert(0, c); } RumorToday = null; } // первым после обеда — пока слух свежий
             if (h == 1) { foreach (var k in ExtraHalf) { var c = F.Special(k); if (c != null) _queue.Add(c); } ExtraHalf.Clear(); }
             if (h == 0 && MissFirst && _queue.Count > 0) { var gone = Pop(); Results.Add(new Result { Name = gone.Name, Service = gone.Choices != null ? "unique" : gone.Service, Outcome = Outcome.Left, Fraud = gone.Fraud }); AddRep(C.N["rep"]["left"].Int); MissFirst = false; }
             if (h == 1 && MissOne && _queue.Count > 0) { var gone = Pop(); Results.Add(new Result { Name = gone.Name, Service = gone.Choices != null ? "unique" : gone.Service, Outcome = Outcome.Left, Fraud = gone.Fraud }); MissOne = false; }
@@ -261,7 +290,7 @@ namespace BankOrBali.Core
             if (W1) return false;
             _served++;
             if (EventType != null && --_eventLeft <= 0) EventType = null;
-            if (EventType == null && EventToday == null && _served == _eventAt && (_queue.Count > 0 || _later.Count > 0))
+            if (EventType == null && EventToday == null && _served >= _eventAt && Current == null && (_queue.Count > 0 || _later.Count > 0))
             {
                 StartEvent();
                 if (EventToday != null) return true;
@@ -315,7 +344,7 @@ namespace BankOrBali.Core
                 Act = () =>
                 {
                     if (last == "honest") { AddRep(CN["honestRep"].Int); After(E["cbHonestOk"].Str); }
-                    else { AddRep(C.N["rep"]["audit"].Int); int lost = (int)Math.Floor(S.Money * Num(CN["honestTake"])); S.Money -= lost; After(Txt.Fill(E["cbHonestBad"].Str, "lost", lost)); }
+                    else { AddRep(C.N["rep"]["audit"].Int); int lost = Seize(Num(CN["honestTake"])); After(Txt.Fill(E["cbHonestBad"].Str, "lost", lost)); }
                 },
             });
             sc.Choices.Add(new Choice
@@ -325,9 +354,22 @@ namespace BankOrBali.Core
                 {
                     if (last == "honest") { if (_r.Next() < Num(CN["hushPass"])) After(E["cbHushPass"].Str); else { AddRep(CN["hushAwkRep"].Int); After(E["cbHushAwk"].Str); } }
                     else if (_r.Next() < Num(CN["hushOk"])) After(E["cbHushOk"].Str);
-                    else { AddRep(C.N["rep"]["audit"].Int * CN["hushRepMult"].Int); int lost = (int)Math.Floor(S.Money * Num(CN["hushTake"])); S.Money -= lost; After(Txt.Fill(E["cbHushBad"].Str, "lost", lost)); }
+                    else { AddRep(C.N["rep"]["audit"].Int * CN["hushRepMult"].Int); int lost = Seize(Num(CN["hushTake"])); After(Txt.Fill(E["cbHushBad"].Str, "lost", lost)); }
                 },
             });
+            Show(sc);
+        }
+
+        /// <summary>Грабитель у окошка: на столе лежит его записка.</summary>
+        public bool Robbing => Current?.Id == "robber";
+        public string RobberNote => Camp["shift"]["robNote"].Str;
+
+        /// <summary>Проверяющий под видом клиента: что произошло и чем грозит. Он ещё стоит у окошка; уходит после кнопки.</summary>
+        private void StingPopup(string text, int lost)
+        {
+            var T = Camp["sting"];
+            var sc = Popup(T["title"].Str, G(Txt.Fill(T[text].Str, "n", Txt.Money(lost))));
+            sc.Choices.Add(new Choice { Label = Camp["shift"]["go"].Str, Act = () => { Scene = null; Phase = Phase.Shift; } });
             Show(sc);
         }
 
@@ -336,13 +378,17 @@ namespace BankOrBali.Core
             var E = Camp["shift"];
             void Done(string msg) { var a = Popup(E["robTitle"].Str, msg); a.Choices.Add(new Choice { Label = E["go"].Str, Act = BackToShiftQuiet }); Show(a); }
             var RN = E["numbers"]["robbery"];
+            ResetDesk();
+            SetSpeech("");
+            Current = new Client { Id = "robber", Name = E["robWho"].Str, Face = "robber", Grey = true, Visit = true, Patience = 100, Service = "card" };
             var sc = Popup(E["robbery"]["title"].Str, E["robbery"]["text"].Str);
-            sc.Choices.Add(new Choice { Label = E["robGive"].Str, Act = () => { AddRep(RN["giveRep"].Int); Done(E["robGiveText"].Str); } });
+            sc.Choices.Add(new Choice { Label = E["robGive"].Str, Act = () => { Current = null; AddRep(RN["giveRep"].Int); Done(E["robGiveText"].Str); } });
             sc.Choices.Add(new Choice
             {
                 Label = E["robAlarm"].Str,
                 Act = () =>
                 {
+                    Current = null;
                     if (_r.Next() < Num(RN["alarmChance"])) { AddRep(RN["alarmRep"].Int); S.PraiseHero = true; Done(E["robAlarmOk"].Str); }
                     else { AddRep(RN["alarmBadRep"].Int); Done(E["robAlarmBad"].Str); }
                 },
@@ -413,6 +459,7 @@ namespace BankOrBali.Core
                 if (fe.Exists) { PlayLunch(f[0], fe); return; }
                 break;
             }
+            if (S.Flags.Contains("shawarma") || S.Flags.Contains("dishFresh")) { DeskLunch(); return; } // обещанная шаурма и вчерашняя готовка — на ближайшем обеде
             var LN = St["lunch"]["numbers"]; double desk = Num(LN["desk"]);
             double r = _r.Next();
             if (r < desk) { DeskLunch(); return; }
@@ -452,7 +499,7 @@ namespace BankOrBali.Core
             var D = St["lunch"]["desk"];
             string text, pic;
             if (S.Flags.Remove("shawarma")) { text = D["shawarma"].Str; pic = "zaven"; }
-            else if (S.Vals.TryGetValue("dish", out var dish) && St["evening"]["dishes"][dish].Exists) { text = St["evening"]["dishes"][dish]["text"].Str; pic = dish; }
+            else if (S.Flags.Remove("dishFresh") && S.Vals.TryGetValue("dish", out var dish) && St["evening"]["dishes"][dish].Exists) { text = St["evening"]["dishes"][dish]["text"].Str; pic = dish; }
             else
             {
                 var food = D["food"].Strings();
@@ -558,7 +605,7 @@ namespace BankOrBali.Core
             foreach (var p in LunchPlaces.Where(p => St["lunch"]["places"][p]["nothing"].Exists)) { var place = p; all.Add(() => QuietLunch(place)); }
             all.Add(LunchHint);
             all.Add(() => { S.Flags.Add("shawarma"); DeskLunch(); });
-            foreach (var f in St["evening"]["dishes"].Fields) { var dish = f.Key; all.Add(() => { S.Vals["dish"] = dish; DeskLunch(); S.Vals.Remove("dish"); }); }
+            foreach (var f in St["evening"]["dishes"].Fields) { var dish = f.Key; all.Add(() => { S.Vals["dish"] = dish; S.Flags.Add("dishFresh"); DeskLunch(); S.Vals.Remove("dish"); }); }
             for (int i = 0; i < 25; i++) all.Add(DeskLunch); // еда случайная: столько раз, чтобы выпала вся
             return all;
         }
@@ -599,7 +646,7 @@ namespace BankOrBali.Core
             S.WeekErr += Results.Count(r => ErrRes.Contains(r.Outcome));
             CountWeek();
             if (up != null) S.UpBrief = up; // об обновке говорит только Палыч, на ближайшем брифинге
-            var sc = new Scene { Kind = "summary", Bg = "office", Title = Txt.Fill(C.Ui("summaryTitle"), "n", Day), Rows = SummaryRows };
+            var sc = new Scene { Kind = "summary", Bg = "counter", Title = Txt.Fill(C.Ui("summaryTitle"), "n", Day), Rows = SummaryRows };
             sc.Info.Add(Txt.Fill(sm["done"].Str, "done", done, "norm", norm));
             sc.Info.Add(ok ? sm["ok"].Str : mercy ? sm["mercy"].Str : sm["fail"].Str);
             sc.Info.AddRange(_dayNotes); _dayNotes.Clear();
@@ -762,6 +809,35 @@ namespace BankOrBali.Core
             Results.Add(new Result { Outcome = Outcome.Error });
         }
 
+        /// <summary>Вечер, выбор места — для самопроверки (постеры на стене).</summary>
+        public void PreviewPick() => CampEvening();
+
+        /// <summary>Смена дня 16 в нужной ситуации — для самопроверки сборки: ограбление, проверяющие, тётя Валя, гости из слуха, прошивка, машинка.</summary>
+        public void PreviewShift(string what)
+        {
+            Load(new State { Seed = 5, Day = 16, Money = 2000, Hero = S.Hero, AutofillUntil = what == "firmware" ? 99 : 0 });
+            _flow.Clear();
+            S.Heat = what == "valya" ? 100 : 0;
+            GreyToday = false;
+            StartHalf(0);
+            if (what == "valya") return;
+            if (what == "boosts" || what == "boosts-rubik")
+            {
+                S.Cat = true; S.Vals["deskItem"] = what == "boosts" ? "cactus" : "rubik"; S.Coffee = true; S.AutofillUntil = 99;
+                SwapBtns = true; Fx.HardMath = true; Fx.PatMul = 1.3; Fx.BribeX = 1.5; Fx.RepX2 = true; SalaryCut = true; // длиннее список за день не бывает
+                return;
+            }
+            if (what == "grey") { Current = F.Grey(); SetSpeech(Camp["morning"]["greyTalk"].Strings()[0]); Busy = true; AwaitClick = true; return; }
+            if (what == "robbery") { EventToday = what; Robbery(); return; }
+            var c = what == "sting" || what == "beard" || what == "firmware" ? F.Special("beard") : what == "deposit" ? F.Make(new Factory.Spec { Svc = "deposit" }) : F.Special(what);
+            c.Patience = 100; Current = c; EventToday = "talk";
+            SetSpeech(c.Line("hello"));
+            if (what == "sting") { Finish(c, Outcome.Sting, C.G["lines"]["sting"].Str, Stamp.None); StingPopup("text", 460); }
+            if (what == "beard") Finish(c, Outcome.Fooled, c.Line("ok"), Stamp.Done);
+            if (what == "firmware") SelectOp("transfer");
+            if (what == "deposit") { SelectOp("deposit"); StartMini(c); CounterFeed(0); }
+        }
+
         /// <summary>Записка после свидания: роман с соседом сверху закончен.</summary>
         public void PreviewNote()
         {
@@ -804,7 +880,7 @@ namespace BankOrBali.Core
                             CookStep = null;
                             if (st != steps[at]) { S.Life++; EvePlaque("home", Eve["places"]["home"]["name"].Str, Txt.Fill(ck["fail"].Str, "name", name), "eve-cook-3b"); return; }
                             at++;
-                            if (at == steps.Count) { S.Vals["dish"] = k; S.Life++; EvePlaque("home", Eve["places"]["home"]["name"].Str, Txt.Fill(ck["ok"].Str, "name", name), "eve-cook-3a-" + k); return; }
+                            if (at == steps.Count) { S.Vals["dish"] = k; S.Flags.Add("dishFresh"); S.Life++; EvePlaque("home", Eve["places"]["home"]["name"].Str, Txt.Fill(ck["ok"].Str, "name", name), "eve-cook-3a-" + k); return; }
                             Show(Step());
                         },
                     });

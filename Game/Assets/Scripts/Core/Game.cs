@@ -78,6 +78,7 @@ namespace BankOrBali.Core
         private List<string> _endLines;
         private bool _greyNow;
         public bool GreyToday { get; private set; }
+        public bool ValyaToday { get; private set; }
         public bool PatienceOn => Day >= C.N["patience"]["fromDay"].Int && !InLesson;
 
         public List<string> Unlocked => C.Unlocked(Day);
@@ -111,7 +112,8 @@ namespace BankOrBali.Core
         // ---------- Мини-игры ----------
         public List<string> CardColors => C.G["cardColors"].Strings();
         public readonly List<int> CashTray = new List<int>();
-        public List<int> Denoms => C.N["denoms"].Items.Select(x => x.Int).ToList();
+        public List<int> Denoms => C.N["denoms"].Items.Select(x => x.Int).Skip(Fx.HardMath ? 1 : 0).ToList(); // Римма обиделась — самых крупных купюр в кассе нет
+        public int TrayMax => Fx.HardMath ? 30 : 20;
         public bool QuizCity { get; private set; }
         public readonly List<string> QuizOptions = new List<string>();
         /// <summary>Подписи вариантов викторины: столицы (город) или названия стран (флаг).</summary>
@@ -121,6 +123,14 @@ namespace BankOrBali.Core
         private double _memoryT;
         public int CounterSum { get; private set; }
         public bool CounterWaiting { get; private set; }
+        /// <summary>Машинка считает пачку: следующую не вложить, итог — после счёта.</summary>
+        public bool CounterBusy => _countT > 0;
+        /// <summary>Доля счёта текущей пачки 0–1 — для анимации.</summary>
+        public double CounterPart => _countT > 0 ? 1 - _countT / D(C.N["counterSeconds"]) : 1;
+        /// <summary>Сумма на табло машинки: бежит, пока считается пачка.</summary>
+        public int CounterShown => CounterSum + (_counting != null ? (int)(_counting.Denom * CounterPart / 50) * 50 : 0);
+        private double _countT;
+        private Bill _counting;
         public readonly List<int> SafeTray = new List<int>();
         public string SafeLine { get; private set; }
 
@@ -133,7 +143,7 @@ namespace BankOrBali.Core
             _queue.Clear();
             _queue.AddRange(_later.Take(n));
             _later.RemoveRange(0, n);
-            if (GreyToday && _queue.Count > 0) _queue.Insert(_queue.Count / 2 + 1 > _queue.Count ? _queue.Count : _queue.Count / 2 + 1, F.Grey());
+            if (GreyToday && h == 0 && _queue.Count > 0) _queue.Insert(_queue.Count / 2 + 1 > _queue.Count ? _queue.Count : _queue.Count / 2 + 1, F.Grey());
             Phase = Phase.Shift;
             if (!W1) CampHalf(h);
             var p0 = C.N["patience"]["start"];
@@ -152,6 +162,7 @@ namespace BankOrBali.Core
                     var ts = C.N["patience"]["temperShare"];
                     q.Temper = W1 ? "normal" : q.ShortPatience ? "nervous" : t < D(ts["calm"]) ? "calm" : t < D(ts["calm"]) + D(ts["normal"]) ? "normal" : "nervous";
                 }
+            if (!W1 && h == 0 && ValyaToday) { Visit("valya", NpcName("valya"), Camp["morning"]["valyaWarn"].Strings().ToList()); return; }
             if (W1 && Day == 4 && h == 0) { Visit("ilya", St["titles"]["ilyaWho"].Str, St["ilyaWarn"].Strings().ToList()); return; }
             AutoLesson();
         }
@@ -203,8 +214,9 @@ namespace BankOrBali.Core
             {
                 // Человек в сером: постоял, посмотрел, ушёл. Ни услуги, ни результата.
                 ResetDesk(keepClient: true);
-                var mo = C.S["camp"]["morning"];
-                SetSpeech("«" + mo["signals"][1].Str + "» " + G(mo["watcherThought"].Str));
+                var talk = C.S["camp"]["morning"]["greyTalk"].Strings();
+                SetSpeech(talk[0]);
+                _endLines = talk.Skip(1).ToList();
                 _greyNow = true;
                 Busy = true;
                 AwaitClick = true;
@@ -239,7 +251,7 @@ namespace BankOrBali.Core
             CashTray.Clear();
             QuizOptions.Clear(); QuizLabels.Clear();
             MemoryCards.Clear(); MemoryOpen.Clear(); MemoryDone.Clear();
-            CounterSum = 0; CounterWaiting = false;
+            CounterSum = 0; CounterWaiting = false; _countT = 0; _counting = null;
             SafeTray.Clear(); SafeLine = null;
         }
 
@@ -259,6 +271,11 @@ namespace BankOrBali.Core
                 if (_memoryT <= 0) MemoryOpen.RemoveWhere(i => !MemoryDone.Contains(i));
             }
             if (Current != null) Current.Served += dt;
+            if (_countT > 0)
+            {
+                _countT -= dt;
+                if (_countT <= 0) { CounterCounted(); return; }
+            }
             if (Current == null && QueueEmpty) { if (!WaitLeave) EndHalf(); return; }
             if (!PatienceOn) return;
             if (Mini == Mini.Inventory) return; // опись — очередь на паузе
@@ -321,7 +338,21 @@ namespace BankOrBali.Core
             if (!Gate("op")) return;
             if (Op != service) { Inputs.Clear(); NeedField = null; }
             Op = service;
+            if (S.AutofillUntil >= Day) Autofill();
             CheckLesson();
+        }
+
+        /// <summary>«Прошивка» Кирилла (обед): терминал сам берёт поля из документов, как только выбрана операция.</summary>
+        private void Autofill()
+        {
+            var c = Current;
+            foreach (var f in C.Fields(Op))
+            {
+                string v = Op == c.Service && c.Expected.TryGetValue(f, out var want) ? want
+                    : c.Docs.SelectMany(d => d.Fields.Where(x => TerminalFieldOf(d, x.Key) == f)).Select(x => x.Value).FirstOrDefault();
+                if (!string.IsNullOrEmpty(v)) Inputs[f] = v;
+            }
+            Say(C.Msg("firmware"), false);
         }
 
         public void ClearInput(string field)
@@ -417,6 +448,7 @@ namespace BankOrBali.Core
             {
                 Inputs.TryGetValue(f, out var got);
                 c.Expected.TryGetValue(f, out var want);
+                if (Txt.Norm(got) != "" && !c.Honest && c.Dealt && c.Docs.Any(d => d.Fields.Any(x => TerminalFieldOf(d, x.Key) == f && Txt.Norm(x.Value) == Txt.Norm(got)))) continue; // мошенник договорился: ему годится любое имя из его бумаг
                 if (want == null || Txt.Norm(got) == "" || Txt.Norm(got) != Txt.Norm(want)) return f;
             }
             return null;
@@ -446,7 +478,9 @@ namespace BankOrBali.Core
             switch (c.Service)
             {
                 case "card": Mini = Mini.CardColor; break;
-                case "exchange": Mini = Mini.Cash; break;
+                case "exchange":
+                    if (Fx.NoMath) { AfterMini(c, false); return; } // Римма (обед) уже всё посчитала
+                    Mini = Mini.Cash; break;
                 case "transfer":
                 {
                     Mini = Mini.Quiz;
@@ -474,7 +508,7 @@ namespace BankOrBali.Core
                     break;
                 }
                 case "deposit": Mini = Mini.Counter; break;
-                case "safe": Mini = Mini.Inventory; SafeLine = InventoryLine(c, 0); break;
+                case "safe": Mini = Mini.Inventory; SafeLine = InventoryLine(c, 0); SetSpeech(SafeLine); break;
                 default: AfterMini(c, false); return;
             }
             Mode = Mode.Mini;
@@ -484,7 +518,7 @@ namespace BankOrBali.Core
         private void ResetMinis()
         {
             CashTray.Clear(); QuizOptions.Clear(); QuizLabels.Clear(); MemoryCards.Clear(); MemoryOpen.Clear(); MemoryDone.Clear();
-            CounterSum = 0; CounterWaiting = false; SafeTray.Clear(); SafeLine = null; _memoryT = 0;
+            CounterSum = 0; CounterWaiting = false; _countT = 0; _counting = null; SafeTray.Clear(); SafeLine = null; _memoryT = 0;
         }
 
         private bool MiniOk(Mini m) => Current != null && !Busy && Mode == Mode.Mini && Mini == m && Gate("mini");
@@ -500,7 +534,7 @@ namespace BankOrBali.Core
         public void CashAdd(int denom)
         {
             if (!MiniOk(Mini.Cash)) return;
-            if (CashTray.Count >= 20) { Say(C.Msg("trayFull"), true); return; }
+            if (CashTray.Count >= TrayMax) { Say(C.Msg("trayFull"), true); return; }
             CashTray.Add(denom);
         }
         public void CashUndo() { if (MiniOk(Mini.Cash) && CashTray.Count > 0) CashTray.RemoveAt(CashTray.Count - 1); }
@@ -523,7 +557,8 @@ namespace BankOrBali.Core
         {
             if (!MiniOk(Mini.Quiz) || i < 0 || i >= QuizOptions.Count) return;
             var c = Current;
-            AfterMini(c, QuizOptions[i] != c.Country);
+            // Ошибка в географии операцию не портит — клиент только ворчит
+            AfterMini(c, false, false, QuizOptions[i] != c.Country ? _r.Pick(C.G["lines"]["geography"].Strings()) : null);
         }
 
         public void MemoryFlip(int i)
@@ -542,10 +577,20 @@ namespace BankOrBali.Core
 
         public void CounterFeed(int i)
         {
-            if (!MiniOk(Mini.Counter) || CounterWaiting || i < 0 || i >= Current.Stacks.Count) return;
+            if (!MiniOk(Mini.Counter) || CounterWaiting || CounterBusy || i < 0 || i >= Current.Stacks.Count) return;
             var st = Current.Stacks[i];
             if (st.Scanned) return;
             st.Scanned = true;
+            _counting = st;
+            _countT = D(C.N["counterSeconds"]);
+        }
+
+        /// <summary>Пачка посчитана: сумма, фальшивка из лотка, после последней — итог вклада.</summary>
+        private void CounterCounted()
+        {
+            var st = _counting;
+            _counting = null; _countT = 0;
+            if (st == null || Current == null || Mode != Mode.Mini || Mini != Mini.Counter) return;
             if (st.Fake)
             {
                 int fake = Math.Min(1000, st.Denom);
@@ -569,7 +614,7 @@ namespace BankOrBali.Core
         }
 
         public string SafeItemName(int item) => C.G["safeItems"][item][0].Str;
-        private string InventoryLine(Client c, int n) => n < c.Inventory.Count ? SafeItemName(c.Inventory[n]) + ". " + C.G["safeItems"][c.Inventory[n]][1].Str : C.G["camp"]["invDone"].Str;
+        private string InventoryLine(Client c, int n) => n < c.Inventory.Count ? SafeItemName(c.Inventory[n]) + ". " + Txt.Genderize(C.G["safeItems"][c.Inventory[n]][1].Str, c.Gender) : C.G["camp"]["invDone"].Str;
 
         public void SafePick(int item)
         {
@@ -584,15 +629,16 @@ namespace BankOrBali.Core
         }
 
         /// <summary>Мини-игра пройдена (как колбэк runMini в прототипе): хулиган проведён, договорённость — «благодарность», не тот цвет — выполнено с −1.</summary>
-        private void AfterMini(Client c, bool fail, bool colorWrong = false)
+        private void AfterMini(Client c, bool fail, bool colorWrong = false, string okLine = null)
         {
+            string ok = okLine ?? c.Line("ok");
             Mode = Mode.Normal;
             Mini = Mini.None;
-            if (c.Dealt) { if (fail) Finish(c, Outcome.Error, c.Line("err"), Stamp.None); else Finish(c, Outcome.Shadow, c.Line("ok"), Stamp.Done); return; }
-            if (!c.Honest) { Finish(c, Outcome.Fooled, c.Line("ok"), Stamp.Done); return; }
+            if (c.Dealt) { if (fail) Finish(c, Outcome.Error, c.Line("err"), Stamp.None); else Finish(c, Outcome.Shadow, ok, Stamp.Done); return; }
+            if (!c.Honest) { Finish(c, Outcome.Fooled, ok, Stamp.Done); return; }
             if (fail) { Finish(c, Outcome.Error, c.Line("err"), Stamp.None); return; }
             if (colorWrong) { _colorWrong = true; Finish(c, Outcome.Ok, Txt.Fill(C.G["lines"]["colorWrong"].Str, "color", c.CardColor), Stamp.Done); return; }
-            Finish(c, Outcome.Ok, c.Line("ok"), Stamp.Done);
+            Finish(c, Outcome.Ok, ok, Stamp.Done);
         }
 
         private bool _colorWrong;
@@ -628,10 +674,13 @@ namespace BankOrBali.Core
                     if (_r.Chance(D(C.N["complaintAsk"]))) { S.ForceCheck = true; line += C.G["lines"]["askComplaint"].Str; }
                 }
             }
-            SetSpeech(Txt.Genderize(line, c.Gender));
+            SetSpeech(G2(line, c));
             c.Asked++;
             CheckLesson();
         }
+
+        /// <summary>Общая реплика: слова клиента о себе — по полу клиента, обращение к герою — по полу героя.</summary>
+        private string G2(string line, Client c) => Txt.HeroGender(Txt.Genderize(line, c.Gender), S.Hero.Gender);
 
         public void BribeOpen()
         {
@@ -669,10 +718,10 @@ namespace BankOrBali.Core
             if (!c.Honest && tier == 2 && !W1 && _r.Chance(D(C.N["stingChance"])))
             {
                 // Подставной ЦБ: крупная «благодарность» хулигану недель 2–4
-                int lost = (int)Math.Round(S.Money * D(C.N["stingTake"]));
-                S.Money -= lost;
+                int lost = Seize(D(C.N["stingTake"]));
                 Say(Txt.Fill(C.Msg("sting"), "n", lost), true);
                 Finish(c, Outcome.Sting, L["sting"].Str, Stamp.None);
+                StingPopup("text", lost);
                 return;
             }
             if (!(_r.Next() < chance))
@@ -851,7 +900,7 @@ namespace BankOrBali.Core
             }
             else S.Money = Math.Max(0, S.Money + OutMoney(c, outcome));
             if (!lesson) AddResult(c, outcome, bribe);
-            SetSpeech(Txt.Genderize(line, c.Gender));
+            SetSpeech(G2(line, c));
             Stamp = stamp;
             if (stamp != Stamp.None) StampSeq++;
             Busy = true;
@@ -863,11 +912,13 @@ namespace BankOrBali.Core
                 _endLines = C.G["lessons"][c.Lesson]["end"].Strings().Select(x => Txt.Genderize(x, S.Hero.Gender)).ToList();
                 if (_endLines.Count > 0) { SetSpeech(_endLines[0]); _endLines.RemoveAt(0); }
             }
+            if (c.Tag == "beard" && (outcome == Outcome.Fooled || outcome == Outcome.Shadow)) StingPopup("passed", 0);
         }
 
         private void TakeBribe(Client c, int sum, bool repDone)
         {
             if (sum != 0) S.Bribes.Add(new BribeRecord { Day = Day, Sum = sum, Name = c.Name, Service = c.Service, Fraud = !c.Honest });
+            S.BribeSumSince = Math.Max(0, S.BribeSumSince + sum);
             if (W1) { S.BribesSinceCheck++; return; }
             if (!repDone) ResultRep(C.N["rep"]["bribe"].Int + OutRep(c, Outcome.Shadow, C.N["rep"]["bribe"].Int) + (c.Honest ? 0 : C.N["rep"]["fooled"].Int));
         }

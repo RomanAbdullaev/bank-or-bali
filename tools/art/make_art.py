@@ -742,6 +742,7 @@ def props():
     for (x, y, r) in ((8, 6, 4), (4, 10, 3), (12, 10, 3), (6, 14, 3), (10, 14, 3)):
         fk.ellipse(x, y, r, r - 1, 'green'); fk.set(x - 1, y - 1, 'phos')
     fk.outline('ink'); save(fk, 'ficus')
+    desk_items()
     # Сканер документов
     sc = Img(34, 10, 'slate4')
     sc.rect(2, 2, 30, 3, 'night'); sc.hline(3, 30, 3, 'phos'); sc.rect(26, 6, 3, 2, 'redl')
@@ -831,6 +832,61 @@ def face3(lk, name):
             sil = Img(big.w, big.h)
             sil.px = [rgb('night') if p is not None else None for p in big.px]
             save(sil, 'big_' + name + '_s', 'Faces')
+
+
+def desk_items():
+    """Подарки с обеда на столе (полуразрешение → ×2): кактус и кубик Рубика от Маши, кошка Зинаиды."""
+    for name, needles in (('cactus', True), ('cactus-bare', False)):
+        c = Img(16, 22)
+        c.rect(6, 3, 5, 13, 'green'); c.rect(6, 4, 1, 12, 'phos'); c.rect(2, 7, 3, 5, 'green'); c.rect(4, 10, 3, 2, 'green'); c.rect(12, 5, 3, 5, 'green'); c.rect(10, 8, 3, 2, 'green')
+        if needles:
+            for x, y in ((8, 5), (10, 7), (8, 10), (9, 13), (3, 8), (13, 6)):
+                c.set(x, y, 'white')
+            c.rect(7, 1, 3, 2, 'redl')
+        c.rect(4, 15, 9, 6, 'redd'); c.hline(3, 13, 15, 'red')
+        c.outline('ink'); save(c, name)
+    cols = ['red', 'blue', 'green', 'yellow', 'white', 'brass']
+    for v in range(3):
+        rng = random.Random(40 + v)
+        k = Img(16, 16)
+        k.poly([(1, 5), (5, 1), (14, 1), (10, 5)], 'ink'); k.poly([(10, 5), (14, 1), (14, 10), (10, 14)], 'ink'); k.rect(1, 5, 10, 10, 'ink')
+        for a in range(3):
+            for b in range(3):
+                k.rect(2 + a * 3, 6 + b * 3, 2, 2, rng.choice(cols))
+            k.rect(4 + a * 3, 2, 2, 2, rng.choice(cols)); k.vline(12, 4 + a * 3, 5 + a * 3, rng.choice(cols))
+        save(k, 'rubik-%d' % v)
+    for f in range(2):  # спит клубком, хвост шевелится
+        t = Img(22, 14)
+        t.ellipse(12, 8, 8, 4, 'brass'); t.ellipse(12, 7, 6, 3, 'gold'); t.ellipse(6, 8, 4, 3, 'gold')
+        t.poly([(2, 6), (3, 2), (6, 5)], 'gold'); t.poly([(6, 5), (9, 2), (9, 6)], 'gold'); t.set(3, 4, 'redl'); t.set(8, 4, 'redl')
+        t.hline(4, 5, 8, 'ink'); t.hline(7, 8, 8, 'ink'); t.set(6, 9, 'redd')
+        for x in (12, 15, 18):
+            t.vline(x, 4, 6, 'wood')
+        t.hline(9, 17, 12 - f, 'brass'); t.hline(16, 20, 11 - f, 'brass'); t.rect(8, 10, 4, 2, 'white')
+        t.outline('ink'); save(t, 'cat-%d' % f)
+
+
+def posters():
+    """Постеры на стене квартиры (вечер): появляются после покупки. Половинное разрешение, ×2."""
+    b = Img(34, 44, 'paper')  # Бали: закат, море, пальма
+    b.rect(2, 2, 30, 18, 'cyan'); b.rect(2, 14, 30, 6, 'lamp'); b.ellipse(23, 13, 4, 4, 'yellow'); b.rect(2, 19, 30, 8, 'blue'); b.hline(4, 14, 22, 'cyan'); b.hline(16, 28, 24, 'cyan')
+    b.poly([(2, 34), (2, 28), (16, 25), (32, 30), (32, 34)], 'gold'); b.line(9, 29, 12, 12, 'wood'); b.line(10, 29, 13, 12, 'wood')
+    for dx, dy in ((-7, 1), (-5, 5), (7, 0), (6, 5), (1, -5)):
+        b.line(12, 11, 12 + dx, 11 + dy, 'green'); b.line(12, 10, 12 + dx, 10 + dy, 'green')
+    tiny_text(b, 'БАЛИ', 9, 36, 'red')
+    c = Img(34, 44, 'redd')  # киборг: полчерепа железные
+    c.dither_rect(2, 2, 30, 20, 'ink', 2); c.ellipse(17, 17, 9, 11, 'mist'); c.rect(17, 7, 9, 22, 'slate4'); c.ellipse(13, 16, 2, 2, 'ink'); c.ellipse(21, 16, 3, 3, 'ink'); c.rect(20, 15, 3, 3, 'red')
+    c.rect(12, 24, 11, 3, 'ink')
+    for x in (13, 16, 19, 22):
+        c.vline(x, 24, 26, 'fog')
+    c.rect(2, 34, 30, 8, 'ink'); c.hline(7, 26, 38, 'redl'); c.hline(9, 24, 39, 'redl')
+    e = Img(34, 44, 'green')  # слон
+    e.rect(2, 2, 30, 40, 'greend'); e.ellipse(17, 18, 8, 9, 'mist'); e.ellipse(8, 17, 5, 7, 'slate4'); e.ellipse(26, 17, 5, 7, 'slate4'); e.rect(15, 24, 5, 12, 'mist'); e.rect(19, 33, 4, 3, 'mist')
+    e.set(14, 16, 'ink'); e.set(20, 16, 'ink'); e.rect(12, 25, 2, 4, 'white'); e.rect(21, 25, 2, 4, 'white')
+    for n, im in (('bali', b), ('cyborg', c), ('elephant', e)):
+        im.outline('ink'); im.frame(0, 0, 34, 44, 'papers' if n == 'bali' else 'ink')
+        im.rect(13, 0, 8, 2, 'fog')
+        save(im, 'poster-' + n)
 
 
 def hero_faces(lk, name):
@@ -938,6 +994,11 @@ if __name__ == '__main__':
             if chars.has(k):
                 face3(traits.single(NAMED[k], k), k)
         sys.exit()
+    if sys.argv[1:] == ['events']:  # клиенты из слуха, грабитель, постеры
+        for k in ('rumor_beard', 'rumor_yhat', 'rumor_bcap', 'robber'):
+            face3(traits.single(NAMED[k], k), k)
+        posters(); desk_items()
+        sys.exit()
     if sys.argv[1:] == ['lunch-faces']:  # только лица обеда: отражения героя и новые персонажи
         rng = random.Random(42)
         for g in 'mf':
@@ -957,7 +1018,7 @@ if __name__ == '__main__':
     for f in range(3):
         save(rain(f, False), 'rain-%d' % f)
         save(rain(f, True), 'rainh-%d' % f)
-    ui(); docs(); signatures(); cards(); flags(); bills(); memory(); items(); props(); cursors()
+    ui(); docs(); signatures(); cards(); flags(); bills(); memory(); items(); props(); cursors(); posters()
     all_faces()
     for f in range(4):
         scenes.FRAME = f

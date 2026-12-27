@@ -235,7 +235,7 @@ namespace BankOrBali.Core
                         if (_g.Current == c && !_g.MemoryDone.Contains(a) && _g.MemoryCards[a] == _g.MemoryCards[b]) { _g.MemoryFlip(a); _g.MemoryFlip(b); }
                     break;
                 case Mini.Counter:
-                    for (int i = 0; i < c.Stacks.Count; i++) _g.CounterFeed(i);
+                    for (int i = 0; i < c.Stacks.Count; i++) { _g.CounterFeed(i); while (_g.CounterBusy) _g.Tick(0.2); }
                     if (_g.CounterWaiting)
                     {
                         if (!c.Dealt && Skilled) { _g.ToggleRefuse(); _g.ClickBill(c.Ejected); _g.ConfirmRefuse(); }

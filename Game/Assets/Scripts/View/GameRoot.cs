@@ -172,7 +172,10 @@ namespace BankOrBali.View
             Ui.Show(_createRoot, create && !IntroOn);
             Ui.Show(_introRoot, IntroOn);
             Ui.Show(_sceneRoot, scene && !create && !DawnOn);
-            Ui.Show(_counterRoot, shift);
+            // Итог дня — на фоне опустевшего рабочего места
+            bool atDesk = scene && Game.Scene.Kind == "summary" && Game.Scene.Bg == "counter";
+            Ui.Show(_counterRoot, shift || atDesk);
+            Ui.Show(_sceneBack, !atDesk); Ui.Show(_scenePic, !atDesk);
             _sfx.Ambience(shift && !_menuOpen, Game.Weather);
             _sfx.Music(!shift && !_menuOpen);
             Ui.Show(_popRoot, popup);
@@ -449,7 +452,8 @@ namespace BankOrBali.View
 
         // ================= Сцены дня =================
         private RectTransform _sceneRoot, _sceneSheet, _sceneRows, _choiceBox;
-        private Image _scenePic, _sceneMirror, _sceneFace, _sceneFaceBg, _sceneBox, _sceneTitleBg, _whoTag;
+        private readonly List<Image> _posters = new List<Image>();
+        private Image _sceneBack, _scenePic, _sceneMirror, _sceneFace, _sceneFaceBg, _sceneBox, _sceneTitleBg, _whoTag;
         private Text _sceneTitle, _sceneWho, _sceneText, _sheetTitle, _sheetInfo;
         private int _sceneSeen = -1, _page;
         private string _scenePicName, _sceneFaceName;
@@ -467,8 +471,9 @@ namespace BankOrBali.View
         {
             _sceneRoot = Ui.Rect("SceneScreen", _screen, 0, 0, W, H);
             // Подложка — для сцен дизайнера, которые меньше экрана (кабинет 512×300)
-            _ui.Image("Back", _sceneRoot, "pixel", 0, 0, W, H, Ui.Ink, true);
+            _sceneBack = _ui.Image("Back", _sceneRoot, "pixel", 0, 0, W, H, Ui.Ink, true);
             _scenePic = _ui.Image("Pic", _sceneRoot, "office_0", 0, 0, W, H, null, true);
+            for (int i = 0; i < 3; i++) _posters.Add(_ui.Image("Poster" + i, _sceneRoot, null, 272 + i * 84, 52, 68, 88)); // купленные вечером — на стене квартиры
             _sceneMirror = _ui.Image("Mirror", _sceneRoot, null, MirrorPos.x, MirrorPos.y, 256, 256);
             _sceneTitleBg = _ui.Image("TitleBg", _sceneRoot, "tag_b3", 8, 8, 200, 18);
             _sceneTitle = _ui.Label("Title", _sceneTitleBg.transform, "", 6, 2, 300, 14, Ui.Ink, TextAnchor.UpperLeft, true);
@@ -520,6 +525,8 @@ namespace BankOrBali.View
         }
 
         /// <summary>Чего не хватает на экране сцены: нет спрайта — игрок увидит белое пятно. null — всё на месте.</summary>
+        public bool HasArt(string sprite) => _ui.Has(sprite);
+
         public string MissingArt()
         {
             foreach (var s in new[] { _scenePicName + "_0", _sceneFaceName, MirrorFace(Game.Scene.Pic) })
@@ -582,7 +589,19 @@ namespace BankOrBali.View
                 Ui.Place(_sceneTitleBg.rectTransform, 8, 8, _ui.Width(title, true) + 14, 18);
                 if (!string.IsNullOrEmpty(title) && !sc.Cont) _tw.Move(_sceneTitleBg, new Vector2(-_sceneTitleBg.rectTransform.sizeDelta.x, 8), new Vector2(8, 8), 0.25f, 0.08f);
             }
-            if (sheet) return;
+            bool room = !sheet && _scenePicName != null && _scenePicName.StartsWith("home");
+            for (int i = 0; i < _posters.Count; i++)
+            {
+                bool on = room && i < Game.S.Posters.Count;
+                Ui.Show(_posters[i], on);
+                if (on) _ui.SetSprite(_posters[i], "poster-" + Game.S.Posters[i]);
+            }
+            if (sheet)
+            {
+                _ui.SetSprite(_scenePic, _scenePicName + "_0");
+                Ui.Show(_sceneMirror, false);
+                return;
+            }
             // Ярлык с именем едет вместе с окном
             if (sc.Who != null) Ui.Move(_whoTag, Ui.Pos(_whoTag).x, Ui.Pos(_sceneBox).y - 12);
             string pic = _scenePicName + "_" + Frame;

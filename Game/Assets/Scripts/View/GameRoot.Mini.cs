@@ -12,7 +12,7 @@ namespace BankOrBali.View
         private Image Clickable(Image img, System.Action onClick, string sound = "click")
         {
             img.raycastTarget = true;
-            img.gameObject.AddComponent<ClickRelay>().OnClick = () => { _sfx.Play(sound); onClick(); };
+            img.gameObject.AddComponent<ClickRelay>().OnClick = () => { if (sound != null) _sfx.Play(sound); onClick(); };
             img.gameObject.AddComponent<Hover>();
             return img;
         }
@@ -153,7 +153,7 @@ namespace BankOrBali.View
                     for (int i = 0; i < c.Stacks.Count; i++)
                     {
                         int k = i;
-                        var img = Clickable(_ui.Image2("S" + i, r, "stack", 4 + (i % 2) * 68, 27 + (i / 2) * 36), () => Game.CounterFeed(k), "count");
+                        var img = Clickable(_ui.Image2("S" + i, r, "stack", 4 + (i % 2) * 68, 27 + (i / 2) * 36), () => { if (Game.CounterBusy || Game.CounterWaiting) return; _sfx.Play("count"); Game.CounterFeed(k); }, null);
                         stacks.Add(img);
                         _targets["stack" + i] = img.rectTransform;
                     }
@@ -166,8 +166,12 @@ namespace BankOrBali.View
                     var cc = c;
                     _miniRefresh.Add(() =>
                     {
-                        for (int i = 0; i < stacks.Count; i++) Ui.Show(stacks[i], !cc.Stacks[i].Scanned);
-                        Ui.SetText(sum, Txt.Money(Game.CounterSum));
+                        for (int i = 0; i < stacks.Count; i++)
+                        {
+                            Ui.Show(stacks[i], !cc.Stacks[i].Scanned);
+                            stacks[i].color = Game.CounterBusy ? new Color(0.55f, 0.55f, 0.6f) : Color.white; // пока машинка считает, пачки ждут
+                        }
+                        Ui.SetText(sum, Txt.Money(Game.CounterShown));
                         Ui.Show(fake, cc.Ejected != null);
                         Ui.Show(fin, Game.CounterWaiting);
                         Ui.Show(refuse, Game.CounterWaiting);

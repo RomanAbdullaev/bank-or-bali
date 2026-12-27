@@ -45,6 +45,11 @@ namespace BankOrBali.Core
         // Засветка и проверки ЦБ (docs/economy.md)
         public double Heat;
         public int AuditStreak, AuditsWeek, BribesSinceCheck;
+        /// <summary>Сколько денег принесли «благодарности» с прошлой проверки: изъять могут только долю от них.</summary>
+        public int BribeSumSince;
+        /// <summary>Сигналы засветки: день последнего визита и «уже приходил, пока засветка выше порога».</summary>
+        public int ValyaDay, GreyDay;
+        public bool ValyaCame, GreyCame;
         public bool ForceCheck;
         // «Жизнь» и вечера (docs/world.md)
         public int Life, EveningsOut;
@@ -105,6 +110,7 @@ namespace BankOrBali.Core
             P("version", Version); P("seed", Seed); P("day", Day);
             P("gender", Hero.Gender); P("first", Hero.First); P("last", Hero.Last); P("face", Hero.Face);
             P("money", Money); P("rep", Rep); P("heat", Heat); P("auditStreak", AuditStreak); P("auditsWeek", AuditsWeek); P("bribesSinceCheck", BribesSinceCheck); P("forceCheck", ForceCheck);
+            P("bribeSumSince", BribeSumSince); P("valyaDay", ValyaDay); P("greyDay", GreyDay); P("valyaCame", ValyaCame); P("greyCame", GreyCame);
             P("life", Life); P("eveningsOut", EveningsOut); P("lastEvening", LastEvening);
             P("reprimandsInRow", ReprimandsInRow); P("reprimandsWeek", ReprimandsWeek); P("weekBribes", WeekBribes); P("weekErr", WeekErr);
             P("coffee", Coffee); P("scanner", Scanner); P("ficus", Ficus); P("upWeek", UpWeek); P("upBrief", UpBrief); P("bestUntil", BestUntil); P("chairRes", ChairRes);
@@ -144,7 +150,8 @@ namespace BankOrBali.Core
             {
                 Version = j["version"].Int, Seed = j["seed"].Int, Day = Math.Max(1, j["day"].Int),
                 Hero = new Hero { Gender = j["gender"].Str ?? "m", First = j["first"].Str ?? "", Last = j["last"].Str ?? "", Face = j["face"].Str ?? "m00" },
-                Money = j["money"].Int, Rep = D("rep"), Heat = D("heat"), AuditStreak = j["auditStreak"].Int, AuditsWeek = j["auditsWeek"].Int, BribesSinceCheck = j["bribesSinceCheck"].Int, ForceCheck = j["forceCheck"].Bool,
+                Money = j["money"].Int, Rep = D("rep"), Heat = D("heat"), AuditStreak = j["auditStreak"].Int, AuditsWeek = j["auditsWeek"].Int, BribesSinceCheck = j["bribesSinceCheck"].Int,
+                BribeSumSince = j["bribeSumSince"].Exists ? j["bribeSumSince"].Int : j["money"].Int, ValyaDay = j["valyaDay"].Int, GreyDay = j["greyDay"].Int, ValyaCame = j["valyaCame"].Bool, GreyCame = j["greyCame"].Bool, ForceCheck = j["forceCheck"].Bool,
                 Life = j["life"].Int, EveningsOut = j["eveningsOut"].Int, LastEvening = j["lastEvening"].Str ?? "",
                 ReprimandsInRow = j["reprimandsInRow"].Int, ReprimandsWeek = j["reprimandsWeek"].Int, WeekBribes = j["weekBribes"].Int, WeekErr = j["weekErr"].Int,
                 Coffee = j["coffee"].Bool, Scanner = j["scanner"].Bool, Ficus = j["ficus"].Bool, UpWeek = j["upWeek"].Int, UpBrief = j["upBrief"].Str, BestUntil = j["bestUntil"].Int, ChairRes = j["chairRes"].Str,

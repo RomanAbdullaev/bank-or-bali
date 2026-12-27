@@ -226,6 +226,38 @@ namespace BankOrBali.View
             _report.Add($"OK evening: экранов {seen.Count + 4}");
         }
 
+        /// <summary>Редкие события стойки и памятка: каждое — принудительно, без везения бота (отдельно — ключ -bob-events).</summary>
+        private IEnumerator EventShots(GameRoot root)
+        {
+            var g = root.Game;
+            foreach (var what in new[] { "valya", "robbery", "sting", "beard", "yhat", "bcap", "firmware", "deposit", "grey", "boosts", "boosts-rubik" })
+            {
+                Hero(g, 1, false);
+                g.PreviewShift(what);
+                root.FinishFade();
+                yield return new WaitForSeconds(0.9f);
+                yield return Shot(root, "event-" + what);
+            }
+            foreach (var s in new[] { "cactus", "cactus-bare", "rubik-0", "rubik-1", "rubik-2", "cat-0", "cat-1", "robber", "rumor_beard", "rumor_yhat", "rumor_bcap", "poster-bali", "poster-cyborg", "poster-elephant" })
+                if (!root.HasArt(s)) _report.Add("FAIL art: нет картинки " + s);
+            Hero(g, 1, false);
+            g.S.Posters.AddRange(new[] { "bali", "cyborg", "elephant" });
+            g.S.Day = 7;
+            g.PreviewPick();
+            yield return LunchShot(root, "event-posters");
+            int bad = 0; string worst = null;
+            for (int day = 1; day <= 20; day++)
+                for (int seed = 1; seed <= 60; seed++)
+                {
+                    g.Load(new State { Seed = seed, Day = day, Hero = g.S.Hero });
+                    root.LayoutMemoNow();
+                    if (!root.MemoFits) { bad++; worst = day + "/" + seed + ": " + root.MemoText.Replace("\n", " | "); }
+                }
+            _report.Add(bad == 0 ? "OK memo: 1200 памяток помещаются на листок" : $"FAIL memo: не помещаются {bad}, например {worst}");
+            g.PreviewShift("yhat"); // памятка самого длинного вида — на снимок
+            root.LayoutMemoNow();
+        }
+
         private static void Hero(Game g, int seed, bool f)
         {
             g.NewGame(seed);
@@ -246,9 +278,10 @@ namespace BankOrBali.View
             var root = FindAnyObjectByType<GameRoot>();
             yield return new WaitForSeconds(0.5f);
             var g = root.Game;
-            if (Array.IndexOf(Environment.GetCommandLineArgs(), "-bob-lunch") >= 0 || Array.IndexOf(Environment.GetCommandLineArgs(), "-bob-evening") >= 0) // быстро: только кат-сцены, без кампании
+            if (Array.IndexOf(Environment.GetCommandLineArgs(), "-bob-events") >= 0 || Array.IndexOf(Environment.GetCommandLineArgs(), "-bob-lunch") >= 0 || Array.IndexOf(Environment.GetCommandLineArgs(), "-bob-evening") >= 0) // быстро: только кат-сцены, без кампании
             {
-                if (Array.IndexOf(Environment.GetCommandLineArgs(), "-bob-lunch") >= 0) yield return LunchShots(root);
+                if (Array.IndexOf(Environment.GetCommandLineArgs(), "-bob-events") >= 0) yield return EventShots(root);
+                else if (Array.IndexOf(Environment.GetCommandLineArgs(), "-bob-lunch") >= 0) yield return LunchShots(root);
                 else yield return EveShots(root);
                 File.WriteAllLines(Path.Combine(_dir, "raycast.txt"), _report);
                 Application.Quit();
@@ -321,6 +354,7 @@ namespace BankOrBali.View
                 yield return null;
             }
             _report.Add($"{(g.EndingId != null ? "OK" : "FAIL")} campaign: концовка {g.EndingId ?? "нет"}, день {g.Day}, кадров {frames}");
+            yield return EventShots(root);
             yield return LunchShots(root);
             yield return EveShots(root);
             File.WriteAllLines(Path.Combine(_dir, "raycast.txt"), _report);

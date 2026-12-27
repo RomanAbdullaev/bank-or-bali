@@ -42,7 +42,7 @@ namespace BankOrBali.View
         private Button _bHint;
 
         // Терминал
-        private Text _termHeader, _termRight, _termStatus, _termEmpty, _termOp;
+        private Text _termHeader, _termRight, _termStatus, _termEmpty, _termBoosts, _termOp;
         private readonly Dictionary<string, (Button b, Image icon)> _tabs = new Dictionary<string, (Button, Image)>();
         private readonly Dictionary<string, Text> _tabNames = new Dictionary<string, Text>();
         private RectTransform _fieldsRoot;
@@ -52,6 +52,7 @@ namespace BankOrBali.View
         private RectTransform _miniRoot;
         private string _miniFor;
         private readonly List<Action> _miniRefresh = new List<Action>();
+        private Vector2 _btnLeft, _btnRight;
         private Text _tip;
         private float _toastT;
         private int _toastSeen;
@@ -227,7 +228,9 @@ namespace BankOrBali.View
             _bRefBack = _ui.Button("RefuseBack", r, "blue", U("refuseBack"), TermX + 122, TermY + 128, 114, 22, Ui.Paper, () => Game.BackFromRefuse());
             _targets["do"] = (RectTransform)_bDo.transform; _targets["refuse"] = (RectTransform)_bRefuse.transform;
             _targets["refuseOk"] = (RectTransform)_bRefOk.transform; _targets["refuseBack"] = (RectTransform)_bRefBack.transform;
+            _btnLeft = Ui.Pos(_bDo); _btnRight = Ui.Pos(_bRefuse);
             _termEmpty = _ui.Label("Empty", r, "", TermX, TermY + 50, TermW, 60, Ui.PhosDim, TextAnchor.UpperCenter, true);
+            _termBoosts = _ui.Label("Boosts", r, "", TermX + 6, TermY + 34, TermW - 12, 116, Ui.Phos);
             _miniRoot = Ui.Rect("Mini", r, TermX - 2, TermY + 15, TermW + 4, 137);
         }
 
@@ -249,12 +252,22 @@ namespace BankOrBali.View
             _coffee.raycastTarget = true;
             var ct = _coffee.gameObject.AddComponent<Tip>(); ct.Root = this;
             var cu = Content.S["camp"]["summary"]["upgrades"]["coffee"]; ct.Text = cu[0].Str + ": " + cu[1].Str;
+            // Подарки с обеда: кактус или кубик Рубика от Маши, кошка Зинаиды — между лотком и документами, на правила не влияют
+            _gift = _ui.Image2("Gift", r, "cactus", 205, 284);
+            _gift.raycastTarget = true;
+            _gift.gameObject.AddComponent<Hover>();
+            _gift.gameObject.AddComponent<ClickRelay>().OnClick = () => { _giftT = 3f; _giftTurn = (_giftTurn + 1) % 3; _sfx.Play("pick"); };
+            _cat = _ui.Image2("Cat", r, "cat-0", 199, 330);
             _desk = Ui.Rect("Desk", r, 0, 0, W, H);
             _stamp = _ui.Image1("Stamp", r, "stamp", StampRest.x, StampRest.y);
             BuildDark(r);
             // Реплика, имя, кнопки и совет читаются и в темноте
             foreach (var x in new Component[] { _bubble, _nameTag, _patienceBox, _bNext, _bAsk, _bribeBox, _hintBox }) x.transform.SetAsLastSibling();
         }
+
+        private Image _gift, _cat;
+        private float _giftT;
+        private int _giftTurn;
 
         private void OpenMemo() { _memoOpen = true; Ui.Show(_memoRoot, true); }
         private void CloseMemo() { _memoOpen = false; Ui.Show(_memoRoot, false); }
@@ -280,9 +293,15 @@ namespace BankOrBali.View
             return string.Join("\n", l);
         }
 
+        /// <summary>Для самопроверки: весь текст памятки помещается на листок.</summary>
+        public bool MemoFits { get; private set; }
+        public string MemoText => _memoText.text;
+        public void LayoutMemoNow() { _memoKey = null; LayoutMemo(MemoCompact(Game)); }
+
         /// <summary>Листок памятки по размеру текста: при длинной памятке растёт вниз по доске.</summary>
         private void LayoutMemo(string text)
         {
+            MemoFits = true;
             Ui.SetText(_memoText, text);
             float tw = MemoW - 12;
             _memoText.lineSpacing = 1f;
@@ -295,6 +314,21 @@ namespace BankOrBali.View
                 h = _ui.Measure(text, tw);
             }
             if (h + 27 > MemoMaxH) { _memoText.lineSpacing = 0.86f; h = _ui.Measure(text, tw, false, 0.86f); }
+            // Не помещается и так: порог справки известен с дня 11 и есть в большой памятке (клик); адреса кошельков нужны целиком
+            foreach (var tag in new[] { U("memoTagDeposit"), U("memoTagLimit") })
+            {
+                if (h + 27 <= MemoMaxH) break;
+                text = string.Join("\n", text.Split('\n').Where(l => !l.Contains(">" + tag + "<")));
+                Ui.SetText(_memoText, text);
+                h = _ui.Measure(text, tw, false, 0.86f);
+            }
+            if (h + 27 > MemoMaxH)
+            {
+                text = text.Replace("Острова ", "о-ва ").Replace("Республика ", "Респ. ").Replace("Княжество ", "Кн. ");
+                Ui.SetText(_memoText, text);
+                h = _ui.Measure(text, tw, false, 0.86f);
+            }
+            MemoFits = h + 27 <= MemoMaxH;
             float nh = Mathf.Min(MemoMaxH, h + 27);
             Ui.Place(_memoText.rectTransform, 6, 21, tw, nh - 21);
             _memoNote.rectTransform.sizeDelta = new Vector2(MemoW, Mathf.Round(nh));
@@ -314,6 +348,17 @@ namespace BankOrBali.View
             if (g.Weather >= 3) _ui.SetSprite(_rain, (g.Weather == 4 ? "rainh-" : "rain-") + ((int)(Time.time * 8) % 3));
             Ui.Show(_coffee, S.Coffee);
             Ui.Show(_ficus, S.Ficus);
+            // Кактус от тычка сбрасывает иголки и отращивает снова, кубик крутится
+            _giftT -= dt;
+            bool gift = S.Vals.TryGetValue("deskItem", out var item), rubik = item == "rubik";
+            Ui.Show(_gift, gift);
+            if (gift)
+            {
+                _ui.SetSprite(_gift, rubik ? "rubik-" + _giftTurn : _giftT > 0 ? "cactus-bare" : "cactus");
+                Ui.Place(_gift.rectTransform, 205, rubik ? 294 : 284, 32, rubik ? 32 : 44);
+            }
+            Ui.Show(_cat, S.Cat);
+            _ui.SetSprite(_cat, "cat-" + (int)(Time.time * 0.8f) % 2);
             Ui.Show(_dark, g.LightOut);
             Ui.Show(_lampPool, !g.LightOut);
             _stamp.color = g.LightOut ? new Color(0.42f, 0.42f, 0.46f) : Color.white;
@@ -551,7 +596,7 @@ namespace BankOrBali.View
 
             // Кнопка вопросов: «Спросить» → «Ещё спросить» → «Благодарность»
             bool normal = c != null && !g.Busy && g.Mode == Mode.Normal && ClientArrived;
-            bool showAsk = c != null && !g.Busy && ClientArrived && (g.AskOn || (c.Vip && g.BribeOn));
+            bool showAsk = c != null && !c.Grey && !g.Busy && ClientArrived && (g.AskOn || (c.Vip && g.BribeOn));
             Ui.Show(_bAsk, showAsk);
             if (showAsk)
             {
@@ -683,6 +728,8 @@ namespace BankOrBali.View
             bool busy = g.Busy;
             Ui.Show(_bDo, has && !refuse && !mini && !busy);
             Ui.Show(_bRefuse, has && !refuse && !mini && !busy);
+            // «Кирилл перепутал кнопки» (обед): до конца дня «Выполнить» и «Отказать» поменялись местами
+            Ui.Move(_bDo, (g.SwapBtns ? _btnRight : _btnLeft).x, _btnLeft.y); Ui.Move(_bRefuse, (g.SwapBtns ? _btnLeft : _btnRight).x, _btnLeft.y);
             Ui.Show(_bRefOk, has && refuse && !busy);
             Ui.Show(_bRefBack, has && refuse && !busy);
             if (has && refuse) _ui.SetButton(_bRefOk, g.Refusal != null);
@@ -690,6 +737,11 @@ namespace BankOrBali.View
 
             Ui.Show(_termEmpty, c == null);
             Ui.SetText(_termEmpty, c == null ? U("free") : "");
+            var boosts = c == null ? g.Boosts : null;
+            bool listed = boosts != null && boosts.Count > 0;
+            Ui.Show(_termBoosts, listed);
+            if (listed) Ui.SetText(_termBoosts, "<color=#" + Ui.Hex(Ui.Gold) + ">" + Content.S["camp"]["boosts"]["title"].Str + "</color>\n" + string.Join("\n", boosts.Select(b => "· " + b)));
+            Ui.Move(_termEmpty, TermX, listed ? TermY + 17 : TermY + 50);
 
             string mf = mini ? g.Mini + ":" + c?.Id : null;
             if (mf != _miniFor) { _miniFor = mf; BuildMini(); }
@@ -712,9 +764,10 @@ namespace BankOrBali.View
             // «Ждут» — справа от кнопки; третий документ занимает это место — тогда под кнопкой
             if (c != null && c.Docs.Count > 2) Ui.Move(_waiting, 192, 230); else Ui.Move(_waiting, 243, 205);
 
-            string key = c == null || c.Grey ? "" : c.Id + ":" + c.OpIndex + ":" + c.Docs.Count + ":" + c.Bills.Count + ":" + (c.Ejected != null) + ":" + g.S.Scanner;
-            if (key != _deskKey)
+            string key = g.Robbing ? "robber" : c == null || c.Grey ? "" : c.Id + ":" + c.OpIndex + ":" + c.Docs.Count + ":" + c.Bills.Count + ":" + (c.Ejected != null) + ":" + g.S.Scanner;
+            if (key != _deskKey || c != _deskClient)
             {
+                _deskClient = c;
                 bool sameClient = _deskKey.Split(':')[0] == key.Split(':')[0];
                 _deskKey = key;
                 Ui.Clear(_desk);
@@ -724,6 +777,7 @@ namespace BankOrBali.View
                 foreach (var d in DocId) _targets.Remove("doc:" + d);
                 _targets.Remove("bills");
                 if (c != null && !c.Grey) BuildDeskFor(c, !sameClient);
+                if (g.Robbing) BuildRobberNote();
             }
             foreach (var (d, k, mark) in _docMarks)
             {
@@ -739,6 +793,17 @@ namespace BankOrBali.View
                 Ui.Show(mark, b.Mark != Mark.None);
                 if (b.Mark != Mark.None) _ui.SetSprite(mark, b.Mark == Mark.Ok ? "mark-ok_b2" : "mark-bad_b2");
             }
+        }
+
+        private Client _deskClient;
+
+        /// <summary>Записка грабителя — мятый листок под окошком.</summary>
+        private void BuildRobberNote()
+        {
+            var note = _ui.Image("RobberNote", _desk, "note_b5", 446, 214, 150, 62);
+            _ui.Label("T", note.transform, Game.RobberNote, 8, 18, 134, 40, Ui.RedDark, TextAnchor.UpperCenter, true);
+            _tw.Move(note, new Vector2(446, 186), new Vector2(446, 214), 0.25f, 0.5f);
+            _sfx.Play("paper");
         }
 
         private static string DocSprite(DocKind k)

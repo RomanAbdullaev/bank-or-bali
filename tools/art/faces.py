@@ -179,6 +179,11 @@ def face(lk):
 
 # ---------- Постоянный состав и сюжетные лица ----------
 NAMED = {
+    # Приметы из слуха тёти Вали (кадры lunch-rumor-2-*) и грабитель
+    'rumor_beard': dict(g='m', skin='1', hair='brown', style='short', cloth='slate3', collar='tie', tie='uv', beard=True, mouth='flat', age=1),
+    'rumor_yhat': dict(g='f', skin='1', hair='white', style='bun', cloth='redl', collar='tee', hat='sunhat', hatc='yellow', pearls=True, mouth='smile', age=2),
+    'rumor_bcap': dict(g='m', skin='1', hair='blond', style='buzz', cloth='red', collar='hoodie', chain=True, hat='cap', hatc='blue', mouth='smirk'),
+    'robber': dict(g='m', skin='1', hair='dark', style='buzz', cloth='night', collar='tee', hat='balaclava', brow='thick', eyeshape='narrow', iris='grey', mouth='flat', acc='pistol'),
     'palych': dict(g='m', skin='1', hair='grey', style='bald', combover=True, cloth='slate2', collar='tie', tie='redd', badge=True, fat=True, mouth='frown', age=2, eyes='tired'),
     'ilya': dict(g='m', skin='1', hair='blond', style='side', cloth='green', collar='shirt', badge=True, mouth='smile'),
     'valya': dict(g='f', skin='2', hair='red', style='bun', cloth='slate4', apron=True, hat='chef', mouth='smile', fat=True, age=2),

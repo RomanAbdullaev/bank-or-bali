@@ -22,7 +22,7 @@ function run(sc) {
   g(`lookAlike = a => { const p = a.split(' '); p[1] = p[1].split('').map(ch => HEXD[(HEXD.indexOf(ch) + 3) % HEXD.length]).join(''); return p.join(' '); }`);
   // Новая игра с героем, затем нужный день: памятка и правила дня — как у игрока
   g(`newGame(); S.hero = { first: 'Тест', last: 'Тестов', gender: '${sc.gender || 'm'}', look: HERO_LOOK };`);
-  g(`S.day = ${sc.day}; S.rep = ${sc.rep ?? 50}; S.bali = ${sc.money ?? 0}; startDay();`);
+  g(`S.day = ${sc.day}; S.rep = ${sc.rep ?? 50}; S.bali = ${sc.money ?? 0}; startDay(); S.bribeSum = ${sc.bribeSum ?? 0};`);
   g(`if (TUT) tutStop(); S.phase = 'shift'; S.half = 0; S.queue = []; S.later = []; S.cur = null;`);
   ctx.__spec = sc.client;
   // Неделя 1 и обычные услуги — w1c; вклад, крипта, ячейка — c2Client; VIP — vipClient. Темперамент — из сценария.

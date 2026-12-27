@@ -27,6 +27,8 @@ FLAT_UNDER_HAT = {'quiff': 'short', 'spiky': 'short', 'mohawk': 'short', 'bun': 
 
 # Постоянные персонажи, у которых черта — часть образа.
 FIXED = {
+    'rumor_beard': dict(head='square', facial='fullbeard'),
+    'robber': dict(head='square', brow='thick', eyeshape='narrow', iris='grey', nose='medium', facial='none'),
     'ilya': dict(head='long', eyeshape='big', iris='green', nose='small', lips='wide'),
     'valya': dict(head='round', eyeshape='small', iris='brown', nose='snub', lips='wide'),
     'chair': dict(head='square', eyeshape='narrow', iris='blue', nose='long', lips='wide'),

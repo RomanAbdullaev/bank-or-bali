@@ -453,6 +453,8 @@
   {
    "id": "w3-sting",
    "day": 12,
+   "money": 1000,
+   "bribeSum": 300,
    "rand": 0.1,
    "client": {
     "svc": "card",

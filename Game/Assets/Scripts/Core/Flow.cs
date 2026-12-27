@@ -165,7 +165,7 @@ namespace BankOrBali.Core
 
         private void BuildClients()
         {
-            GreyToday = false;
+            GreyToday = false; ValyaToday = false;
             if (W1)
             {
                 var d = C.G["week1"][Day.ToString()];
@@ -269,7 +269,7 @@ namespace BankOrBali.Core
         {
             if (!W1) { CampSummary(); return; }
             int done = DoneToday;
-            var sc = new Scene { Kind = "summary", Bg = "office", Title = Txt.Fill(C.Ui("summaryTitle"), "n", Day), Rows = SummaryRows };
+            var sc = new Scene { Kind = "summary", Bg = "counter", Title = Txt.Fill(C.Ui("summaryTitle"), "n", Day), Rows = SummaryRows };
             sc.Info.Add(Txt.Fill(C.Ui("w1Done"), "done", done, "total", Results.Count));
             CountWeek();
             sc.Info.Add(Txt.Fill(C.Ui("w1NoPay"), "money", Txt.Money(S.Money)));
@@ -297,11 +297,10 @@ namespace BankOrBali.Core
             {
                 double share = AuditShare(n);
                 int pct = (int)Math.Round(share * 100);
-                int lost = (int)Math.Floor(S.Money * share);
-                S.Money -= lost;
-                S.BribesSinceCheck = 0;
+                int lost = Seize(share);
+                S.BribesSinceCheck = 0; S.BribeSumSince = 0;
                 pages.Add(Txt.Fill(ck["w1Found"].Str, "n", n) + " " + Txt.Fill(ck["w1Lost"].Str, "money", Txt.Money(lost), "share", ck["w1Share"][pct.ToString()].Str));
-                pages.Add(ck["w1"].Str + (pct >= 70 ? " " + ck["w1Hard"].Str : ""));
+                pages.Add(ck["w1"].Str + (pct >= 50 ? " " + ck["w1Hard"].Str : ""));
                 _w1Seized = lost;
                 title = ck["w1Title"].Str;
             }
@@ -363,7 +362,7 @@ namespace BankOrBali.Core
             Then(() => { var j = Talk("home", St["titles"]["friday"].Str, null, null, e["jar"].Str); j.Pic = "jar"; j.Choices.Add(new Choice { Label = e["endWeek"].Str }); Show(j); });
             Then(() =>
             {
-                var w = new Scene { Kind = "summary", Bg = "office", Title = e["title"].Str };
+                var w = new Scene { Kind = "summary", Bg = "home", Title = e["title"].Str };
                 w.Info.Add(Txt.Fill(e["clients"].Str, "n", S.WeekClients, "ok", S.WeekGood, "err", S.WeekErrors));
                 if (S.WeekTimed > 0) w.Info.Add(Txt.Fill(e["avg"].Str, "n", (int)Math.Round(S.WeekSeconds / S.WeekTimed)));
                 if (_w1Best) w.Info.Add(e["portrait"].Str);
@@ -385,9 +384,7 @@ namespace BankOrBali.Core
                     Show(end);
                     return;
                 }
-                var t = Talk("boss", e["title"].Str, C.G["hero"]["bossName"].Str, "palych", e["teaser"].Str, e["next"].Str);
-                t.Choices.Add(new Choice { Label = e["week2"].Str, Act = NextDay });
-                Show(t);
+                NextDay(); // о переходе Палыч говорит один раз — на понедельничном брифинге
             });
         }
 

@@ -518,6 +518,23 @@ def portrait(lk, silhouette=False):
         blob(im, 64, 26, hd.rx + 4, 18, hc)
         im.rect(64 - hd.rx - 3, 28, (hd.rx + 3) * 2, 7, hc[2])
         im.poly([(60, 30), (108, 30), (104, 38), (60, 36)], hc[1]); im.hline(60, 104, 37, hc[3])
+    elif hat == 'sunhat':  # широкополая соломенная с красной лентой
+        blob(im, 64, 18, 30, 17, hc)
+        im.rect(35, 21, 58, 6, '9e1e26'); im.rect(35, 21, 58, 1, 'c03a5b')
+        ell(im, 64, 32, 56, 6, hc[2]); ell(im, 64, 30, 55, 4, hc[1]); im.rect(36, 27, 56, 1, hc[3])
+    elif hat == 'balaclava':  # вязаная маска: прорези для глаз и рта
+        K = ('415069', '222838', '161a26', '2a191c')
+        eyes = [(x, y, im.get(x, y)) for y in range(ey - 8, ey + 8) for x in range(ex[0] - 13, ex[1] + 14) if ((x - 64) / (gap + 13.5)) ** 2 + ((y - ey) / 8.0) ** 2 <= 1]
+        mouth = [(x, y, im.get(x, y)) for y in range(my - 6, my + 9) for x in range(64 - hw - 4, 64 + hw + 5) if ((x - 64) / (hw + 3.5)) ** 2 + ((y - my - 1) / 6.5) ** 2 <= 1]
+        blob(im, 64, 50, hd.rx + 9, 47, (K[1], K[1], K[2], K[3]))
+        im.poly([(64 - hd.rx + 2, 80), (64 + hd.rx - 2, 80), (64 + hd.rx + 4, 106), (64 - hd.rx - 4, 106)], K[1])
+        for i in range(-4, 5):  # вязка
+            thick(im, [(64 + i * 8, 8 + abs(i) * 3), (64 + i * 9, 34)], K[2], 1); thick(im, [(64 + i * 8, 84), (64 + i * 9, 104)], K[2], 1)
+        im.rect(64 - hd.rx - 3, 98, (hd.rx + 3) * 2, 3, K[2])
+        for hole in (eyes, mouth):
+            pts = {(x, y) for x, y, _ in hole}
+            for x, y, p in hole:
+                im.set(x, y, p if all((x + dx, y + dy) in pts for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1))) else K[3])
     elif hat == 'wizard':
         im.poly([(28, 34), (100, 34), (72, -4)], hc[1]); im.poly([(72, -4), (100, 34), (80, 34)], hc[2])
         im.rect(18, 30, 92, 7, hc[2]); ell(im, 68, 14, 3, 3, 'fce497')
@@ -539,6 +556,12 @@ def portrait(lk, silhouette=False):
     if acc == 'owl':
         blob(im, 104, 112, 12, 15, CLOTH['woodl']); im.rect(98, 106, 4, 4, 'fce497'); im.rect(108, 106, 4, 4, 'fce497')
         im.set(99, 107, '2a191c'); im.set(109, 107, '2a191c'); im.poly([(103, 112), (107, 112), (105, 116)], 'debd52')
+    elif acc == 'pistol':  # ствол смотрит на игрока, рука в перчатке
+        import hands
+        glove = ('5b6d89', '415069', '2f3749', '222838', '2a191c')
+        hands.grip(im, 98, 108, glove, ('2f3749', '222838', '161a26', '2a191c'), (128, 150), k=.9, cuff='ink', wide=False)
+        im.rect(82, 84, 20, 24, '2a191c'); im.rect(84, 86, 16, 20, '415069'); im.rect(84, 86, 16, 3, '8797b0'); im.rect(97, 89, 3, 17, '2f3749')
+        ell(im, 92, 96, 6, 6, '2a191c'); ring(im, 92, 96, 6, 6, 1, 'b9c4d4'); im.rect(90, 81, 4, 4, '2a191c')
     elif acc == 'phone':
         im.rect(96, 102, 13, 22, '2a191c'); im.rect(98, 104, 9, 15, '81b7e2'); im.rect(98, 104, 9, 3, 'ffffff')
     elif acc == 'cat':

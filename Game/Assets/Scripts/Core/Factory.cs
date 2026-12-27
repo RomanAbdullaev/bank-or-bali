@@ -641,7 +641,7 @@ namespace BankOrBali.Core
                 case "classmate":
                 case "beard":
                 {
-                    var c = Make(new Spec { Svc = "transfer", Fraud = "limit", Name = L["name"].Str, Gender = "m", Face = k == "classmate" ? "npc_classmate" : null, Hello = "" });
+                    var c = Make(new Spec { Svc = "transfer", Fraud = "limit", Name = L["name"].Str, Gender = "m", Face = k == "classmate" ? "npc_classmate" : "rumor_beard", Hello = "" });
                     c.Amount = int.Parse(L["amount"].Str);
                     c.Doc(DocKind.Form)["amount"] = Txt.Money(c.Amount);
                     c.Expected["amount"] = Txt.Money(c.Amount);
@@ -670,14 +670,14 @@ namespace BankOrBali.Core
                 }
                 case "yhat":
                 {
-                    var c = Make(new Spec { Svc = "card", Name = L["name"].Str, Gender = "f", Face = "c_granny", Hello = "" });
+                    var c = Make(new Spec { Svc = "card", Name = L["name"].Str, Gender = "f", Face = "rumor_yhat", Hello = "" });
                     c.Honest = false; c.Fraud = "other"; c.Tag = k; c.Authored = true;
                     Lines(c, "hello", "ask");
                     return c;
                 }
                 case "bcap":
                 {
-                    var c = Make(new Spec { Svc = "card", Name = L["name"].Str, Gender = "m", Hello = "" });
+                    var c = Make(new Spec { Svc = "card", Name = L["name"].Str, Gender = "m", Face = "rumor_bcap", Hello = "" });
                     var f = c.Doc(DocKind.Form);
                     if (f != null) f.Sig = (c.Passport.Sig + 1 + _r.Int(Signatures - 1)) % Signatures;
                     c.Honest = true; c.Tag = k; c.Authored = true;
@@ -688,6 +688,6 @@ namespace BankOrBali.Core
             return null;
         }
 
-        public Client Grey() => new Client { Id = "grey", Name = _c.S["camp"]["morning"]["watcher"].Str, Face = "grey", Grey = true, Gender = "m", Patience = 100, Service = "card" };
+        public Client Grey() => new Client { Id = "grey", Name = _c.S["camp"]["morning"]["watcher"].Str, Face = "grey", Grey = true, Visit = true, Gender = "m", Patience = 100, Service = "card" };
     }
 }

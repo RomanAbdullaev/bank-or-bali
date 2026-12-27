@@ -43,7 +43,7 @@ namespace BankOrBali.Core
             var t = new ParityTrace();
             double rand = sc["rand"].Raw is double d ? d : 0;
             int day = sc["day"].Int;
-            S = new State { Seed = 1, Rep = sc["rep"].Exists ? sc["rep"].Int : C.N["rep"]["start"].Int, Money = sc["money"].Int, Day = day };
+            S = new State { Seed = 1, Rep = sc["rep"].Exists ? sc["rep"].Int : C.N["rep"]["start"].Int, Money = sc["money"].Int, BribeSumSince = sc["bribeSum"].Int, Day = day };
             S.Hero = new Hero { Gender = sc["gender"].Str == "f" ? "f" : "m", First = "Тест", Last = "Тестов", Face = "m00" };
             _flow.Clear();
             _r = Rng.Fixed(rand);
