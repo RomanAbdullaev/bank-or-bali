@@ -1,10 +1,10 @@
 fileFormatVersion: 2
-guid: 133b451892111c84888872b64611fdf8
+guid: eb80a74695a7eae4c8c44a13beaa86c8
 TextureImporter:
   internalIDToNameTable:
   - first:
-      213: -1889867891873007418
-    second: lunch-chair-3b_2_0
+      213: 8959655629660786283
+    second: lunch-chair-3b-s4_1_0
   externalObjects: {}
   serializedVersion: 13
   mipmaps:
@@ -115,13 +115,13 @@ TextureImporter:
     serializedVersion: 2
     sprites:
     - serializedVersion: 2
-      name: lunch-chair-3b_2_0
+      name: lunch-chair-3b-s4_1_0
       rect:
         serializedVersion: 2
         x: 0
         y: 0
-        width: 320
-        height: 180
+        width: 512
+        height: 300
       alignment: 0
       pivot: {x: 0, y: 0}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -130,8 +130,8 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: -1
       bones: []
-      spriteID: 6c83e705a27d5c5e0800000000000000
-      internalID: -1889867891873007418
+      spriteID: b6e82cb2357175c70800000000000000
+      internalID: 8959655629660786283
       vertices: []
       indices: 
       edges: []
