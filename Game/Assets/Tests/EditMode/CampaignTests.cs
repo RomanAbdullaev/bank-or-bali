@@ -190,6 +190,36 @@ namespace BankOrBali.Tests
             Assert.That(days, Is.EqualTo(new[] { 12 }));
         }
 
+        /// <summary>События смены обновляются каждую неделю: внутри недели без повторов, ограбление — раз за игру.</summary>
+        [Test]
+        public void ShiftEventsRenewEveryWeek()
+        {
+            var c = Load();
+            int robberies = 0;
+            for (int seed = 1; seed <= 12; seed++)
+            {
+                var g = new Game(c) { WaitLeave = true };
+                g.NewGame(seed);
+                var bot = new Bot(g, Bot.Style.Honest, seed);
+                var seen = new Dictionary<int, string>();
+                for (int i = 0; i < 100000 && g.Phase != Phase.Ended; i++)
+                {
+                    if (g.EventToday != null) seen[g.Day] = g.EventToday;
+                    bot.Step();
+                }
+                Assert.That(g.Day, Is.EqualTo(20), $"зерно {seed}: дошли до конца");
+                foreach (int week in new[] { 2, 3, 4 })
+                {
+                    var types = seen.Where(x => (x.Key - 1) / 5 + 1 == week).Select(x => x.Value).ToList();
+                    Assert.That(types, Is.Unique, $"зерно {seed}, неделя {week}: повтор внутри недели");
+                    Assert.That(types, Is.SupersetOf(new[] { "light", "journalist", "boss" }), $"зерно {seed}, неделя {week}");
+                }
+                int rob = seen.Values.Count(x => x == "robbery"); robberies += rob;
+                Assert.That(rob, Is.LessThanOrEqualTo(1), $"зерно {seed}: ограбление раз за игру");
+            }
+            Assert.That(robberies, Is.GreaterThan(0));
+        }
+
         /// <summary>День 4: сначала брифинг Палыча, а Илюха подходит уже к рабочему месту и говорит репликами у окна.</summary>
         [Test]
         public void DayFourBriefingFirstThenIlyaAtTheWindow()

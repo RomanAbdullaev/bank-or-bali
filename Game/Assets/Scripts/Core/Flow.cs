@@ -342,7 +342,7 @@ namespace BankOrBali.Core
 
         private void NextDay()
         {
-            if (S.WeekDay == 5) ResetWeek();
+            if (S.WeekDay == 5) { ResetWeek(); S.UsedShift.Clear(); } // события смены — заново каждую неделю
             S.Day++;
             StartDay();
         }
