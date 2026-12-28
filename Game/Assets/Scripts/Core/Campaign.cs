@@ -842,8 +842,8 @@ namespace BankOrBali.Core
             var c = what == "sting" || what == "beard" || what == "firmware" ? F.Special("beard") : what == "deposit" ? F.Make(new Factory.Spec { Svc = "deposit" }) : F.Special(what);
             c.Patience = 100; Current = c; EventToday = "talk";
             SetSpeech(c.Line("hello"));
-            if (what == "sting") { Finish(c, Outcome.Sting, C.G["lines"]["sting"].Str, Stamp.None); StingPopup("text", 460); }
-            if (what == "beard") Finish(c, Outcome.Fooled, c.Line("ok"), Stamp.Done);
+            if (what == "sting") { Finish(c, Outcome.Sting, Reply(c, "sting"), Stamp.None); StingPopup("text", 460); }
+            if (what == "beard") Finish(c, Outcome.Fooled, Reply(c, "fooled"), Stamp.Done);
             if (what == "firmware") SelectOp("transfer");
             if (what == "deposit") { SelectOp("deposit"); StartMini(c); CounterFeed(0); }
         }

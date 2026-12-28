@@ -73,6 +73,8 @@ namespace BankOrBali.Core
         public List<string> Posters = new List<string>();
         public HashSet<string> UsedChars = new HashSet<string>();
         public HashSet<string> UsedLunch = new HashSet<string>(), UsedEve = new HashSet<string>(), UsedShift = new HashSet<string>();
+        /// <summary>Прозвучавшие общие реплики клиентов: «колода#номер».</summary>
+        public HashSet<string> UsedLines = new HashSet<string>();
         public NextDay Next = new NextDay();
         public List<Planned> Sched = new List<Planned>();
         public List<string> Forced = new List<string>(); // «место|событие»
@@ -118,7 +120,7 @@ namespace BankOrBali.Core
             P("cbFrom", CbFrom); P("cbTo", CbTo); P("auditBoost", AuditBoost); P("autofillUntil", AutofillUntil); P("shadowTotal", ShadowTotal);
             P("cat", Cat); P("noMath", NoMath); P("hardMath", HardMath);
             P("flags", Flags); P("vals", Vals.Select(kv => kv.Key + "=" + kv.Value)); P("posters", Posters); P("usedChars", UsedChars);
-            P("usedLunch", UsedLunch); P("usedEve", UsedEve); P("usedShift", UsedShift);
+            P("usedLunch", UsedLunch); P("usedEve", UsedEve); P("usedShift", UsedShift); P("usedLines", UsedLines);
             P("nextClients", Next.Clients); P("nextPat", Next.Pat); P("nextMissFirst", Next.MissFirst); P("nextRep", Next.Rep); P("nextBrief", Next.Brief);
             P("sched", Sched.Select(x => string.Join("|", x.Day, x.Kind, x.Type ?? "", x.Amount)));
             P("forced", Forced);
@@ -158,7 +160,7 @@ namespace BankOrBali.Core
                 PraiseHero = j["praiseHero"].Bool, RobberyDone = j["robberyDone"].Bool, LastOp = j["lastOp"].Str, BossAnswer = j["bossAnswer"].Str,
                 CbFrom = j["cbFrom"].Int, CbTo = j["cbTo"].Int, AuditBoost = j["auditBoost"].Int, AutofillUntil = j["autofillUntil"].Int, ShadowTotal = j["shadowTotal"].Int,
                 Cat = j["cat"].Bool, NoMath = j["noMath"].Bool, HardMath = j["hardMath"].Bool,
-                Flags = Set("flags"), Posters = j["posters"].Strings(), UsedChars = Set("usedChars"), UsedLunch = Set("usedLunch"), UsedEve = Set("usedEve"), UsedShift = Set("usedShift"),
+                Flags = Set("flags"), Posters = j["posters"].Strings(), UsedChars = Set("usedChars"), UsedLunch = Set("usedLunch"), UsedEve = Set("usedEve"), UsedShift = Set("usedShift"), UsedLines = Set("usedLines"),
                 Forced = j["forced"].Strings(),
                 WeekClients = j["weekClients"].Int, WeekGood = j["weekGood"].Int, WeekTimed = j["weekTimed"].Int, WeekErrors = j["weekErrors"].Int, TotalClients = j["totalClients"].Int, WeekSeconds = D("weekSeconds"),
                 MemoDay = j["memoDay"].Int, MemoStop = j["memoStop"].Strings(), MemoLimit = j["memoLimit"].Int, MemoColor = j["memoColor"].Str,

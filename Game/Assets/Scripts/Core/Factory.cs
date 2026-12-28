@@ -308,9 +308,6 @@ namespace BankOrBali.Core
             c.Lines["ask"] = sp.Ask ?? (c.Authored ? _r.Pick(_c.G["smooth"].Strings()) : _r.Pick(L["ask"].Strings()));
             c.Corrupt = sp.Corrupt ?? (c.Honest && _r.Chance(_c.N["corruptShare"].Raw is double d ? d : 0.3));
             if (sp.Q2 != null) c.Lines["q2"] = sp.Q2;
-            c.Lines["ok"] = _r.Pick(L["ok"].Strings());
-            c.Lines["no"] = _r.Pick(L["no"].Strings());
-            c.Lines["err"] = _r.Pick(L["err"].Strings());
             foreach (var k in c.Lines.Keys.ToList()) c.Lines[k] = Txt.Genderize(c.Lines[k], c.Gender);
             return c;
         }
@@ -460,6 +457,14 @@ namespace BankOrBali.Core
             return true;
         }
 
+        /// <summary>Свои ответы персонажа на решения игрока: пустых нет — их заменит общая колода (Game.Reply).</summary>
+        private static readonly string[] ReplyKeys = { "ok", "no", "err", "left", "deal", "paid", "bribeNo", "wrong" };
+
+        private static void OwnLines(Client c, JNode n)
+        {
+            foreach (var k in ReplyKeys) if (!string.IsNullOrEmpty(n[k].Str)) c.Lines[k] = Txt.Genderize(n[k].Str, c.Gender);
+        }
+
         /// <summary>Клиент из data/characters.json (clientFromChar): честность, подвох, реплики, темперамент и терпение — из карточки.</summary>
         public Client CharClient(JNode ch, IList<string> services)
         {
@@ -479,6 +484,7 @@ namespace BankOrBali.Core
                 var u = Make(new Spec { Svc = "card", Name = name, Gender = g, Face = "c_" + ch["id"].Str, Hello = Line("hello") ?? "", Corrupt = false });
                 u.Choices = ch["unique"]["choices"].Items.Where(x => !string.IsNullOrEmpty(x["label"].Str))
                     .Select(x => new UniqueChoice { Label = x["label"].Str, Reply = Txt.Genderize(x["reply"].Str ?? "", u.Gender), Rep = x["rep"].Int, Money = x["bali"].Int }).ToList();
+                OwnLines(u, ch);
                 return u;
             }
             if (!honest && trick == null) trick = "other";
@@ -490,9 +496,9 @@ namespace BankOrBali.Core
                 Cur = svc == "exchange" && _c.G["currencies"].Strings().Contains(ch["currency"].Str ?? "") ? ch["currency"].Str : null,
                 Ask = Line("ask"),
             });
-            if (Line("ok") != null) c.Lines["ok"] = Txt.Genderize(Line("ok"), c.Gender);
-            if (Line("no") != null) c.Lines["no"] = Txt.Genderize(Line("no"), c.Gender);
-            if (Line("bribeLine") != null) c.Lines["shadow"] = Txt.Genderize(Line("bribeLine"), c.Gender);
+            OwnLines(c, ch);
+            // Хулиган сам предлагает деньги — на второй вопрос
+            if (!c.Honest && Line("bribeLine") != null) c.Lines["q2"] = Txt.Genderize(Line("bribeLine"), c.Gender);
             if (TemperRu.TryGetValue(ch["temper"].Str ?? "", out var tm)) c.Temper = tm;
             if (ch["patience"].Int > 0) c.Patience0 = Math.Max(20, Math.Min(100, ch["patience"].Int));
             if (ch["outcomes"].Exists) c.Out = ch["outcomes"];
@@ -562,6 +568,7 @@ namespace BankOrBali.Core
             c.Temper = o["temper"].Str;
             if (o["out"].Exists) c.Out = o["out"];
             if (c.Lesson != null) c.AnyColor = true;
+            OwnLines(c, o["say"]);
             return c;
         }
 
@@ -600,9 +607,7 @@ namespace BankOrBali.Core
             var cg = _c.G["camp"];
             vip.Lines["ask"] = vip.Honest ? cg["vipAsk"].Str : cg["vipAskFraud"].Str;
             if (!vip.Honest) vip.Lines["q2"] = cg["vipQ2"].Str;
-            vip.Lines["ok"] = cg["vipOk"].Str;
-            vip.Lines["no"] = cg["vipNo"].Str;
-            vip.Lines["err"] = cg["vipErr"].Str;
+            OwnLines(vip, o["say"]);
             vip.Corrupt = false;
             vip.OpIndex = 0;
             LoadVipOp(vip);
@@ -627,6 +632,7 @@ namespace BankOrBali.Core
         {
             var L = _c.S["camp"]["specials"][k];
             string Line(string key, Client c) => L[key].Str == null ? null : Txt.HeroGender(Txt.Genderize(Txt.Fill(L[key].Str, "first", _s.Hero.First, "color", c?.CardColor != null ? Txt.Fill(_c.G["lines"]["color"].Str, "color", c.CardColor) : ""), _s.Hero.Gender), _s.Hero.Gender);
+            void Own(Client c) => Lines(c, ReplyKeys);
             void Lines(Client c, params string[] keys) { foreach (var key in keys) { var v = Line(key, c); if (v != null) c.Lines[key == "shadow" ? "q2" : key] = v; } }
             switch (k)
             {
@@ -646,33 +652,33 @@ namespace BankOrBali.Core
                     c.Doc(DocKind.Form)["amount"] = Txt.Money(c.Amount);
                     c.Expected["amount"] = Txt.Money(c.Amount);
                     c.Tag = k; c.FakeOffer = k == "classmate"; c.Authored = true;
-                    Lines(c, "hello", "ask", "shadow", "ok", "no", "err");
+                    Lines(c, "hello", "ask", "shadow"); Own(c);
                     return c;
                 }
                 case "courseAuthor":
                 {
                     var c = Make(new Spec { Svc = "transfer", Fraud = "photo", Name = L["name"].Str, Gender = "m", Hello = "" });
-                    c.Authored = true; Lines(c, "hello", "ask");
+                    c.Authored = true; Lines(c, "hello", "ask"); Own(c);
                     return c;
                 }
                 case "atmGuy":
                 {
                     var c = Make(new Spec { Svc = "card" });
-                    c.Lines["hello"] = Line("hello", c);
+                    c.Lines["hello"] = Line("hello", c); Own(c);
                     return c;
                 }
                 case "bumHint": return Make(new Spec { Svc = "card", Fraud = "photo" });
                 case "granny":
                 {
                     var c = Make(new Spec { Svc = "card", Name = L["name"].Str, Gender = "f", Face = "granny", Hello = "" });
-                    c.Lines["hello"] = Line("hello", c); c.Authored = true; c.Patience0 = _c.N["patience"]["short"].Int; c.ShortPatience = true;
+                    c.Lines["hello"] = Line("hello", c); Own(c); c.Authored = true; c.Patience0 = _c.N["patience"]["short"].Int; c.ShortPatience = true;
                     return c;
                 }
                 case "yhat":
                 {
                     var c = Make(new Spec { Svc = "card", Name = L["name"].Str, Gender = "f", Face = "rumor_yhat", Hello = "" });
                     c.Honest = false; c.Fraud = "other"; c.Tag = k; c.Authored = true;
-                    Lines(c, "hello", "ask");
+                    Lines(c, "hello", "ask"); Own(c);
                     return c;
                 }
                 case "bcap":
@@ -681,7 +687,7 @@ namespace BankOrBali.Core
                     var f = c.Doc(DocKind.Form);
                     if (f != null) f.Sig = (c.Passport.Sig + 1 + _r.Int(Signatures - 1)) % Signatures;
                     c.Honest = true; c.Tag = k; c.Authored = true;
-                    Lines(c, "hello", "ask", "no");
+                    Lines(c, "hello", "ask"); Own(c);
                     return c;
                 }
             }

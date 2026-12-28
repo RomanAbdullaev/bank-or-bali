@@ -74,7 +74,7 @@ namespace BankOrBali.Tests
             var g = Until(x => x.Mode == Mode.Mini && x.Mini == Mini.Quiz && x.Current.Honest && !x.Current.Vip);
             g.QuizPick(g.QuizOptions.FindIndex(o => o != g.Current.Country));
             Assert.That(g.Results.Last().Outcome, Is.EqualTo(Outcome.Ok));
-            Assert.That(g.C.G["lines"]["geography"].Strings().Select(l => Txt.Genderize(l, "m")).Concat(g.C.G["lines"]["geography"].Strings().Select(l => Txt.Genderize(l, "f"))), Does.Contain(g.Speech));
+            Assert.That(g.C.G["replies"]["geo"].Strings().Select(l => Txt.Genderize(l, "m")).Concat(g.C.G["replies"]["geo"].Strings().Select(l => Txt.Genderize(l, "f"))), Does.Contain(g.Speech));
         }
 
         [Test]
@@ -245,10 +245,10 @@ namespace BankOrBali.Tests
             var g = Data.Value.G;
             var pools = new List<string>();
             void Add(JNode n) { if (n.Str != null) pools.Add(n.Str); else if (n.Raw is List<object>) { foreach (var x in n.Items) Add(x); } else if (n.Raw is Dictionary<string, object>) foreach (var f in n.Fields) Add(f.Value); }
-            foreach (var k in new[] { "nervHonest", "seams", "smooth", "q2", "safeItems" }) Add(g[k]);
-            foreach (var k in new[] { "ok", "no", "err", "colorWrong", "wrongRefusal", "dealSoft", "dealFraud", "bribeAngry", "bribeComplaint", "bribeOffended", "ask", "askComplaint", "geography" }) Add(g["lines"][k]);
-            Add(g["camp"]["invWrong"]); Add(g["camp"]["vipQ2"]);
-            Assert.That(pools.Count, Is.GreaterThan(40));
+            foreach (var k in new[] { "nervHonest", "seams", "smooth", "q2", "safeItems", "replies" }) Add(g[k]);
+            foreach (var k in new[] { "ask", "askComplaint" }) Add(g["lines"][k]);
+            Add(g["camp"]["invWrong"]); Add(g["camp"]["vipNext"]); Add(g["camp"]["vipQ2"]);
+            Assert.That(pools.Count, Is.GreaterThan(500));
             Assert.That(pools.Where(t => bad.IsMatch(t)), Is.Empty);
         }
     }

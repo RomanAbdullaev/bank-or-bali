@@ -32,7 +32,7 @@ function run(sc) {
       c = c2Client(o.svc, o.trick || null); c.gender = o.g || 'm';
       if (o.svc === 'deposit' && o.amount) { const f = c.docs.find(d => d.type === 'form'); f.amount = String(o.amount); c.expected.amount = String(o.amount); }
       const amt = c.expected.amount ? money(c.expected.amount) : '';
-      c.lines = { hello: (o.hello || pick(CAMP.hello[o.svc])).replace('{amount}', amt), ask: o.ask || pick(GEN.ask), ok: pick(GEN.ok), no: pick(GEN.no), err: pick(GEN.err) };
+      c.lines = { hello: (o.hello || pick(CAMP.hello[o.svc])).replace('{amount}', amt), ask: o.ask || pick(GEN.ask) };
       if (o.q2) c.lines.q2 = o.q2;
       Object.keys(c.lines).forEach(k => c.lines[k] = genderize(c.lines[k], c.gender));
     } else c = w1c(o);
