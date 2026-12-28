@@ -308,11 +308,11 @@ namespace BankOrBali.Core
             };
             w = w.Select(x => S.UsedShift.Contains(x.k) ? (x.k, 0.0) : x).ToList();
             double tot = w.Sum(x => x.v);
-            if (tot <= 0) { EventToday = null; return; }
+            if (tot <= 0 && !_forceCb) { EventToday = null; return; }
             double r = _r.Next() * tot;
             string type = "light";
             foreach (var x in w) { if (r < x.v) { type = x.k; break; } r -= x.v; }
-            if (_forceCb) type = "cb";
+            if (_forceCb) { type = "cb"; _forceCb = false; S.CbFrom = S.CbTo = 0; } // обещанный ревизор приходит один раз
             EventToday = type; S.UsedShift.Add(type);
             var E = Camp["shift"];
             if (type == "robbery") { S.RobberyDone = true; Robbery(); return; }
@@ -945,6 +945,13 @@ namespace BankOrBali.Core
 
         private string EndText(string t) => G(Txt.Fill(t, "first", S.Hero.First, "last", S.Hero.Last, "cause", Camp["ends"]["fired"]["cause"][_fireCause ?? "results"].Str));
 
+        /// <summary>Показать концовку с первого кадра — для проверки снимками и тестов. cause — причина увольнения (cb, norm, results).</summary>
+        public void PreviewEnding(string key, bool warm, string cause = "results")
+        {
+            S.EveningsOut = warm ? C.N["endings"]["warm"].Int : 0;
+            if (key == "free") EndFree(); else CampEnding(key, cause);
+        }
+
         private void CampEnding(string key, string cause)
         {
             _flow.Clear();
@@ -952,10 +959,17 @@ namespace BankOrBali.Core
             EndingId = EndingIds.TryGetValue(key, out var id) ? id : key;
             var E = Camp["ends"][key];
             var frames = E["frames"].Strings().Select(EndText).ToList();
-            if (E["warm"].Exists) frames.Add(EndText(Warm ? E["warm"].Str : E["sad"].Str));
-            var pics = E["pics"].Strings();
+            var pics = EndPics(key, frames.Count);
+            if (E["warm"].Exists)
+            {
+                frames.Add(EndText(Warm ? E["warm"].Str : E["sad"].Str));
+                pics.Add("end-" + key + (Warm ? "-warm" : "-sad"));
+            }
             ShowFrames(E["title"].Str, frames, pics, null);
         }
+
+        /// <summary>Кадры концовки: end-<концовка>-1, -2… Поле pics в story.json — фоны HTML-прототипа.</summary>
+        private static List<string> EndPics(string key, int n) => Enumerable.Range(1, n).Select(i => "end-" + key + "-" + i).ToList();
 
         private void ShowFrames(string title, List<string> frames, List<string> pics, Action choiceAt2, int i = 0)
         {
@@ -976,26 +990,26 @@ namespace BankOrBali.Core
             EndingId = "ownlife";
             var F2 = Camp["ends"]["free"];
             var frames = F2["frames"].Strings().Select(EndText).ToList();
-            void After(string txt) => ShowFrames(F2["title"].Str, new List<string> { txt, F2["last"].Str }, new List<string> { "street", "newclerk" }, null);
+            void After(string key) => ShowFrames(F2["title"].Str, new List<string> { F2[key + "Text"].Str, F2["last"].Str }, new List<string> { "end-free-" + key, "end-free-last" }, null);
             void Choose()
             {
                 var sc = Talk("ending", F2["jarTitle"].Str, null, null);
-                sc.Kind = "ending"; sc.Pic = "jar";
+                sc.Kind = "ending"; sc.Pic = S.Money > 0 ? "end-free-jar" : "end-free-empty";
                 if (S.Money <= 0)
                 {
                     sc.Pages.Add(G(F2["empty"].Str));
-                    sc.Choices.Add(new Choice { Label = F2["coin"].Str, Act = () => After(F2["coinText"].Str) });
+                    sc.Choices.Add(new Choice { Label = F2["coin"].Str, Act = () => After("coin") });
                 }
                 else
                 {
                     sc.Pages.Add(Txt.Fill(F2["ask"].Str, "money", Txt.Money(S.Money)));
-                    if (S.Flags.Contains("bum")) sc.Choices.Add(new Choice { Label = F2["bum"].Str, Act = () => After(F2["bumText"].Str) });
-                    sc.Choices.Add(new Choice { Label = F2["mom"].Str, Act = () => After(F2["momText"].Str) });
-                    sc.Choices.Add(new Choice { Label = F2["window"].Str, Act = () => After(F2["windowText"].Str) });
+                    if (S.Flags.Contains("bum")) sc.Choices.Add(new Choice { Label = F2["bum"].Str, Act = () => After("bum") });
+                    sc.Choices.Add(new Choice { Label = F2["mom"].Str, Act = () => After("mom") });
+                    sc.Choices.Add(new Choice { Label = F2["window"].Str, Act = () => After("window") });
                 }
                 Show(sc);
             }
-            ShowFrames(F2["title"].Str, frames, F2["pics"].Strings(), Choose);
+            ShowFrames(F2["title"].Str, frames, EndPics("free", frames.Count), Choose);
         }
     }
 }

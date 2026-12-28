@@ -141,6 +141,55 @@ namespace BankOrBali.Tests
             Assert.That(g2.Phase, Is.Not.EqualTo(Phase.Title));
         }
 
+        /// <summary>«Продолжить» возвращает то же утро: вчерашний вечер не теряется, проверка ЦБ не проходит дважды.</summary>
+        [Test]
+        public void ContinueReplaysTheSameMorning()
+        {
+            var c = Load();
+            int checks = 0;
+            foreach (var style in new[] { Bot.Style.Honest, Bot.Style.Greedy, Bot.Style.Spam, Bot.Style.Walker })
+            {
+                var g = new Game(c) { WaitLeave = true };
+                g.NewGame(311);
+                var bot = new Bot(g, style, 4);
+                int seq = -1;
+                for (int i = 0; i < 100000 && g.Phase != Phase.Ended && !g.GameOver; i++)
+                {
+                    bot.Step();
+                    if (g.SaveSeq == seq || g.GameOver) continue;
+                    seq = g.SaveSeq; checks++;
+                    var back = new Game(c) { WaitLeave = true };
+                    back.Load(State.FromJson(g.SaveJson));
+                    Assert.That(back.S.ToJson(), Is.EqualTo(g.S.ToJson()), $"{style}, день {g.Day}");
+                    Assert.That(back.Scene?.Pages, Is.EqualTo(g.Scene?.Pages), $"{style}, день {g.Day}: брифинг");
+                    Assert.That(back.Boosts, Is.EqualTo(g.Boosts), $"{style}, день {g.Day}: эффекты дня");
+                }
+            }
+            Assert.That(checks, Is.GreaterThan(50));
+        }
+
+        /// <summary>Разговорились с дипломатом — ревизор придёт, даже если остальные события смены уже были, и только один раз.</summary>
+        [Test]
+        public void PromisedInspectorComesOnce()
+        {
+            var c = Load();
+            var g = new Game(c) { WaitLeave = true };
+            g.NewGame(21);
+            var bot = new Bot(g, Bot.Style.Honest, 2);
+            var days = new HashSet<int>();
+            for (int i = 0; i < 100000 && g.Day < 16 && g.Phase != Phase.Ended; i++)
+            {
+                if (g.Day == 11 && g.Phase == Phase.Scene && g.S.CbFrom == 0 && days.Count == 0)
+                {
+                    foreach (var k in new[] { "light", "journalist", "boss", "robbery" }) g.S.UsedShift.Add(k);
+                    g.S.RobberyDone = true; g.S.CbFrom = 12; g.S.CbTo = 13;
+                }
+                if (g.EventToday == "cb") days.Add(g.Day);
+                bot.Step();
+            }
+            Assert.That(days, Is.EqualTo(new[] { 12 }));
+        }
+
         /// <summary>День 4: сначала брифинг Палыча, а Илюха подходит уже к рабочему месту и говорит репликами у окна.</summary>
         [Test]
         public void DayFourBriefingFirstThenIlyaAtTheWindow()

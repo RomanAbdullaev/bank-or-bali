@@ -37,6 +37,8 @@ namespace BankOrBali.Core
         private readonly LinkedList<Action> _flow = new LinkedList<Action>();
         /// <summary>Растёт, когда пора сохраниться (начало рабочего дня). View пишет S.ToJson().</summary>
         public int SaveSeq { get; private set; }
+        /// <summary>Что записать в файл: состояние на начало дня.</summary>
+        public string SaveJson { get; private set; }
         public string EndingId { get; private set; }
 
         private string G(string text) => Txt.HeroGender(Txt.Genderize(text ?? "", S.Hero.Gender), S.Hero.Gender);
@@ -154,6 +156,7 @@ namespace BankOrBali.Core
             Results.Clear();
             _later.Clear();
             _vipPending = null;
+            SaveJson = S.ToJson(); // до утренних событий: «Продолжить» проиграет это же утро заново, а не поверх уже случившегося
             SaveSeq++;
             if (!W1) { CampaignDay(); return; }
             BuildClients();

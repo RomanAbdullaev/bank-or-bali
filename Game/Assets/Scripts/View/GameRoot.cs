@@ -264,7 +264,7 @@ namespace BankOrBali.View
         // ================= Сохранение =================
         private void WriteSave()
         {
-            try { File.WriteAllText(SavePath, Game.S.ToJson()); }
+            try { File.WriteAllText(SavePath, Game.SaveJson); }
             catch (Exception e) { Debug.LogWarning("[BankOrBali] Сохранение: " + e.Message); }
         }
 

@@ -226,6 +226,31 @@ namespace BankOrBali.View
             _report.Add($"OK evening: экранов {seen.Count + 4}");
         }
 
+        /// <summary>Все концовки: тёплый и грустный финал, причины увольнения, каждый выбор с банкой.</summary>
+        private IEnumerator EndShots(GameRoot root)
+        {
+            var g = root.Game;
+            var seen = new HashSet<string>();
+            var causes = new[] { "cb", "norm", "results" };
+            foreach (var key in new[] { "fired", "thai", "bali", "boss", "month", "free" })
+                for (int pass = 0; pass < 3; pass++)
+                    for (int pick = 0, picks = 1; pick < picks; pick++)
+                    {
+                        Hero(g, 1 + pass, pass % 2 == 1);
+                        g.S.Money = pass == 2 ? 0 : 1000;
+                        g.S.Flags.Add("bum");
+                        g.PreviewEnding(key, pass % 2 == 0, causes[pass]);
+                        for (int k = 1; ; k++)
+                        {
+                            if (seen.Add(g.Scene.Pic + "|" + g.Scene.Pages[0])) yield return LunchShot(root, $"end-{key}-{pass}{pick}-{k}");
+                            if (g.Scene.Choices.Count > 1) { picks = g.Scene.Choices.Count; g.Choose(pick); }
+                            else if (g.GameOver) break;
+                            else g.Choose(0);
+                        }
+                    }
+            _report.Add($"OK endings: экранов {seen.Count}");
+        }
+
         /// <summary>Редкие события стойки и памятка: каждое — принудительно, без везения бота (отдельно — ключ -bob-events).</summary>
         private IEnumerator EventShots(GameRoot root)
         {
@@ -357,6 +382,7 @@ namespace BankOrBali.View
             yield return EventShots(root);
             yield return LunchShots(root);
             yield return EveShots(root);
+            yield return EndShots(root);
             File.WriteAllLines(Path.Combine(_dir, "raycast.txt"), _report);
             foreach (var line in _report) Debug.Log("[BankOrBali] " + line);
             yield return new WaitForSeconds(0.3f);
