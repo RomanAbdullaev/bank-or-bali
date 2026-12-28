@@ -25,7 +25,7 @@ EYES = ((45, 55, 51, 50, '2a191c'), (69, 78, 50, 73, '2a191c'))
 
 
 def draw(talk=False, blink=False, mood=None):
-    """mood для кат-сцен: duty — на службе: косится влево, рот на замке."""
+    """mood для кат-сцен: duty — на службе: косится влево, рот на замке; laugh — хохочет, глаза зажмурены; stuck — изображает застрявшего: глаза вытаращены, щёки надуты."""
     im = Img(128, 128)
     # куртка
     body = [(0, 128, 1), (0, 118), (9, 109), (26, 102), (44, 98), (88, 94), (106, 96), (120, 101), (127, 107, 1), (127, 128, 1)]
@@ -84,6 +84,10 @@ def draw(talk=False, blink=False, mood=None):
     C = {'x': X, 'w': 'ffe5ce', 'o': 'ffc086', 'b': '80432e', 'k': K2, 'd': D, 'm': M, 's': S}
     if mood == 'duty':
         rows(im, 45, 49, ['...xxxxxx..', '.mmmmmmmmm.', 'xxxxxxxxxx.', 'dkkbwwwwod.', '..ddddddd..', '....sss....'], C); rows(im, 69, 48, ['..xxxxxx..', '.mmmmmmmm.', '.xxxxxxxxx', '.kkbwwwwd.', '..dddddd..', '....ss....'], C)
+    elif mood == 'laugh':
+        rows(im, 45, 49, ['...mmmmm...', '..xxxxxxx..', '.xxmmmmmxx.', 'xx.ddddd.xx', 'x.........x', '..sssssss..'], C); rows(im, 69, 48, ['..mmmmmm..', '..xxxxxx..', '.xxmmmmxx.', 'xx.dddd.xx', 'x........x', '..ssssss..'], C)
+    elif mood == 'stuck':
+        rows(im, 45, 47, ['...xxxxxx..', '.xxwwwwwxx.', 'xowwwwwwwox', 'xwwwkkwwwwx', 'xwwwkkwwwwx', '.xowwwwwox.', '..xxxxxxx..'], C); rows(im, 69, 46, ['..xxxxxx..', '.xwwwwwwx.', 'xowwwwwwox', 'xwwkkwwwwx', 'xwwkkwwwwx', '.xowwwwox.', '..xxxxxx..'], C)
     elif blink:
         rows(im, 45, 49, ['..ddddddd..', '.mmmmmmmmd.', '.mmmmmmmmm.', 'xxmmmmmmxx.', '..xxxxxx...', '...ssss....'], C); rows(im, 69, 48, ['..dddddd..', '.mmmmmmmd.', '.mmmmmmmm.', '.xmmmmmmxx', '..xxxxxx..', '...ssss...'], C)
     else:
@@ -100,13 +104,20 @@ def draw(talk=False, blink=False, mood=None):
     # рот: широкая просительная улыбка, золотой зуб
     if mood == 'duty':
         stroke(im, [(49, 82), (57, 79), (66, 79), (76, 82)], '6c2418', 2, 2); stroke(im, [(56, 86), (64, 87), (71, 85)], S, 2, 1); stroke(im, [(47, 80), (48, 85)], S, 1); stroke(im, [(78, 80), (78, 85)], S, 1)
+    elif mood == 'stuck':                                  # губы трубочкой, щёки надуты
+        plane(im, [(34, 72), (44, 68), (50, 76), (47, 88), (37, 88)], L, f); plane(im, [(78, 74), (86, 68), (95, 74), (92, 86), (82, 88)], L, f)
+        o = 5 if talk else 3; plane(im, [(56, 80), (64, 75), (72, 80), (72, 87), (64, 91), (56, 87)], 'cb7053', f); plane(im, [(64 - o - 1, 83), (64, 83 - o), (64 + o + 1, 83), (64, 83 + o)], '6c2418', f)
+    elif mood == 'laugh':
+        b = 95 if talk else 90
+        plane(im, [(43, 74, 1), (54, 74), (64, 76), (74, 74), (84, 71, 1), (80, 86), (70, b), (57, b), (47, 86)], '6c2418', f); plane(im, [(46, 75), (56, 75), (66, 77), (81, 73), (77, 81), (64, 83), (51, 81)], 'ffe5ce', f)
+        im.rect(71, 76, 4, 5, 'debd52'); im.rect(71, 76, 2, 2, 'fce497'); plane(im, [(55, b - 4), (64, b - 7), (73, b - 5), (68, b), (58, b)], 'c03a5b', f); stroke(im, [(42, 74), (54, 74), (64, 76), (74, 74), (85, 70)], X, 1)
     elif talk:
         plane(im, [(47, 77, 1), (56, 75), (64, 76), (72, 75), (80, 75, 1), (76, 85), (67, 90), (57, 89), (50, 84)], '6c2418', f); plane(im, [(50, 77), (58, 76), (66, 77), (77, 76), (74, 81), (64, 82), (54, 81)], 'ffe5ce', f)
         im.rect(70, 77, 4, 4, 'debd52'); im.rect(70, 77, 2, 2, 'fce497'); stroke(im, [(58, 87), (65, 88), (71, 86)], 'c03a5b', 2, 1); stroke(im, [(46, 77), (56, 75), (64, 76), (72, 75), (81, 74)], X, 1)
     else:
         plane(im, [(47, 77, 1), (56, 76), (64, 77), (72, 76), (80, 75, 1), (75, 82), (66, 86), (56, 84)], '6c2418', f); plane(im, [(50, 78), (58, 77), (66, 78), (77, 77), (72, 82), (64, 84), (56, 82)], 'ffe5ce', f)
         stroke(im, [(54, 81), (63, 83), (72, 81)], 'ffc086', 1); im.rect(70, 78, 4, 4, 'debd52'); im.rect(70, 78, 2, 2, 'fce497'); stroke(im, [(46, 77), (56, 76), (64, 77), (72, 76), (81, 74)], X, 1); stroke(im, [(56, 87), (64, 88), (72, 85)], S, 1)
-    if mood != 'duty':
+    if mood is None:
         im.set(45, 76, X); im.set(82, 73, X)
     # стойка воротника на молнии, щёки лежат на ней
     cl = [(28, 81, 1), (36, 88), (48, 95), (60, 101, 1), (62, 116, 1), (46, 113), (30, 106), (24, 96)]

@@ -23,7 +23,7 @@ R0, R1, R2, R3 = 'c03a5b', '9e1e26', '820f0f', '5b1018'
 EYES = ((46, 57, 49, 53, '2a191c'), (68, 79, 47, 75, '2a191c'))
 
 
-def draw(talk=False, blink=False, mood=None):
+def draw(talk=False, blink=False, mood=None, props=True):
     """mood для кат-сцен: 'duel' — прищур в упор, 'count' — смотрит вниз и довольна, 'cold' — прищур, углы рта вниз."""
     im = Img(128, 128)
     # волосы за шеей
@@ -109,6 +109,8 @@ def draw(talk=False, blink=False, mood=None):
     for p in ([(62, 12), (49, 24), (45, 36)], [(34, 40), (33, 56), (36, 72)], [(76, 14), (83, 24), (84, 33)], [(66, 14), (69, 24), (69, 32)]):
         stroke(im, p, K0, 2, 1, h)
     stroke(im, [(93, 24), (98, 30), (99, 37)], K1, 1); stroke(im, [(93, 75), (97, 80), (95, 85)], K1, 1)
+    if not props:                                          # без мундштука
+        return im
     # мундштук из угла рта
     y = 1 if talk else 0
     stroke(im, [(56, 79 + y), (25, 88 + y)], K2, 3, 2); stroke(im, [(54, 78 + y), (27, 86 + y)], '997d84', 1)

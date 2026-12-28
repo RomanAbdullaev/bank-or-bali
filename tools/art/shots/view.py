@@ -74,19 +74,20 @@ class View:
         self.rect(x, y0, 1, y1 - y0 + 1, c)
 
     def draw(self, **kw):
-        m, old = self.char, {}
+        mods, old = (self.char,) + tuple(getattr(self.char, 'USES', ())), []
         new = {'Img': lambda w, h: self, 'mask': lambda im, pts: self.mask(pts),
                'plane': lambda im, pts, c, clip=None: planes.plane(self.im, self.pts(pts), c, clip),
                'stroke': lambda im, pts, c, w0=1, w1=None, clip=None: planes.stroke(self.im, self.pts(pts), c, w0 * self.k, (w0 if w1 is None else w1) * self.k, clip),
                'rows': self.rows}
-        for n, fn in new.items():
-            if hasattr(m, n):
-                old[n] = getattr(m, n)
-                setattr(m, n, fn)
+        for m in mods:
+            for n, fn in new.items():
+                if hasattr(m, n):
+                    old.append((m, n, getattr(m, n)))
+                    setattr(m, n, fn)
         try:
-            m.draw(**kw)
+            self.char.draw(**kw)
         finally:
-            for n, fn in old.items():
+            for m, n, fn in old:
                 setattr(m, n, fn)
 
     def rows(self, im, x, y, art, key):

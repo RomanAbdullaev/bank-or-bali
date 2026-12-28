@@ -1,10 +1,11 @@
-"""Все кадры кат-сцен обеда и вечера. Заготовки — lunch_kit.py, места — lunch_<место>.py и eve_<место>.py,
+"""Все кадры кат-сцен обеда, вечера и концовок. Заготовки — lunch_kit.py, места — lunch_<место>.py и eve_<место>.py,
 сценарии — docs/lunch-scenes.md и docs/evening-scenes.md.
 
 Имя кадра — код из сценария через дефис: lunch-cutlet-1. Низ кадра (ниже строки ≈115) закрывает окно диалога.
 Кадры, где видны руки героя, рисуются для каждого тона кожи: lunch-cutlet-2-s1 … -s4.
 
 Кадр из tools/art/shots/<место>_<код>.py (512×300) заменяет прежний с тем же именем: lunch_fil_1.py → lunch-fil-1.
+Файл со словарём SHOTS рисует всю сцену: lunch_borrow.py → lunch-borrow-1, lunch-borrow-2…
 """
 import importlib
 import inspect
@@ -24,11 +25,12 @@ SHOTS = lunch_canteen.SHOTS + lunch_smoke.SHOTS + lunch_wc.SHOTS + lunch_street.
 
 
 def new_shots(names):
-    """(имя, функция, есть ли тон кожи) для файлов shots/: draw(f) или draw(f, skin=1…4)."""
+    """(имя, функция, есть ли тон кожи) для файлов shots/: один кадр — draw(f) или draw(f, skin=1…4), вся сцена — словарь SHOTS."""
     for n in sorted(names):
-        draw = importlib.import_module('shots.' + n).draw
-        skinned = 'skin' in inspect.signature(draw).parameters
-        yield n.replace('_', '-'), (lambda f, s, d=draw: d(f, skin=int(s))) if skinned else draw, skinned
+        m = importlib.import_module('shots.' + n)
+        for key, draw in m.SHOTS.items() if hasattr(m, 'SHOTS') else [('', m.draw)]:
+            skinned = 'skin' in inspect.signature(draw).parameters
+            yield (n + ('-' + key if key else '')).replace('_', '-'), (lambda f, s, d=draw: d(f, skin=int(s))) if skinned else draw, skinned
 
 
 def replace_shots(shots, new):
@@ -37,7 +39,7 @@ def replace_shots(shots, new):
 
 
 SHOTS = replace_shots(SHOTS, new_shots(f[:-3] for f in os.listdir(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'shots'))
-                                       if f.startswith(('lunch_', 'eve_')) and f.endswith('.py')))
+                                       if f.startswith(('lunch_', 'eve_', 'end_')) and f.endswith('.py')))
 
 
 def full(im, name):
