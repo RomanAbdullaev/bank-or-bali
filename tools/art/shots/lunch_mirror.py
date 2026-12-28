@@ -1,5 +1,6 @@
 """«Репетиция лица»: лицо героя в зеркало ставит игра (256×256 в точке 128, −28), здесь — рама, рука, плакат, свет."""
 from shots.wc import *  # noqa: F401, F403
+from shots.arms import *  # noqa: F401, F403
 from shots.canteen import poster
 
 
@@ -23,8 +24,8 @@ def s2(f=0, skin=1):
     for i, (x, y) in enumerate(((134, 30), (376, 20), (138, 170), (372, 180))):
         stroke(im, [(x, y), (x + 1, y + 26 + (f * 4 + i * 3) % 14)], 'ffffff', 2, 2, o)
     shelf(im); sk = SKINS[int(skin)]; d = (0, -7, -2, 6)[f]
-    w = (426 + d, 156); q = rot(384 + d, 134, -20); part(im, q((-24, -28), (6, -32), (28, -20), (26, 24), (0, 34), (-26, 24)), 'eee2e6'); stroke(im, q((-14, -18), (6, 4), (-6, 24)), 'c0a6ae', 3, 1)
-    reach(im, (540, 330), w, 1.55, sk, 'flat', deg=208, up=-1)
+    k = 1.45; w = (438 + d, 160); q = rot(384 + d, 134, -20); part(im, q((-24, -28), (6, -32), (28, -20), (26, 24), (0, 34), (-26, 24)), 'eee2e6'); stroke(im, q((-14, -18), (6, 4), (-6, 24)), 'c0a6ae', 3, 1)
+    sleeve_(im, (640, 340), (540, 246), w, k, HERO, CUFF, HERO[3]); rest(im, place(*w, 206, k, -1), sk, k)
     return im
 
 

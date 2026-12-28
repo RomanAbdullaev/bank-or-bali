@@ -1,11 +1,12 @@
 """«Философ с лавочки»: голуби-ученики; вывеска в глазах; отражение без маски; небо из ячеек; сухое место."""
 from shots.street import *  # noqa: F401, F403
+from shots.arms import *  # noqa: F401, F403
 from chars import npc_bum
 
 
 def s1(f=0):
     im = new(); bank(im, f, 150, lit=(4,)); rain(im, f, 200, 60); bench(im, 96, 416, 190, seat=False)
-    m = Man(im, npc_bum, 186, 36, 1.1, BROWN, tilt=-4).draw(blink=f == 3); bench(im, 96, 416, 204, back_=False); m.arm(-1, (178, 206), (214, 200), 'flat', 6); m.arm(1, (334, 206), (298, 200), 'flat', 174, -1)
+    m = Man(im, npc_bum, 186, 36, 1.1, BROWN, tilt=-4).draw(blink=f == 3); bench(im, 96, 416, 204, back_=False); k = 1.05; w = (292, 214); sleeve_(im, (300, 174), (322, 222), w, k, BROWN); rest(im, place(*w, 176, k, 1), m.sk, k); w = (226, 212); sleeve_(im, (214, 174), (192, 222), w, k, BROWN); rest(im, place(*w, 4, k, -1), m.sk, k)
     for i, (x, y, k, d) in enumerate(((44, 226, 1.1, 1), (112, 242, 1.2, 1), (196, 250, 1.25, 1), (318, 250, 1.25, -1), (398, 242, 1.2, -1), (470, 226, 1.1, -1))):
         bird(im, x, y - (3 if f == i % 4 else 0), k, d)
     return im
@@ -16,7 +17,7 @@ def s2(f=0):
     m = Man(im, npc_bum, 28, 2, 1.62, BROWN, tilt=5).draw(talk=f in (1, 2)); im.rect(0, 238, W, 62, WOOD[2]); im.rect(0, 236, W, 4, WOOD[0])
     for x in (50, 75):                                     # в глазах вывеска
         a, b = m.pt(x, 54); im.rect(int(a) - 6, int(b) - 3, 12, 5, '161a26'); im.rect(int(a) - 4, int(b) - 1, 8, 2, '8fe3a0')
-    d = (0, 14, 28, 12)[f]; part(im, oval(424, 236, 66, 10), 'b86640'); m.arm(1, (262, 262), (324 + d, 222), 'flat', 2)
+    d = (0, 14, 28, 12)[f]; part(im, oval(424, 236, 66, 10), 'b86640'); k = 1.5; w = (316 + d, 224); sleeve_(im, (196, 206), (250 + d * .4, 284), w, k, BROWN); rest(im, place(*w, 2, k, 1), m.sk, k)
     for i in range(7):
         x, y = 400 + d + i * 13, 220 - (i * 17 + f * 9) % 40; part(im, [(x, y - 5), (x + 3, y), (x, y + 4), (x - 3, y)], '81b7e2')
     return im
@@ -38,11 +39,11 @@ def s3a(f=0):
     for r in ((0, 40, 80, 120)[f],):
         if r:
             p = oval(330, 114, r, r * .62); stroke(im, p + p[:1], 'b9c4d4', 2, 2, o)
-    limb(im, (-40, 320), (30, 262), (88, 206), 1.5, BROWN, SKINS[1], 'cup', -16); coin(im, 142, 178, 18)
+    k = 1.5; w = aim((140, 182), -26, k, 1, (52, 4)); sleeve_(im, (-90, 360), (-6, 286), w, k, BROWN); pinch_(im, place(*w, -26, k, 1), SKINS[1], k, lambda: coin(im, 148, 174, 18))
     return im
 
 
-def s3b(f=0):
+def s3b(f=0, lady=False):
     im = new('161a26'); C = ('263b84', '2f4a9a', '456fa6', '6f55b8')
     for i in range(9):
         for j in range(5):
@@ -53,16 +54,18 @@ def s3b(f=0):
     part(im, oval(x + 24, y + 18, 46 + r, 34 + r * .7), 'fce497'); P(im, [(x, y), (x + 48, y), (x + 48, y + 36), (x, y + 36)], 'ffffff'); P(im, [(x + 48, y), (x + 76, y - 10), (x + 76, y + 42), (x + 48, y + 36)], '456fa6')
     im.rect(0, 206, W, 94, '161a26'); 
     for a, k, hat in ((198, 1.0, True), (310, .96, False)):
-        o = Img(W, H); back(o, a, 108, k * .86, SKINS[1], BROWN if hat else HERO); 
+        o = Img(W, H); hero_back(o, a, 108, k * .86, SKINS[1], lady and not hat, f, coat=BROWN if hat else HERO)
         if hat:
             part(o, [(a - 32, 132, 1), (a - 26, 106), (a, 88), (a + 26, 106), (a + 32, 132, 1)], RED[1]); part(o, oval(a, 88, 8, 8, 10), CREAM); im_ = part(o, [(a - 34, 126, 1), (a, 120), (a + 34, 126, 1), (a + 34, 138, 1), (a, 132), (a - 34, 138, 1)], CREAM)
         lay(im, tint(o, ('161a26', '222838', '2a3042', '2f3749', '415069', '5b6d89')))
     bench(im, 120, 392, 226); return im
 
 
-def s3c(f=0):
+def s3c(f=0, lady=False):
     im = new(); bank(im, f, 158, sx=300); P(im, [(330, 50), (398, 50), (398, 160), (330, 160)], '5b6d89'); g = P(im, [(336, 56), (392, 56), (392, 160), (336, 160)], 'fce497'); x = 364 - f; b = f % 2
     part(im, [(x - 16, 146 - b), (x - 18, 104 - b), (x - 8, 96 - b), (x + 8, 96 - b), (x + 18, 104 - b), (x + 16, 146 - b)], '415069'); part(im, oval(x, 84 - b, 10, 13, 12), '402b2f')
+    if lady:
+        part(im, [(x - 3, 94 - b), (x + 3, 94 - b), (x + 4 + f % 2 * 2, 108 - b), (x + f % 2 * 2, 118 - b), (x - 4 + f % 2, 108 - b)], '6a4d58'); im.rect(int(x) - 3, 95 - b, 6, 2, 'c03a5b')
     for s in (-1, 1):
         stroke(im, [(x + 7 * s, 144 - b), (x + 8 * s, 164 - (4 if (f % 2) == (s > 0) else 0))], '222838', 9, 7)
     P(im, [(336, 160), (392, 160), (420, 214), (308, 214)], 'debd52'); rain(im, f, 180, 60)

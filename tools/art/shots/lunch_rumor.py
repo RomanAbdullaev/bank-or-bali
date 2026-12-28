@@ -1,5 +1,6 @@
 """«Слух тёти Вали»: раздача с очередью; шёпот и силуэт приметы в пару; адрес «Голубой устрицы» под салфеткой."""
 from shots.food import *  # noqa: F401, F403
+from shots.arms import *  # noqa: F401, F403
 from chars import valya
 
 V = GREY
@@ -28,8 +29,9 @@ def s1(f=0):
         part(im, oval(x, 222, 64, 20), STEEL[3]); part(im, oval(x, 220, 58, 16), INK); o = part(im, oval(x, 221, 54, 14), c); part(im, oval(x - 12, 218, 26, 6), d, o); steam(im, x, 204, f, 40, 'd6c0c7')
     # половник: рука от плеча через прилавок
     a = (418, 164 - (0, 5, 9, 4)[f])
-    stroke(im, [(418, a[1] - 42), (416, a[1] + 28)], STEEL[0], 6, 6); part(im, oval(410, a[1] + 34, 21, 12), STEEL[1]); part(im, oval(410, a[1] + 31, 17, 8), '9e1e26')
-    m.arm(1, (366, 206), (390, a[1] - 14), 'grip', -10)
+    k = 1.35; h = (418, a[1] - 8); w = hold_wrist(h, -24, k, 7); sleeve_(im, (318, 186), (360, 246), w, k, V)
+    part(im, oval(410, a[1] + 34, 21, 12), STEEL[1]); part(im, oval(410, a[1] + 31, 17, 8), '9e1e26')
+    hold(im, h, -90, -24, k, m.sk, lambda: stroke(im, [(418, a[1] - 66), (416, a[1] + 28)], STEEL[0], 9, 9), 7)
     y = a[1] + 46 + f * 4; part(im, [(410, y - 5), (414, y + 1), (410, y + 5), (406, y + 1)], '9e1e26')
     for x, k, c in ((34, .92, BLACK), (496, .98, NAVY)):   # очередь
         o = Img(W, H); back(o, x, 128, k, SKINS[2], c); lay(im, tint(o, ('161a26', '161a26', '222838', '2f3749')))
@@ -54,7 +56,7 @@ def s2(f, sign):
     m = Man(im, valya, 250, 0, 1.64, V, tilt=-11).draw(talk=f in (1, 3), mood='wink' if f == 2 else None)
     counter(im, 236)
     x, y = 306, 160
-    m.arm(-1, (262, 250), (268, 196), 'flat', -58 + (0, 2, 0, -2)[f], -1)
+    k = 1.5; w = (270, 196); sleeve_(im, (294, 212), (236, 276), w, k, V); rest(im, place(*w, -64 + (0, 2, 0, -2)[f], k, -1), m.sk, k)
     return im
 
 

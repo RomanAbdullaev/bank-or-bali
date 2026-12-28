@@ -1,5 +1,6 @@
 """«Коробка с вещами»: Маша с коробкой под дождём; содержимое сверху; кактус или кубик под лампой, в окне уходит фигурка."""
 from shots.kit import *  # noqa: F401, F403
+from shots.arms import *  # noqa: F401, F403
 from chars import npc_masha
 
 
@@ -7,11 +8,12 @@ def s1(f=0):
     im = porch(f, 300, wet=True); rain(im, f, 236, 60)
     m = Man(im, npc_masha, 150, 8, 1.3, GREEN, tilt=-6).draw(talk=f in (1, 2), mood='sad')
     cactus(im, 300, 196, .95); mug(im, 196, 190, .8); rubik(im, 226, 192, 9)
-    x, y = 164, 166
+    x, y = 164, 166; k = 1.25; W_ = [(154, 250), (366, 250)]
+    sleeve_(im, (184, 174), (124, 238), W_[0], k, GREEN); sleeve_(im, (284, 174), (394, 238), W_[1], k, GREEN)
     P(im, [(x, y), (x - 26, y - 14), (x + 30, y - 18), (x + 60, y)], TAN[2]); P(im, [(x + 190, y), (x + 216, y - 16), (x + 150, y - 14), (x + 120, y)], TAN[2]); cactus(im, 300, 196, .95); rubik(im, 226, 188, 9); mug(im, 200, 186, .8)
     o = P(im, [(x, y), (x + 190, y), (x + 184, 300), (x + 6, 300)], TAN[1]); P(im, [(x + 150, y), (x + 190, y), (x + 184, 300), (x + 146, 300)], TAN[2], o); im.rect(x, y, 190, 3, TAN[0]); im.rect(x + 80, y, 24, 134, 'e0a377'); say(im, 'ВЕЩИ', x + 92, y + 22, 3, '80432e', True)
     for s in (-1, 1):
-        w = (259 + 104 * s, 238); limb(im, m.sh(s), (233 + 122 * s + (24 if s > 0 else 0), 214), w, 1.3, GREEN, m.sk, 'flat', 90 + 60 * s, -s)
+        w = W_[s > 0]; sleeve_(im, (w[0] + 30 * s, 226), (w[0] + 26 * s, 240), w, k, GREEN); rest(im, place(*w, 186 if s > 0 else -6, k, s), m.sk, k)
     rain(im, f + 1, 236, 24, 'b9c4d4')
     return im
 

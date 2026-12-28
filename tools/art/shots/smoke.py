@@ -3,7 +3,7 @@ import math
 
 from chars import npc_tolik
 from planes import stroke
-from shots.common import part
+from shots.common import letters, part
 from shots.view import View
 
 HERO = ('8797b0', '5b6d89', '415069', '2f3749')
@@ -31,6 +31,23 @@ def back(im, x, y, k, sk, coat=HERO, hair=HAIR, cap=None, collar='eee2e6'):
     if cap:
         c = part(im, q((-36, 22, 1), (-42, 0), (-30, -12), (0, -16), (30, -12), (42, 0), (36, 22, 1), (0, 28)), cap[1]); part(im, q((-40, 2), (-30, -10), (0, -14), (10, -12), (-16, -2), (-30, 14)), cap[0], c); part(im, q((30, -12), (42, 0), (36, 22), (20, 26), (28, 6)), cap[2], c)
         part(im, q((-36, 12, 1), (0, 18), (36, 12, 1), (35, 26, 1), (0, 32), (-35, 26, 1)), cap[3]); stroke(im, q((-35, 14), (0, 20), (35, 14)), 'debd52', 2 * k)
+
+
+def stamp(im, cx, y, k, coat, bow=5, s='ОXРАНА'):
+    """Надпись, набитая на ткань: гнётся по спине, темнеет вместе с курткой, на швах и складках прерывается."""
+    from shots.kit import wide
+    w = wide(s, k); ink = {coat[0]: 'd6c0c7', coat[1]: 'c0a6ae', coat[2]: '997d84'}
+
+    class Cloth:
+        def set(self, i, j, c):
+            if 0 <= i < im.w and 0 <= j < im.h:
+                p = im.px[j * im.w + i]; p = p if isinstance(p, str) else p and '%02x%02x%02x' % tuple(p[:3])
+                if p in ink:
+                    todo[i, j] = ink[p]
+    todo = {}
+    letters(Cloth(), s, lambda u, v: (cx - w / 2 + u, y + v + bow * ((2 * u / w - 1) ** 2)), k, None)
+    for (i, j), c in todo.items():
+        im.set(i, j, c)
 
 
 def back_f(im, x, y, k, sk, coat=HERO, hair=HAIR, collar='eee2e6', sway=0, tail=True):

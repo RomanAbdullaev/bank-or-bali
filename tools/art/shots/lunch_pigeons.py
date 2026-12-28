@@ -1,5 +1,6 @@
 """«Голуби»: булка и один гость; круг смыкается; перо и часы; голубь анфас."""
 from shots.street import *  # noqa: F401, F403
+from shots.arms import *  # noqa: F401, F403
 from shots.lunch_phone import clock
 
 
@@ -9,9 +10,9 @@ def bun(im, x, y, k=1.0):
         stroke(im, q((u - 4, -14), (u + 5, 2)), 'ae6942', 4 * k, 2 * k, o)
 
 
-def s1(f=0, skin=1):
+def s1(f=0, skin=1, lady=False):
     im = new(); bank(im, f, 150); rain(im, f, 190, 40); sk = SKINS[int(skin)]; bench(im, 96, 416, 206, back_=False)
-    back(im, 232, 52, 1.12, sk); bench(im, 96, 416, 206, seat=False); limb(im, (298, 190), (330, 206), (318, 196), 1.05, HERO, sk, None); bun(im, 352, 196, 1.0); bird(im, 452, 246, 1.5, -1, peck=f == 2)
+    hero_back(im, 232, 52, 1.12, sk, lady, f); bench(im, 96, 416, 206, seat=False); bun(im, 384, 196, 1.0); k = 1.05; w = (314, 200); sleeve_(im, (284, 186), (300, 236), w, k, HERO, CUFF); rest(im, place(*w, -4, k, -1), sk, k); bird(im, 452, 246, 1.5, -1, peck=f == 2)
     return im
 
 

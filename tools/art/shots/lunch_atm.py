@@ -1,5 +1,6 @@
 """«Голодный банкомат»: лицо из огоньков и щели; «было вкусно»; паутина на трубке; фонарик Толика; фонтан купюр; сытый прищур."""
 from shots.street import *  # noqa: F401, F403
+from shots.arms import *  # noqa: F401, F403
 from shots.common import note
 from shots.smoke import cap
 from chars import npc_tolik
@@ -27,7 +28,7 @@ def s2(f=0):
     d = (0, 8, 20, 8)[f]; part(im, [(200 + d, 180), (214 + d, 174), (250 + d, 174), (264 + d, 180), (260 + d, 206), (232 + d, 216), (204 + d, 206)], 'c03a5b'); stroke(im, [(232 + d, 180), (232 + d, 204)], '9e1e26', 3); im.rect(130, 226, 252, 4, STEEL[3]); return im
 
 
-def s3a(f=0, skin=1):
+def s3a(f=0, skin=1, lady=False):
     im = new(); sk = SKINS[int(skin)]; P(im, [(0, 0), (250, 0), (290, 300), (0, 300)], '81b7e2'); P(im, [(250, 0), (512, 0), (512, 300), (290, 300)], '263b84'); part(im, oval(74, 54, 32, 32), 'fce497'); part(im, oval(440, 52, 26, 26), CREAM); part(im, oval(428, 46, 24, 23), '263b84')
     for i, (x, y) in enumerate(((330, 30), (380, 74), (488, 96), (344, 120), (404, 20))):
         glint(im, x, y, 2 + (f + i) % 3)
@@ -35,7 +36,7 @@ def s3a(f=0, skin=1):
         P(im, [(x, 254 - h), (x + 56, 254 - h), (x + 56, 300), (x, 300)], c)
         for i in range(8):
             im.rect(x + 10 + i % 2 * 24, 264 - h + i // 2 * 24, 10, 12, ('8797b0' if x < 200 else 'debd52' if (i + x) % 3 else '2f3749'))
-    back(im, 236, 40, 1.32, sk); limb(im, (320, 196), (366, 184), (312, 116), 1.3, HERO, sk, 'grip', -128, -1, cuffc='eee2e6'); q = rot(290, 84, 14); part(im, q((-9, -40, 1), (12, -40, 1), (14, 44, 1), (-7, 44, 1)), '9e1e26')
+    hero_back(im, 236, 40, 1.32, sk, lady, f); k = 1.25; h = (293, 88); w = hold_wrist(h, -124, k, 9); sleeve_(im, (300, 196), (376, 226), w, k, HERO, CUFF); q = rot(290, 84, 14); hold(im, h, -76, -124, k, sk, lambda: part(im, q((-9, -40, 1), (12, -40, 1), (14, 44, 1), (-7, 44, 1)), '9e1e26'), 9, None, False)
     c = (128, 88)                                          # паутина
     for i in range(8):
         a = i * math.tau / 8; stroke(im, [c, (c[0] + 84 * math.cos(a), c[1] + 74 * math.sin(a))], 'ffffff', 1.4)
@@ -55,9 +56,12 @@ def s3b(f=0):
     P(im, [(336, 198), (170, 40), (170, 226)], 'fce497'); q = rot(178 + d, 148 - d, -18); P(im, q((-36, -22), (36, -22), (36, 22), (-36, 22)), 'c03a5b'); P(im, q((-26, -8), (-12, -8), (-12, 3), (-26, 3)), GOLD); stroke(im, q((-26, 12), (20, 12)), 'ffc6b5', 3)
     for i in range(3):
         stroke(im, [(108 + i * 5, 138 + i * 9), (134 + d, 134 + i * 9 - d)], 'ffffff', 3, 1)
-    m = Man(im, npc_tolik, 334, 20 + (0, 3, 0, 3)[f], 1.36, BLACK, tilt=-8).draw(mood='duty', talk=f != 0); cap(im, m.x, m.y, m.k, m.tilt, 0, 4, -4)
-    m.arm(-1, (372, 262), (424, 214), None); part(im, [(338, 182, 1), (358, 178, 1), (362, 216, 1), (344, 212, 1)], STEEL[1]); P(im, [(356, 186), (420, 194), (418, 214), (360, 208)], INK); part(im, oval(340, 198, 7, 16, 12), 'ffffff')
-    hand(im, 'grip', (424, 214), 190, m.k, m.sk, -1); body.cuff(im, (424, 214), 190, m.k, BLACK[0], BLACK[2])
+    m = Man(im, npc_tolik, 334, 20 + (0, 3, 0, 3)[f], 1.36, BLACK, tilt=-8).draw(mood='duty', talk=f != 0, badge=False); cap(im, m.x, m.y, m.k, m.tilt, 0, 4, -4)
+    k = 1.36; h = (396, 200); w = hold_wrist(h, -122, k, 9); sleeve_(im, (468, 192), (478, 290), w, k, BLACK)
+
+    def torch():
+        P(im, [(354, 184), (446, 196), (443, 218), (358, 211)], INK); P(im, [(357, 187), (442, 198), (440, 215), (361, 208)], STEEL[2]); stroke(im, [(362, 191), (440, 201)], STEEL[0], 3); part(im, [(338, 182, 1), (358, 178, 1), (362, 216, 1), (344, 212, 1)], STEEL[1]); part(im, oval(340, 198, 7, 16, 12), 'ffffff')
+    hold(im, h, 187, -122, k, m.sk, torch, 9)
     return im
 
 

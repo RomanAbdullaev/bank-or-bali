@@ -9,7 +9,7 @@ from pix import Img  # noqa: E402
 from planes import mask, plane, stroke  # noqa: E402, F401
 
 from shots.common import glint, part  # noqa: E402
-from shots.body import arm, cuff, flat  # noqa: E402
+from shots.arms import place, rest, sleeve_  # noqa: E402
 from shots.porch import K0, K1, K2, N, S0, S1, S2, S3, S4, SK, H, W, cable, dino, kirill, window, yard  # noqa: E402
 
 
@@ -33,7 +33,7 @@ def draw(f=0):
     stroke(im, [at(172, 12), at(186, 28), at(180, 42)], S4, 2, 1, o)
     dino(im, lambda u, w: at(84 + u, 4 + w), 1.75)
     # левая рука от плеча обнимает снизу
-    w = (252, 232); arm(im, (180, 190), (190, 244), w, 1.66, (K0, K1, K2, N)); flat(im, w, -6, 1.66, SK, -1); cuff(im, w, -6, 1.66, K0, K2)
+    w = (244, 236); sleeve_(im, (180, 196), (164, 274), w, 1.55, (K0, K1, K2, N)); rest(im, place(*w, -8, 1.5, -1), SK, 1.5)
     return im
 
 

@@ -10,7 +10,8 @@ from planes import stroke  # noqa: E402
 from chars import npc_kirill, npc_lesha, npc_rimma  # noqa: E402
 from shots.canteen import hall, poster, table  # noqa: E402
 from shots.common import SKINS, cutlet, glint, lay, layer, part  # noqa: E402
-from shots.body import arm, cuff, front, grip, torso  # noqa: E402
+from shots.body import torso  # noqa: E402
+from shots.arms import pinch_, place, sleeve_  # noqa: E402
 from shots.cutlets import H, HERO, R1, R2, R3, RED, W, fork, plate  # noqa: E402
 
 
@@ -23,7 +24,7 @@ def draw(f=0, skin=1):
     table(im, 14, 232, 168, 12, 40)
     d = (0, 1, 0, -1)[f]
     x, y, k = 346, 2, 1.26
-    arm(im, (x + 112 * k, y + 120 * k), (x + 120 * k, 212), (x + 98 * k, 250), k, (R1, R2, R3, '3a1a16')); torso(im, x, y, k, 196, R1, R2)
+    sleeve_(im, (x + 106 * k, y + 124 * k), (x + 118 * k, 222), (x + 104 * k, 300), k, (R1, R2, R3, '3a1a16')); torso(im, x, y, k, 196, R1, R2)
     lay(im, layer(npc_rimma, x, y, k, tilt=-6, mood='duel'))
     # стол дуэли
     part(im, [(0, 192, 1), (512, 186, 1), (512, 300, 1), (0, 300, 1)], 'ae6942'); stroke(im, [(0, 193), (512, 187)], 'debd52', 3)
@@ -31,11 +32,9 @@ def draw(f=0, skin=1):
         stroke(im, [a, b], '94432e', 1, 2)
     plate(im, 158, 228, 78, '80432e'); cutlet(im, 158, 216, 1.2)
     # Римма: рука из плеча, локоть на столе
-    w = (316 + d, 218); arm(im, (x + 18 * k, y + 123 * k), (x + 10 * k, 230), w, k, RED)
-    a, b = front(w, 183, k); fork(im, 182 + d, b - 4, 183, 1.1, a - 170); grip(im, w, 183, k, SKINS[1], -1, 'c03a5b', True); cuff(im, w, 183, k, R3, '3a1a16')
+    w = (308 + d, 212); sleeve_(im, (x + 28 * k, y + 126 * k), (384, 240), w, k, RED); q = place(*w, 181, k, -1); a, b = q((54, 4))[0]; pinch_(im, q, SKINS[1], k, lambda: fork(im, 182 + d, b, 181, 1.1, 104), 'c03a5b')
     # герой ближе к зрителю, рука крупнее
-    w = (28 - d, 222); arm(im, (-90, 330), (-34, 250), w, 1.36, HERO)
-    a, b = front(w, -5, 1.36); fork(im, 134 - d, b - 5, -3, 1.1, 60); grip(im, w, -5, 1.36, sk); cuff(im, w, -5, 1.36, 'ffffff', 'c0a6ae')
+    w = (10 - d, 222); sleeve_(im, (-190, 330), (-84, 262), w, 1.4, HERO, ('ffffff', 'c0a6ae')); q = place(*w, -5, 1.4, 1); a, b = q((54, 4))[0]; pinch_(im, q, sk, 1.4, lambda: fork(im, 136 - d, b - 2, -3, 1.1, 104))
     glint(im, 158, 178, (4, 9, 13, 7)[f], 'fce497')
     return im
 

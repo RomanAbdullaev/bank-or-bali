@@ -1,5 +1,6 @@
 """Тихий обед: пальма вилкой на пюре; один у перил, дождь стих; бутерброд под дверью."""
 from shots.food import *  # noqa: F401, F403
+from shots.arms import *  # noqa: F401, F403
 from shots import wc
 
 
@@ -12,16 +13,15 @@ def canteen(f=0):
     return im
 
 
-def smoke(f=0, skin=1):
+def smoke(f=0, skin=1, lady=False):
     im = porch(f, 230, 14, 70, False); sk = SKINS[int(skin)]
     part(im, oval(402, 46, 30, 30), 'fce497'); part(im, oval(396, 42, 20, 20), 'ffecdb')
     P(im, [(340, 58), (512, 50), (512, 72), (360, 76)], '415069')
-    back(im, 300, 40, 1.32, sk); rail(im, 226)
-    reach_ = ((250, 210), (222, 232)); 
+    hero_back(im, 300, 40, 1.32, sk, lady, f); rail(im, 226)
     for i, x in enumerate((60, 150, 410, 470)):
         y = 242 + (f * 9 + i * 17) % 34; part(im, [(x, y - 6), (x + 3, y + 1), (x, y + 5), (x - 3, y + 1)], '81b7e2')
     for s in (-1, 1):
-        limb(im, (300 + 74 * s, 196), (300 + 98 * s, 236), (300 + 122 * s, 224), 1.25, HERO, sk, 'flat', 0 if s > 0 else 180, s, cuffc='eee2e6')
+        k = 1.25; w = (300 + 118 * s, 222); sleeve_(im, (300 + 62 * s, 192), (300 + 90 * s, 254), w, k, HERO, CUFF); rest(im, place(*w, 2 if s > 0 else 178, k, -s), sk, k)
     return im
 
 

@@ -1,5 +1,6 @@
 """«Всего на минутку»: кабинка сверху; две иконки; танцующие коты и часы; мэтч."""
 from shots.wc import *  # noqa: F401, F403
+from shots.arms import *  # noqa: F401, F403
 
 
 def s1(f=0, skin=1):
@@ -15,11 +16,14 @@ def s1(f=0, skin=1):
             stroke(im, [(x - 10, 40 + i * 9), (x + 10, 40 + i * 9)], CREAM, 3)
         o = part(im, [(x - 28, 70, 1), (x + 28, 70, 1), (x + 40 + 6 * s, 150), (x + 44 + 14 * s, 300, 1), (x - 44 + 14 * s, 300, 1), (x - 40 + 6 * s, 150)], '415069'); part(im, [(x - 26, 76), (x - 6, 72), (x - 16, 160), (x - 20, 300), (x - 40, 300), (x - 36, 150)], '5b6d89', o)
         part(im, [(x - 30 + 6 * s, 176), (x + 6 * s, 158), (x + 30 + 6 * s, 176), (x + 26 + 6 * s, 210), (x - 26 + 6 * s, 210)], '6f82a0', o); stroke(im, [(x - 24 + 6 * s, 206), (x + 6 * s, 216), (x + 24 + 6 * s, 206)], '2f3749', 3, 2, o)
+    k = 1.3; Q = []
+    for s in (-1, 1):
+        w = (256 + 66 * s, 196); sleeve_(im, (256 + 300 * s, 400), (256 + 176 * s, 284), w, k, HERO, CUFF, HERO[3]); q = place(*w, 222 if s > 0 else -42, k, s); edge_back(im, q, sk, k); Q.append(q)
     at = phone(im, 256, 128, 78, 128, 0, 'c9b4ff')
     for u0, v0, u1, v1, c in ((.1, .06, .9, .5, g), (.1, .56, .8, .62, 'ffffff'), (.1, .7, .6, .76, 'ffffff')):
         P(im, [at(u0, v0), at(u1, v0), at(u1, v1), at(u0, v1)], c)
-    for s in (-1, 1):
-        reach(im, (256 + 230 * s, 330), (256 + 84 * s, 208), 1.35, sk, 'grip', deg=-90 - 52 * s, up=-s)
+    for q in Q:
+        edge_thumb(im, q, sk, k)
     return im
 
 

@@ -146,9 +146,11 @@ class Man:
     def __init__(self, im, char, x, y, k, cloth, sk=1, tilt=0, mirror=False, bottom=300, nail=None, clip=None):
         self.im, self.char, self.x, self.y, self.k, self.cloth, self.sk = im, char, x, y, k, cloth, SKINS[sk] if isinstance(sk, int) else sk
         self.tilt, self.mirror, self.bottom, self.nail, self.clip = tilt, mirror, bottom, nail, clip
+        if getattr(char, 'raster', False) and cloth[1] == '402b2f':
+            self.cloth = char.CLOTH                        # ткань — тон в тон с рисунком дизайнера
 
     def torso(self, l=None, r=None):
-        v = 'face' in str(getattr(self.char, 'USES', ''))
+        v = 'face' in str(getattr(self.char, 'USES', '')) or getattr(self.char, 'raster', False)
         a, b = extent(self.char) if v else (6, 124)
         if self.mirror and v:
             a, b = 128 - b, 128 - a
@@ -165,7 +167,10 @@ class Man:
         return self
 
     def draw(self, **kw):
-        return self.torso().head(**kw)
+        self.torso().head(**kw)
+        if getattr(self.char, 'raster', False):
+            self.char.below(self)
+        return self
 
     def sh(self, s):
         """Плечо: s = -1 — левое в кадре, 1 — правое."""

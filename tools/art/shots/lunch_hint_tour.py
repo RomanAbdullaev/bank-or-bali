@@ -1,5 +1,6 @@
 """Намёк на турагентов: под стеклом раздачи среди ценников — выцветшая открытка с пальмой."""
 from shots.food import *  # noqa: F401, F403
+from shots.arms import *  # noqa: F401, F403
 from chars import valya
 from shots.lunch_rumor import wall
 from shots.lunch_pavlych import palm
@@ -13,7 +14,7 @@ def draw(f=0):
     q = rot(296, 214, -4); P(im, q((-74, -36), (74, -36), (74, 38), (-74, 38)), CREAM); c = P(im, q((-68, -30), (68, -30), (68, 32), (-68, 32)), 'fce497'); P(im, q((-68, 2), (68, 2), (68, 18), (-68, 18)), '81b7e2', c); part(im, oval(334, 196, 9, 9, 12), 'ffffff', c); palm(im, 270, 244, .4, '5e6c37', f, c)
     for x in (380, 402):
         stroke(im, [(x, 182), (x - 26, 246)], 'ffffff', 5, 5, o)
-    d = (56, 66, 74, 65)[f]; w = (288 + d, 158); part(im, [(300 + d, 168), (330 + d, 156), (380 + d, 162), (376 + d, 176), (320 + d, 180)], 'c03a5b'); m.arm(1, (262, 196), w, 'flat', 8); return im
+    d = (0, 10, 18, 9)[f]; w = (262 + d, 164); part(im, [(300 + d, 168), (330 + d, 156), (380 + d, 162), (376 + d, 176), (320 + d, 180)], 'c03a5b'); k = 1.36; sleeve_(im, (184, 178), (196, 220), w, k, GREY); rest(im, place(*w, 6, k, 1), m.sk, k); return im
 
 
 SHOTS = {'': draw}

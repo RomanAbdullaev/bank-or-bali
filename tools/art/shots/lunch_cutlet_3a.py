@@ -10,7 +10,8 @@ from planes import stroke  # noqa: E402
 from chars import npc_rimma  # noqa: E402
 from shots.canteen import hall, sheet  # noqa: E402
 from shots.common import SKINS, lay, layer, letters, part  # noqa: E402
-from shots.body import arm, cuff, front, grip, torso  # noqa: E402
+from shots.body import torso  # noqa: E402
+from shots.arms import pinch_, place, sleeve_  # noqa: E402
 from shots.cutlets import H, R1, R2, R3, RED, W, fork, knife, plate  # noqa: E402
 
 
@@ -50,10 +51,8 @@ def draw(f=0):
     for i in range(25):
         stroke(im, [(198 + i * 4.9, 235), (198 + i * 4.9, 242 if i % 4 == 0 else 238)], '80432e', 1, 1, r)
     # обе руки из плеч, локти на столе, приборы сходятся над тарелкой
-    w = (156, 208); arm(im, (px + 18 * k, py + 122 * k), (128, 202), w, k, RED); a = front(w, 14, k)
-    fork(im, a[0] + 34, a[1] + 8, 14, .9, 44); grip(im, w, 14, k, SKINS[1], 1, 'c03a5b'); cuff(im, w, 14, k, R3, '3a1a16')
-    w = (358 - d, 206 + d * .5); arm(im, (px + 109 * k, py + 122 * k), (386, 200), w, k, RED); a = front(w, 166, k)
-    knife(im, a[0] - 42, a[1] + 11, 166, .9, 58); grip(im, w, 166, k, SKINS[1], -1, 'c03a5b', True); cuff(im, w, 166, k, R3, '3a1a16')
+    w = (152, 196); sleeve_(im, (px + 28 * k, py + 126 * k), (128, 208), w, k, RED); q = place(*w, 18, k, -1); a = q((54, 4))[0]; pinch_(im, q, SKINS[1], k, lambda: fork(im, a[0] + 30, a[1] + 10, 18, .9, 78), 'c03a5b')
+    w = (354 - d, 176 + d * .5); sleeve_(im, (px + 100 * k, py + 126 * k), (384, 206), w, k, RED); q = place(*w, 150, k, 1); b = q((54, 4))[0]; pinch_(im, q, SKINS[1], k, lambda: knife(im, b[0] - 41, b[1] + 24, 150, .9, 92), 'c03a5b')
     return im
 
 

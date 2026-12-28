@@ -24,7 +24,7 @@ K0, K1, K2 = '6a4d58', '402b2f', '2a191c'
 EYES = ((45, 55, 51, 50, '2a191c'), (69, 78, 50, 73, '2a191c'))
 
 
-def draw(talk=False, blink=False, mood=None):
+def draw(talk=False, blink=False, mood=None, badge=True):
     """mood для кат-сцен: duty — на службе: косится влево, рот на замке; laugh — хохочет, глаза зажмурены; stuck — изображает застрявшего: глаза вытаращены, щёки надуты."""
     im = Img(128, 128)
     # куртка
@@ -131,6 +131,8 @@ def draw(talk=False, blink=False, mood=None):
     for y in range(103, 128, 3):
         im.rect(60 + (y > 110), y, 2, 1, 'eee2e6')
     im.rect(59, 107, 5, 3, 'd6c0c7'); im.rect(60, 110, 3, 6, '997d84'); im.rect(60, 110, 1, 5, 'eee2e6')
+    if not badge:                                          # в кадре нашивку режет рукав — лучше без неё
+        return im
     # нашивка охраны
     pt = [(80, 115, 1), (109, 112, 1), (110, 121, 1), (81, 124, 1)]
     plane(im, pt, '263b84'); stroke(im, [(80, 115, 1), (109, 112, 1), (110, 121, 1), (81, 124, 1), (80, 115, 1)], 'debd52', 1)

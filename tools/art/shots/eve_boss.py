@@ -28,7 +28,7 @@ def s1(f=0):
 
 
 def s2(f=0):
-    im = new('263b84'); a, b = pair(im, f); k = 1.3; v = (206, 192); w = (308, 186); limb2(im, (194, 190), (182, 266), v, k, BLACK, False, 0, ('ffffff', 'd6c0c7')); limb2(im, (350, 190), (346, 262), w, k, PINK, False, 0, (PINK[0], PINK[2])); bucket(im, 256, 300, 96, 92); heap(im, 256, 212, 48, 28, .9, 4)
+    im = new('263b84'); a, b = pair(im, f); k = 1.3; v = (206, 192); w = (308, 186); limb2(im, (194, 190), (182, 266), v, k, palych_v.CLOTH, False, 0, ('ffffff', 'd6c0c7')); limb2(im, (350, 190), (346, 262), w, k, PINK, False, 0, (PINK[0], PINK[2])); bucket(im, 256, 300, 96, 92); heap(im, 256, 212, 48, 28, .9, 4)
     # его ладонь накрыла её
     rest(im, place(*w, 178, k, -1), b.sk, k, 'c03a5b'); rest(im, place(*v, -2, k, 1), a.sk, k)
     for i, x in enumerate((222, 240, 262, 284, 296)):
@@ -39,7 +39,7 @@ def s2(f=0):
 def s3a(f=0):
     im = new('d6e4ee'); beams(im, 256, 60, 'ffffff', f); a, b = pair(im, f, True); x, y, k = a.x, a.y, a.k
     # Палыч побелел: лицо выцвело до билетной бумаги
-    W_ = {'ffc6b5': 'ffffff', 'f8a691': 'ffffff', 'd78579': 'eee2e6', 'cb7053': 'd6c0c7', 'e3775c': 'eee2e6', 'ffecdb': 'ffffff', 'ffe5ce': 'ffffff', 'a04a35': 'c0a6ae', 'f8a6b8': 'eee2e6'}; from pix import rgb
+    W_ = {'ffecdb': 'ffffff', 'ffe5ce': 'ffffff', 'ffc6b5': 'ffffff', 'f8a691': 'eee2e6', 'e3775c': 'd6c0c7', 'd78579': 'c0a6ae', 'cb7053': 'c0a6ae', 'f8a6b8': 'eee2e6'}; from pix import rgb
     T = {rgb(c)[:3]: rgb(v) for c, v in W_.items()}
     for v in range(int(y), int(y + 100 * k)):
         for u in range(int(x), int(x + 128 * k)):
@@ -47,7 +47,7 @@ def s3a(f=0):
                 c = im.px[v * W + u]
                 if c and c[:3] in T:
                     im.set(u, v, T[c[:3]])
-    k = 1.3; pale = ('ffffff', 'eee2e6', 'c0a6ae', '997d84'); limb2(im, (204, 190), (226, 256), (214, 330), k, BLACK, False); w = (132, 238); limb2(im, (112, 190), (88, 262), w, k, BLACK, False, 0, ('ffffff', 'd6c0c7')); rest(im, place(*w, -24, k, -1), pale, k)
+    k = 1.3; pale = ('ffffff', 'eee2e6', 'c0a6ae', '997d84'); limb2(im, (204, 190), (226, 256), (214, 330), k, palych_v.CLOTH, False); w = (132, 238); limb2(im, (112, 190), (88, 262), w, k, palych_v.CLOTH, False, 0, ('ffffff', 'd6c0c7')); rest(im, place(*w, -24, k, -1), pale, k)
     g = (-84, -96, -106, -94)[f]; w = (470, 134); limb2(im, (412, 190), (470, 236), w, k, PINK, False, 0, (PINK[0], PINK[2])); open_(im, place(*w, g, k, -1), b.sk, k, 'c03a5b'); r = (318, 262); limb2(im, (348, 192), (364, 262), r, k, PINK, False, 0, (PINK[0], PINK[2]))
     for i in range(12):
         u = i * 47 % 240 + 130; v = 30 + i * 53 % 190; corn(im, u, v + (0, 2, 3, 2)[(f + i) % 4], 1.3)

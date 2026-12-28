@@ -159,7 +159,7 @@ namespace BankOrBali.View
                         for (int k = 1; ; k++)
                         {
                             left.Remove(g.Scene.Pic);
-                            if (seen.Add(g.Scene.Pic + "|" + g.Scene.Pages[0])) yield return LunchShot(root, $"lunch-{id}-{pass}{pick}-{k}");
+                            if (seen.Add(g.HeroPic(g.Scene.Pic, root.HasArt) + "|" + g.Scene.Pages[0])) yield return LunchShot(root, $"lunch-{id}-{pass}{pick}-{k}");
                             if (g.Scene.Choices.Count > 1) { picks = g.Scene.Choices.Count; g.Choose(pick); }
                             else if (g.Scene.Choices[0].Act != null) g.Choose(0);
                             else break;

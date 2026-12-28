@@ -10,7 +10,8 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from pix import Img  # noqa: E402
 from planes import stroke  # noqa: E402
 from chars import valya  # noqa: E402
-from shots.body import arm, axis, cuff, flat, front, grip, torso  # noqa: E402
+from shots.body import axis, torso  # noqa: E402
+from shots.arms import hold, hold_wrist, place, rest, sleeve_  # noqa: E402
 from shots.common import SKINS, lay, layer, part  # noqa: E402
 from shots.cutlets import GREY, H, S0, S1, S2, S3, W  # noqa: E402
 
@@ -43,14 +44,13 @@ def draw(f=0):
     part(im, [(0, 222, 1), (512, 218, 1), (512, 300, 1), (0, 300, 1)], S0); stroke(im, [(0, 223), (512, 219)], 'b9c4d4', 4)
     pot(im, 50, 236, 52, ('fce497', 'debd52'), f); pot(im, 474, 234, 48, ('e3775c', '9e1e26'), f + 1)
     # половник: кулак у груди, чаша у губ
-    w = (180, 226); arm(im, (x + 14 * k, y + 122 * k), (142, 220), w, k, GREY); flat(im, w, -4, k, SK, 1); cuff(im, w, -4, k, 'ffffff', 'c0a6ae')
-    w = (356, 202); deg = -138
-    e = (410, 226)                                         # локоть согнут остро: плечо и предплечье — двумя формами
-    arm(im, (x + 112 * k, y + 122 * k), (364, 202), e, k, GREY, folds=False); arm(im, e, (384, 215), w, k, GREY, folds=False); stroke(im, [(396, 206), (392, 218), (398, 232)], GREY[3], 3, 1); stroke(im, [(404, 210), (402, 220)], GREY[3], 2, 1)
-    q = axis(*front(w, deg, k), deg, 1)
-    stroke(im, q((-66, 0), (34, 0)), '6a4d58', 9, 8); stroke(im, q((-66, -1), (34, -1)), 'd6c0c7', 6, 5); stroke(im, q((-66, -2), (34, -2)), 'ffffff', 1)
-    o = part(im, q((26, -10), (32, -22), (48, -25), (62, -16), (66, 0), (62, 16), (48, 25), (32, 22), (26, 10)), '997d84'); part(im, q((30, -10), (36, -20), (48, -22), (58, -14), (60, 2), (44, 6), (32, 2)), 'd6c0c7', o); part(im, q((38, -14), (48, -18), (54, -10), (46, -6)), 'ffffff', o)
-    grip(im, w, deg, k, SK, 1); cuff(im, w, deg, k, 'ffffff', 'c0a6ae')
+    w = (176, 230); sleeve_(im, (x + 26 * k, y + 126 * k), (138, 250), w, k, GREY, ('ffffff', 'c0a6ae')); rest(im, place(*w, -2, k, -1), SK, k)
+    h = (326, 176); w = hold_wrist(h, -104, k, 5); sleeve_(im, (x + 100 * k, y + 126 * k), (378, 256), w, k, GREY, ('ffffff', 'c0a6ae')); q = axis(316, 167, -138, 1)
+
+    def ladle():
+        stroke(im, q((-66, 0), (34, 0)), '6a4d58', 9, 8); stroke(im, q((-66, -1), (34, -1)), 'd6c0c7', 6, 5); stroke(im, q((-66, -2), (34, -2)), 'ffffff', 1)
+        o = part(im, q((26, -10), (32, -22), (48, -25), (62, -16), (66, 0), (62, 16), (48, 25), (32, 22), (26, 10)), '997d84'); part(im, q((30, -10), (36, -20), (48, -22), (58, -14), (60, 2), (44, 6), (32, 2)), 'd6c0c7', o); part(im, q((38, -14), (48, -18), (54, -10), (46, -6)), 'ffffff', o)
+    hold(im, h, -138, -104, k, SK, ladle, 5)
     dx, dy = q((44, -25))[0]; dy += (4, 12, 30, 56)[f]
     part(im, [(dx, dy - 5), (dx + 4, dy + 2), (dx, dy + 6), (dx - 4, dy + 2)], 'c03a5b')
     return im

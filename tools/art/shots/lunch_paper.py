@@ -1,5 +1,6 @@
 """«Рулон пуст»: втулка с клочком, ботинки соседа, торг под перегородкой, очередь на шаг дальше."""
 from shots.wc import *  # noqa: F401, F403
+from shots.arms import *  # noqa: F401, F403
 from chars import granny, npc_masha, npc_zaven
 SUIT = BLUE
 
@@ -47,21 +48,21 @@ def s2(f=0):
 
 def s3a(f=0):
     im = under(f)
-    limb(im, (150, 20), (138, 98), (146, 134), 1.35, SUIT, SKINS[2], None); limb(im, (404, 20), (404, 96), (376, 140), 1.35, SUIT, SKINS[2], 'cup', 152, -1)
+    k = 1.35; d = (0, 3, 6, 3)[f]; w = (146 + d, 134); v = (400, 130); sleeve_(im, (170, -70), (128, 30), w, k, SUIT); sleeve_(im, (400, -70), (440, 30), v, k, SUIT)
     wall(im)
-    x = 186 + (0, 3, 6, 3)[f]; roll(im, x, 196, 1.3, 0); hand(im, 'grip', (146 + (0, 3, 6, 3)[f], 140), 74, 1.3, SKINS[2]); body.cuff(im, (146 + (0, 3, 6, 3)[f], 140), 74, 1.35, SUIT[0], SUIT[2])
+    edge_(im, place(*w, 60, k, -1), SKINS[2], k, lambda: roll(im, 186 + d, 194, 1.3, 0)); open_(im, place(*v, 146, k, 1), SKINS[2], k)
     P(im, [(286, 206), (346, 206), (346, 236), (286, 236)], INK); P(im, [(288, 208), (344, 208), (344, 234), (288, 234)], '919445'); say(im, '100', 317, 214, 3, CREAM, True)
     return im
 
 
 def s3b(f=0):
     im = under(f); x = 330 + f * 8
-    limb(im, (440, 20), (438, 96), (400 + f * 8, 140), 1.35, SUIT, SKINS[2], None)
+    k = 1.35; w = (376 + f * 8, 130); sleeve_(im, (430, -70), (424 + f * 4, 30), w, k, SUIT); q = place(*w, 122, k, 1); edge_back(im, q, SKINS[2], k)
     wall(im)
     roll(im, x, 186, 1.3); P(im, [(40, 220), (x + 4, 220), (x + 4, 229), (40, 229)], 'eee2e6'); im.rect(40, 227, x - 36, 3, 'd6c0c7')
     for i in range(7):
         im.rect(66 + i * 40, 221, 2, 6, 'c0a6ae')
-    hand(im, 'grip', (400 + f * 8, 146), 136, 1.3, SKINS[2], -1); body.cuff(im, (400 + f * 8, 146), 136, 1.35, SUIT[0], SUIT[2])
+    edge_thumb(im, q, SKINS[2], k)
     for i in range(3):
         stroke(im, [(200 - i * 14, 160 + i * 16), (276 - i * 10, 160 + i * 16)], '8797b0', 3, 1)
     return im

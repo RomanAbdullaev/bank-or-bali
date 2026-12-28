@@ -127,7 +127,17 @@ def layer(char, x, y, k, flip=False, tilt=0, mirror=False, **kw):
     from pix import Img
     from shots.view import View
     o = Img(512, 300)
-    View(o, char, x, y, k, tilt, mirror).draw(**kw)
+    if getattr(char, 'raster', False):                     # рисунок дизайнера: лицо берётся как есть
+        v = View(None, char, x, y, k, tilt, mirror)
+
+        def at(a, b):
+            s = -1 if mirror else 1; p = [(a - x) / k, (b - y) / k]; p[0] = 128 - p[0] if mirror else p[0]
+            for _ in range(5 if tilt else 0):              # обратный поворот: голова клонится, плечи на месте
+                q = v.pt(p); p = [p[0] + s * (a - q[0]) / k, p[1] + (b - q[1]) / k]
+            return p
+        o = char.scaled(char.draw(**kw), k, at, 512, 300)
+    else:
+        View(o, char, x, y, k, tilt, mirror).draw(**kw)
     if flip:
         o.px = [o.px[j * 512 + 511 - i] for j in range(300) for i in range(512)]
     return o

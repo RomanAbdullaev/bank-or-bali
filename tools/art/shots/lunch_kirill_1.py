@@ -9,7 +9,7 @@ from pix import Img  # noqa: E402
 from planes import mask, plane, stroke  # noqa: E402, F401
 
 from shots.common import letters, part  # noqa: E402
-from shots.body import arm, cuff, flat  # noqa: E402
+from shots.arms import place, rest, sleeve_  # noqa: E402
 from shots.porch import G2, K0, K1, K2, N, PH, S0, S1, S2, S3, S4, SK, H, W, cable, kirill, window, yard  # noqa: E402
 
 
@@ -37,7 +37,7 @@ def draw(f=0):
         stroke(im, [(x + i % 3 * 4, y), (x + 12 + n * 5, y)], PH, 2, 2, g)
     # рука от плеча через локоть к клавишам
     d = (0, 1, 0, 1)[f]
-    arm(im, (184, 162), (206, 208), (258, 184), 1.2, (K0, K1, K2, N)); flat(im, (258, 184), -24 - d * 2, 1.2, SK, -1); cuff(im, (258, 184), -24, 1.2, K0, K2)
+    sleeve_(im, (182, 164), (194, 216), (250, 188), 1.15, (K0, K1, K2, N)); rest(im, place(250, 188, -22 - d * 2, 1.1, -1), SK, 1.1, None, 1, 6)
     # провод идёт по ступени к ноутбуку, бирка
     cable(im, [(30, 232), (120, 238), (230, 226), (330, 226), (410, 236), (456, 220), (430, 196), (380, 182), (350, 166), (340, 158)], 5)
     q = [(18, 204), (132, 198), (134, 219), (20, 226)]

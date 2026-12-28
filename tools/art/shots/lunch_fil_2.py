@@ -190,7 +190,7 @@ def arm(im):
     stroke(im, [(162, 200), (152, 193), (142, 189)], S, 1)
 
 
-def draw(f=0, skin=1):
+def draw(f=0, skin=1, lady=False):
     f = int(f) % 4
     im = Img(W, H)
     street(im)
@@ -204,6 +204,9 @@ def draw(f=0, skin=1):
     below(im)
     coins(im, v, f)
     hero(im, SKINS[int(skin)])
+    if lady:
+        from shots.arms import tail_
+        tail_(im, 44, 172, 1.75, [(2, 120), (74, 120), (76, 152), (62, 168), (56, 175), (32, 176), (8, 168), (0, 150)], (83, 124), f)
     arm(im)
     return im
 

@@ -9,7 +9,7 @@ from pix import Img  # noqa: E402
 from planes import stroke  # noqa: E402
 from chars import npc_zina  # noqa: E402
 from shots.cat import C0, C1, C2, C3, head, paw  # noqa: E402
-from shots.body import arm, cuff, flat  # noqa: E402
+from shots.arms import place, rest, sleeve_  # noqa: E402
 from shots.common import SKINS, lay, layer, part  # noqa: E402
 from shots.porch import S1, S2, H, W, window, yard  # noqa: E402
 
@@ -40,7 +40,7 @@ def draw(f=0):
     for q in ([(260, 230), (268, 244), (264, 256)], [(330, 234), (326, 248)], [(384, 224), (376, 240)]):
         stroke(im, q, A2, 3, 1, o)
     # правая рука от плеча гладит кошку по спине, пальцы — за головой
-    w = (264, 172); arm(im, (240, 178), (246, 194), w, 1.6, (B0, B1, B2, B2)); flat(im, w, 22, 1.5, SK, -1); cuff(im, w, 22, 1.6, A1, A2)
+    w = (262, 172); sleeve_(im, (206, 182), (236, 212), w, 1.5, (B0, B1, B2, B2), (A1, A2)); rest(im, place(*w, 14, 1.4, 1), SK, 1.4)
     head(im, 340, 142, 1.32, 7, 'shut' if f == 3 else 'sad')
     # больная лапа в лоскуте платка
     paw(im, (366, 196), (398, 214), 19)
@@ -49,7 +49,7 @@ def draw(f=0):
         part(im, [(x - 3, y), (x, y - 3), (x + 3, y), (x, y + 3)], A1)
     part(im, [(372, 186), (358, 172), (366, 168), (378, 182)], '9e1e26'); part(im, [(376, 186), (380, 168), (390, 172), (384, 186)], 'c03a5b')
     # левая рука целиком: плечо, локоть, предплечье под кошкой
-    w = (202, 230); arm(im, (84, 176), (92, 232), w, 1.6, (B0, B1, B2, B2)); flat(im, w, -4, 1.6, SK, -1); cuff(im, w, -4, 1.6, A1, A2)
+    w = (190, 236); sleeve_(im, (88, 182), (78, 264), w, 1.5, (B0, B1, B2, B2), (A1, A2)); rest(im, place(*w, -4, 1.45, -1), SK, 1.45)
     return im
 
 

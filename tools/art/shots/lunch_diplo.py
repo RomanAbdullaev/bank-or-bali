@@ -1,5 +1,6 @@
 """«Человек с дипломатом»: стоит слишком ровно; вывеска банка в очках; катушки диктофона; сухой прямоугольник."""
 from shots.kit import *  # noqa: F401, F403
+from shots.arms import *  # noqa: F401, F403
 from chars import npc_diplo
 
 
@@ -13,8 +14,8 @@ def case(im, x, y, w, h):
 def s1(f=0):
     im = porch(f, 300); rain(im, f, 236, 60)
     m = Man(im, npc_diplo, 176, 14, 1.36, TAN, mirror=True).draw(talk=f in (1, 2), props=False)
-    m.arm(1, (366, 208), (368, 262), None); m.arm(-1, (150, 226), (156, 304), None)
-    case(im, 316, 236, 128, 70)
+    k = 1.36; w = (412, 230); sleeve_(im, (316, 188), (424, 262), w, k, TAN); sleeve_(im, (210, 188), (172, 270), (184, 352), k, TAN)
+    case(im, 316, 236, 128, 70); rest(im, place(*w, 178, k, 1), m.sk, k)
     rain(im, f + 2, 236, 30, 'b9c4d4')
     for i in range(5):                                     # капли с полей
         x = 178 + i * 40; y = 60 + (f * 13 + i * 19) % 60; part(im, [(x, y - 5), (x + 3, y + 1), (x, y + 5), (x - 3, y + 1)], '81b7e2')

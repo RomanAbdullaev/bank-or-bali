@@ -8,8 +8,9 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from pix import Img  # noqa: E402
 from planes import stroke  # noqa: E402
 from chars import valya  # noqa: E402
-from shots.common import SKINS, cutlet, finger, lay, layer, letters, part  # noqa: E402
-from shots.body import arm, at, axis, cuff, front, grip, torso  # noqa: E402
+from shots.common import SKINS, cutlet, lay, layer, letters, part  # noqa: E402
+from shots.arms import pinch_, place, sleeve_  # noqa: E402
+from shots.body import arm, at, torso  # noqa: E402
 from shots.cutlets import GREY, H, M1, M2, S0, S1, S2, S3, W, fork  # noqa: E402
 
 SK = SKINS[1]
@@ -37,7 +38,7 @@ def draw(f=0):
     a = part(im, [(192, 26), (212, 26), (236, 50, 1), (168, 50, 1)], '9e1e26'); part(im, [(212, 26), (236, 50), (214, 50)], '5b1018', a); part(im, [(170, 50), (202, 46), (234, 50), (202, 56)], 'fce497')
     # Валя за прилавком: дальняя рука опущена, туловище до прилавка
     px, py, k = 338, 2, 1.32
-    arm(im, (px + 112 * k, py + 116 * k), (px + 122 * k, 204), (px + 100 * k, 244), k, ('997d84', '6a4d58', '402b2f', '2a191c')); torso(im, px, py, k, 200, GREY[1], GREY[2])
+    sleeve_(im, (px + 106 * k, py + 124 * k), (px + 120 * k, 224), (px + 104 * k, 300), k, ('997d84', '6a4d58', '402b2f', '2a191c')); torso(im, px, py, k, 200, GREY[1], GREY[2])
     part(im, at(px, py, k, (29, 122, 1), (105, 122, 1), (102, 160, 1), (32, 160, 1)), '81b7e2')
     lay(im, layer(valya, px, py, k, tilt=-7, mood='solemn', talk=f in (1, 3)))
     # прилавок и противень
@@ -50,12 +51,12 @@ def draw(f=0):
     for i, x in enumerate((186, 210)):
         d = (3, 5, -3, -5)[(f + i) % 4]; stroke(im, [(x, 188), (x + d, 176), (x - d, 164), (x + d, 152)], 'eee2e6', 3, 1)
     # рука Вали: из плеча через прилавок, щипцы в кулаке
-    w = (310, 212)
-    arm(im, (px + 20 * k, py + 120 * k), (px + 8 * k, 228), w, k, GREY)
-    q = axis(*front(w, 184, k), 184, 1)
-    for b, c in ((-9, M1), (8, M2)):
-        stroke(im, q((-8, b * .3), (14, b), (32, b * .6)), '6a4d58', 8, 7); stroke(im, q((-8, b * .3), (14, b), (32, b * .6)), c, 5, 4)
-    grip(im, w, 184, k, SK, -1); cuff(im, w, 184, k, 'ffffff', 'c0a6ae')
+    w = (326, 204); sleeve_(im, (px + 28 * k, py + 124 * k), (398, 240), w, k, GREY, ('ffffff', 'c0a6ae')); q = place(*w, 182, k, -1)
+
+    def tongs():
+        for b, c in ((-7, M1), (10, M2)):
+            p = [(v[0], v[1]) for v in q((26, 2), (56, b), (86, b * .8 + 1))]; stroke(im, p, '6a4d58', 8, 7); stroke(im, p, c, 5, 4)
+    pinch_(im, q, SK, k, tongs)
     # вилки очереди
     for i, (x, y, a) in enumerate(((60, 226, -74), (440, 222, -104), (486, 236, -98))):
         fork(im, x, y - (0, 4, 7, 3)[(f + i) % 4], a, 1.15, 110)

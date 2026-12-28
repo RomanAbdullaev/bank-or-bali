@@ -10,7 +10,9 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from pix import Img  # noqa: E402
 from planes import stroke  # noqa: E402
 from chars import npc_kirill, npc_lesha, npc_snezh, npc_tolik  # noqa: E402
-from shots.body import arm, cuff, flat, torso  # noqa: E402
+from shots.body import torso  # noqa: E402
+from shots.arms import open_, place, sleeve_  # noqa: E402
+from shots.smoke import back_f  # noqa: E402
 from shots.canteen import hall, poster  # noqa: E402
 from shots.common import SKINS, cutlet, lay, layer, letters, part, star  # noqa: E402
 
@@ -19,7 +21,7 @@ HERO = ('8797b0', '5b6d89', '415069', '2f3749')
 BLACK = ('6a4d58', '402b2f', '2a191c', '161a26')
 
 
-def hero(im, f, sk):
+def hero(im, f, sk, lady=False):
     """Герой со спины: куртка, поднос перед собой, края подноса видны по бокам."""
     # поднос и что на нём
     part(im, [(160, 206, 1), (352, 206, 1), (362, 222, 1), (150, 222, 1)], '9e1e26'); part(im, [(150, 222, 1), (362, 222, 1), (360, 230, 1), (152, 230, 1)], '5b1018'); stroke(im, [(160, 207), (352, 207)], 'c03a5b', 2)
@@ -29,7 +31,9 @@ def hero(im, f, sk):
         d = (3, 5, -3, -5)[(f + i) % 4]; stroke(im, [(x, 192), (x + d, 184), (x - d, 176), (x + d, 168)], 'eee2e6', 2, 1)
     # руки уходят вперёд, под поднос
     for s in (1, -1):
-        arm(im, (256 + 44 * s, 176), (256 + 66 * s, 236), (256 + 52 * s, 262), .95, HERO)
+        sleeve_(im, (256 + 42 * s, 184), (256 + 60 * s, 240), (256 + 46 * s, 268), .95, HERO)
+    if lady:
+        return back_f(im, 256, 72, 1.0, sk, sway=(0, 3, 0, -3)[f])
     b = part(im, [(204, 300, 1), (200, 220), (202, 176), (222, 160), (256, 154), (290, 160), (310, 176), (312, 220), (308, 300, 1)], HERO[1])
     part(im, [(204, 300), (201, 220), (203, 178), (222, 162), (236, 160), (220, 190), (218, 300)], HERO[0], b); part(im, [(288, 160), (310, 176), (312, 220), (308, 300), (280, 300), (290, 220)], HERO[2], b)
     for p in ([(256, 170), (257, 220), (256, 300)], [(232, 186), (240, 206), (234, 236)], [(282, 186), (274, 206), (280, 236)]):
@@ -44,7 +48,7 @@ def hero(im, f, sk):
         stroke(im, p, '2a191c', 2, 1, h)
 
 
-def draw(f=0, skin=1):
+def draw(f=0, skin=1, lady=False):
     f, sk = int(f) % 4, SKINS[int(skin)]
     im = Img(W, H)
     hall(im, 256, 96, 120, 10, 392, 142)
@@ -57,7 +61,7 @@ def draw(f=0, skin=1):
         part(im, [(x, y + 3, 1), (x + 14, y, 1), (x + 15, y + 8, 1), (x + 1, y + 11, 1)], 'fce497')
     k = .92
     for c, x, y, col, kw in ((npc_snezh, 98, 72, ('c0588a', '9a3f6b'), dict(props=False, mood='sweet', tilt=6)), (npc_kirill, -14, 70, ('402b2f', '2a191c'), dict(props=False, mood='smirk', tilt=-5)),
-                             (npc_lesha, 294, 74, ('81b7e2', '456fa6'), dict(props=False, grin=True, tilt=-6)), (npc_tolik, 400, 66, ('402b2f', '2a191c'), dict(mirror=False, tilt=5, talk=True))):
+                             (npc_lesha, 294, 74, ('81b7e2', '456fa6'), dict(props=False, grin=True, tilt=-6)), (npc_tolik, 400, 66, ('402b2f', '2a191c'), dict(mirror=False, tilt=5, talk=True, badge=False))):
         torso(im, x, y, k, 214, *col); lay(im, layer(c, x, y, k, **kw))
     # столы
     for a, b in ((-20, 196), (322, 540)):
@@ -67,9 +71,9 @@ def draw(f=0, skin=1):
     # один хлопок Толика
     d = (0, 9, 16, 9)[f]
     for s in (-1, 1):
-        w = (460 + (24 + d) * s, 208); arm(im, (460 + 50 * s, 184), (460 + (64 + d / 2) * s, 218), w, k, BLACK)
-        flat(im, w, -90 - 18 * s, k, SKINS[1], -s); cuff(im, w, -90 - 18 * s, k, '6a4d58', '2a191c')
-    hero(im, f, sk)
+        w = (460 + (22 + d) * s, 204); sleeve_(im, (460 + 36 * s, 186), (460 + (60 + d / 2) * s, 236), w, k, BLACK)
+        open_(im, place(*w, -90 - 16 * s, .86, -s), SKINS[1], .86)
+    hero(im, f, sk, lady)
     return im
 
 

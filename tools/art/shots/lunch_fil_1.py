@@ -34,7 +34,7 @@ def drops():
     return [(x, y) for y in range(H) for x in range(W) if at(x, y) == RAIN and open_air(x, y)]
 
 
-def draw(f=0, skin=1):
+def draw(f=0, skin=1, lady=False):
     f, skin = int(f) % 4, int(skin)
     px = list(BASE)
     if f:
@@ -64,6 +64,9 @@ def draw(f=0, skin=1):
     im = Img(W, H)
     for i, c in enumerate(px):
         im.set(i % W, i // W, rgb(c))
+    if lady:                                   # тот же кадр, волосы собраны в хвост
+        from shots.arms import tail_
+        tail_(im, 455, 187, 1.05, [(436, 150), (491, 150), (489, 168), (478, 181), (464, 189), (446, 190), (436, 172)], (432, 165), f)
     return im
 
 

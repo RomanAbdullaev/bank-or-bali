@@ -10,10 +10,10 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from pix import Img  # noqa: E402
 from planes import stroke  # noqa: E402
 from chars import npc_tolik  # noqa: E402
-from shots.body import arm, cuff, flat  # noqa: E402
-from shots.common import SKINS, lay, layer, letters, part  # noqa: E402
+from shots.common import SKINS, lay, layer, part  # noqa: E402
+from shots.arms import open_, place, sleeve_  # noqa: E402
 from shots.porch import H, S0, S1, S2, S3, W, window, yard  # noqa: E402
-from shots.smoke import BLACK, NAVY, back, cig, wisp  # noqa: E402
+from shots.smoke import BLACK, NAVY, back, cig, stamp, wisp  # noqa: E402
 
 SK = SKINS[1]
 
@@ -41,7 +41,7 @@ def draw(f=0):
     leg(im, -1, u); leg(im, 1, -u)
     part(im, [(196, 130), (206, 104), (236, 92), (290, 92), (320, 104), (330, 130), (320, 160), (206, 160)], BLACK[1]); part(im, [(206, 108), (236, 94), (290, 94), (262, 102), (222, 112)], BLACK[0])
     x, y, k = 188, 88, 1.14
-    lay(im, layer(npc_tolik, x, y, k, tilt=-9 + (0, 2, 0, -2)[f], mood='stuck', talk=f in (1, 2)))
+    lay(im, layer(npc_tolik, x, y, k, tilt=-9 + (0, 2, 0, -2)[f], mood='stuck', talk=f in (1, 2), badge=False))
     part(im, [(x + 6, y + 126 * k, 1), (x + 124 * k, y + 126 * k, 1), (x + 122 * k, 250, 1), (x + 10, 250, 1)], BLACK[1])
     # перила: он лежит на них животом
     for px in (20, 132, 392, 498):
@@ -49,8 +49,8 @@ def draw(f=0):
     im.rect(0, 238, W, 13, S3); im.rect(0, 236, W, 5, 'b9c4d4')
     # ладони — боковины узкого окна
     for s in (-1, 1):
-        w = (262 + 82 * s, 196); arm(im, (262 + 56 * s, 214), (262 + 106 * s, 238), w, k, BLACK)
-        flat(im, w, -90 - 5 * s, k, SK, -s); cuff(im, w, -90 - 5 * s, k, BLACK[0], BLACK[2])
+        w = (262 + 84 * s, 200); sleeve_(im, (262 + 44 * s, 228), (262 + 112 * s, 256), w, k, BLACK)
+        open_(im, place(*w, -90 - 4 * s, k, -s), SK, k)
     # рама, которую видят все
     if f != 3:
         for a, b in (((190, 74), (334, 74)), ((190, 74), (190, 128)), ((334, 74), (334, 128))):
@@ -60,7 +60,7 @@ def draw(f=0):
     # зрители
     back(im, 58, 118, .98, SKINS[2], BLACK, cap=NAVY, collar=BLACK[2]); back(im, 450, 122, .98, SKINS[3], BLACK, cap=NAVY, collar=BLACK[2])
     for a, c in ((58, 118), (450, 122)):
-        letters(im, 'ОXРАНА', lambda u, v, a=a, c=c: (a - 40 + u, c + 104 + v), 3, 'debd52')
+        stamp(im, a, c + 102, 2, BLACK, 4)
     cig(im, (92, 176), (112, 170)); wisp(im, 114, 166, f, 90); cig(im, (416, 180), (396, 175)); wisp(im, 393, 171, f + 1, 90)
     return im
 

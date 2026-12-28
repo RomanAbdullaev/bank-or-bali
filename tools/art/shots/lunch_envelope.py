@@ -1,5 +1,6 @@
 """«Конверт под раковиной»: труба и угол конверта; рука над ним; веер сотен; смайлик; клиент-конверт."""
 from shots.wc import *  # noqa: F401, F403
+from shots.arms import *  # noqa: F401, F403
 from shots.common import note
 
 
@@ -31,15 +32,18 @@ def s2(f=0, skin=1):
     part(im, [(110, 224), (200, 206), (380, 206), (430, 226), (360, 252), (160, 252)], '161a26')
     env(im, 260, 184, 226, 98, -3, puffy=9)
     y = 84 + (0, 5, 9, 4)[f]
-    reach(im, (540, -40), (392, y), 1.6, sk, 'flat', deg=158, up=-1)
+    k = 1.5; w = (398, y); sleeve_(im, (640, -90), (508, -4), w, k, HERO, CUFF, HERO[3]); rest(im, place(*w, 154, k, -1), sk, k)
     return im
 
 
 def s3a(f=0, skin=1):
     im = new(); tiles(im); crack(im, 452, 30); sk = SKINS[int(skin)]
-    for i in range(6):
-        a = -62 + i * 24 + (0, 1, 0, -1)[f]; q = rot(256, 214, a); note(im, q((-24, -168), (24, -168), (22, -58), (-22, -58)))
-    limb(im, (250, 420), (236, 330), (256, 252), 1.6, HERO, sk, 'grip', -88, cuffc='eee2e6')
+    k = 1.5; h = (256, 216); w = hold_wrist(h, -128, k, 9); sleeve_(im, (470, 450), (364, 346), w, k, HERO, CUFF, HERO[3])
+
+    def money():
+        for i in range(6):
+            a = -62 + i * 24 + (0, 1, 0, -1)[f]; q = rot(256, 224, a); note(im, q((-24, -168), (24, -168), (13, 4), (-13, 4)))
+    hold(im, h, -90, -128, k, sk, money, 9)
     for i, (x, y) in enumerate(((120, 60), (74, 130), (430, 80), (396, 170))):
         glint(im, x, y, (0, 5, 9, 5)[(f + i) % 4], 'fce497')
     y = 210 + f * 12; part(im, [(230, y - 6), (234, y + 1), (230, y + 5), (226, y + 1)], '81b7e2')
@@ -47,7 +51,9 @@ def s3a(f=0, skin=1):
 
 
 def s3b(f=0, skin=1):
-    im = new(); tiles(im); sk = SKINS[int(skin)]; q = rot(256, 112, (-2, -1, -2, -3)[f])
+    im = new(); tiles(im); sk = SKINS[int(skin)]; q = rot(256, 112, (-2, -1, -2, -3)[f]); k = 1.5; Q = []
+    for s in (-1, 1):
+        w = (256 + 164 * s, 190); sleeve_(im, (256 + 390 * s, 400), (256 + 260 * s, 280), w, k, HERO, CUFF, HERO[3]); v = place(*w, 212 if s > 0 else -32, k, s); edge_back(im, v, sk, k); Q.append(v)
     P(im, q((-130, -100), (134, -100), (134, 108), (-130, 108)), INK); o = P(im, q((-134, -104), (130, -104), (130, 104), (-134, 104)), 'ffffff')
     for u in (-44, 44):
         stroke(im, q((u, -104), (u, 104)), 'd6c0c7', 3, 3, o)
@@ -56,8 +62,8 @@ def s3b(f=0, skin=1):
     for u in (-22, 22):
         stroke(im, q((u, -28), (u, -8)), '456fa6', 9, 7)
     stroke(im, q((-34, 14), (-16, 34), (12, 36), (34, 12)), '456fa6', 6, 5)
-    for s in (-1, 1):
-        reach(im, (256 + 250 * s, 330), (256 + 172 * s, 200), 1.5, sk, 'grip', deg=-90 - 40 * s, up=-s)
+    for v in Q:
+        edge_thumb(im, v, sk, k)
     return im
 
 

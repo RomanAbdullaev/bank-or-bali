@@ -1,51 +1,85 @@
-"""Палыч для кат-сцен: тот же человек, что на утверждённом портрете tools/art/hand/faces/palych.png, но плоскостями, чтобы менять размер, позу, выражение и пиджак."""
+"""Палыч для кат-сцен — рисунок дизайнера tools/art/hand/faces/palych.png, пиксель в пиксель. ЕГО ЛИЦО НЕ ПЕРЕРИСОВЫВАТЬ.
+
+Кадр берёт этот же рисунок в нужном масштабе (raster → shots.common.layer). Меняется только ткань пиджака: сцена «Пиджак для Палыча».
+Мимики нет: talk и blink рисунок не меняют; грустный рот ('flat') — тот же, что был в первых обедах (lunch_kit.palych).
+"""
+import math
 import os
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from pix import Img  # noqa: E402
-from planes import mask, plane, stroke  # noqa: E402, F401
-from chars import face  # noqa: E402
-from chars.face import *  # noqa: E402, F401, F403
+from pix import Img, load_png  # noqa: E402
 
-USES = (face,)
-SK = SKIN[1]
-EYES = ((52, 62, 50, 55, '456fa6'), (76, 86, 50, 80, '456fa6'))
-
-
-def draw(talk=False, blink=False, mood=None):
-    im = Img(128, 128)
-    return coat(im, talk, blink, mood)
-
-
-JACKETS = {None: BLACK, 'classic': (BLUE[1], '263b84', '222838', '161a26'), 'white': WHITE, 'motley': VIOL}
+raster = True
+USES = ()
+JACKETS = {'classic': ('456fa6', '263b84', '222838'), 'white': ('ffffff', 'eee2e6', 'c0a6ae'), 'motley': ('b0a0ff', '9b7bff', '7456b8')}
+DOTS = ('c03a5b', 'debd52', '8fe3a0', '81b7e2', 'e3775c')
+CLOTH = ('402b2f', '2a191c', '1c1117', '161a26')
+SAD = ('flat', 'shock', 'angry')
 jacket = None
 
 
-def coat(im, talk, blink, mood):
-    J = JACKETS[jacket]
-    body = cloth(im, [(2, 128, 1), (4, 108), (18, 96), (44, 88), (92, 88), (112, 96), (124, 108), (126, 128, 1)], J, ([(20, 128), (24, 112)], [(108, 128), (104, 112)], [(34, 104), (46, 112)]))
-    if jacket == 'motley':
-        for i in range(60):
-            x, y = 6 + i % 10 * 13 + i // 10 % 2 * 6, 88 + i // 10 * 8
-            plane(im, [(x, y - 4), (x + 4, y), (x, y + 4), (x - 4, y)], ('c03a5b', 'debd52', '8fe3a0', '81b7e2', 'e3775c')[i % 5], body)
-    neck(im, [(48, 80, 1), (90, 80, 1), (92, 98), (70, 112), (48, 98)], SK)
-    vol(im, [(44, 92, 1), (56, 98), (70, 112, 1), (66, 128, 1), (50, 128, 1)], WHITE, 5); vol(im, [(94, 92, 1), (84, 98), (70, 112, 1), (76, 128, 1), (90, 128, 1)], WHITE, 5); vol(im, [(64, 108, 1), (76, 108, 1), (79, 128, 1), (62, 128, 1)], RED, 5)
-    ear(im, 98, 48, 20, 1, SK)
-    f = head(im, [(40, 44), (43, 24), (56, 12), (74, 9), (92, 17), (100, 36), (100, 62), (96, 84), (82, 98), (62, 99), (46, 88), (39, 68)], SK, ((47, 68), (85, 66)), (62, 24))
-    ear(im, 39, 48, 19, -1, SK)
-    stroke(im, [(46, 88), (62, 95), (82, 93), (96, 80)], SK[4], 2, 1, f); stroke(im, [(54, 99), (70, 102), (86, 97)], SK[3], 3, 1); age(im, f, SK, 2, -4, 66)
-    eyes(im, (56, 51), (80, 51), SK, blink, mood, iris='456fa6', look=-1, bag=True)
-    brows(im, (55, 41), (81, 40), 'c0a6ae', 4, mood, 4, 8)
-    nose(im, 66, 46, 23, 8, SK, turn=-2)
-    mouth(im, 65, 80, 14, SK, f, talk, mood, 'grin')
-    hair(im, [(38, 50, 1), (35, 38), (39, 24), (46, 30), (44, 42)], GREY, (), 3); hair(im, [(94, 26), (102, 26), (107, 42), (101, 52, 1), (97, 40)], GREY, (), 4)
-    for i in range(6):                                     # зачёс
-        stroke(im, [(98 - i * 2, 22 + i), (80, 8 + i * 2.6), (56, 11 + i * 2.6), (44, 22 + i * 1.6)], ('eee2e6', 'c0a6ae', 'ffffff')[i % 3], 3 - i * .3, 1)
-    L = J
-    vol(im, [(44, 90, 1), (30, 98, 1), (34, 112, 1), (28, 114, 1), (56, 128, 1), (60, 126)], L, 4); vol(im, [(94, 90, 1), (110, 98, 1), (104, 112, 1), (110, 115, 1), (84, 128, 1), (80, 124)], L, 4)
-    im.rect(38, 112, 6, 5, 'debd52'); im.rect(39, 113, 2, 2, 'fce497')
+def draw(talk=False, blink=False, mood=None):
+    import lunch_kit
+    im = lunch_kit.palych(None, 'flat' if mood in SAD else None)
+    if jacket:
+        r = JACKETS[jacket]
+        for y in range(84, 128):
+            for x in range(128):
+                p = im.get(x, y)
+                if p is None or max(p[:3]) >= 90 or (p[0] > 70 and p[1] < 30):
+                    continue
+                v = sum(p[:3]); c = r[0 if v > 215 else 1 if v > 90 else 2]
+                if jacket == 'motley':
+                    j = y // 9; u, w = (x + j % 2 * 6) % 13 - 6, y % 9 - 4
+                    if abs(u) + abs(w) <= 3:
+                        c = DOTS[((x + j % 2 * 6) // 13 + j) % 5]
+                im.set(x, y, c)
     return im
+
+
+def below(m):
+    """Продолжение рисунка ниже его края: ворс ткани, рубашка, галстук и значок не обрываются по линейке."""
+    from shots.common import part
+    if m.y + 129 * m.k >= m.bottom:
+        return
+    im, k = m.im, m.k
+
+    def q(*p):
+        return [(m.x + a * k, m.y + b * k) + tuple(h) for a, b, *h in p]
+    if m.cloth is CLOTH:
+        for y in range(int(m.y + 127 * k), min(m.bottom, im.h)):
+            for x in range(max(0, int(m.x)), min(im.w, int(m.x + 128 * k))):
+                p = im.px[y * im.w + x]; p = p if isinstance(p, str) else p and '%02x%02x%02x' % tuple(p[:3])
+                if p == CLOTH[1] and (x // 2 * 7919 + y // 2 * 104729 + x // 2 * (y // 2) * 31) % 17 < 2:
+                    im.set(x, y, CLOTH[0])
+    o = part(im, q((53, 126, 1), (97, 126, 1), (90, 146), (77, 172, 1), (64, 148)), 'eee2e6'); part(im, q((88, 126), (97, 126), (90, 146), (77, 172), (80, 150)), 'd6c0c7', o)
+    t = part(im, q((70, 126, 1), (82, 126, 1), (87, 150), (78, 170, 1), (70, 152)), '820f0f', o); part(im, q((74, 126), (82, 126), (84, 148), (77, 162), (75, 146)), '9e1e26', t)
+    part(im, [(m.x + (25 + 6 * math.cos(i * math.tau / 12)) * k, m.y + (129 + 6 * math.sin(i * math.tau / 12)) * k) for i in range(12)], 'debd52', {(x, y) for y in range(int(m.y + 127.5 * k), im.h) for x in range(im.w)}); part(im, q((22, 127), (28, 127), (27, 130), (23, 130)), 'fff0d9')
+
+
+def scaled(im, k, at, w, h):
+    """Рисунок в масштабе k: at(x, y) — точка рисунка для точки кадра. Лесенки сглажены по правилу EPX, новых цветов нет."""
+    n, src = 4, [im.px, im.w, im.h]
+    for _ in range(2):
+        px, W, H = src; out = [None] * (W * H * 4)
+        for y in range(H):
+            for x in range(W):
+                p = px[y * W + x]; a = px[(y - 1) * W + x] if y else p; d = px[(y + 1) * W + x] if y < H - 1 else p
+                c = px[y * W + x - 1] if x else p; b = px[y * W + x + 1] if x < W - 1 else p
+                i = 2 * y * 2 * W + 2 * x
+                out[i] = a if c == a and c != d and a != b else p
+                out[i + 1] = b if a == b and a != c and b != d else p
+                out[i + 2 * W] = c if d == c and d != b and c != a else p
+                out[i + 2 * W + 1] = d if b == d and b != a and d != c else p
+        src = [out, W * 2, H * 2]
+    o = Img(w, h); px, W, H = src
+    for y in range(h):
+        for x in range(w):
+            u, v = at(x + .5, y + .5); i, j = int(u * n), int(v * n)
+            if u >= 0 and v >= 0 and i < W and j < H:
+                o.px[y * w + x] = px[j * W + i]
+    return o
 
 
 if __name__ == '__main__':

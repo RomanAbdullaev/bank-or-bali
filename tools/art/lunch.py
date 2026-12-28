@@ -39,7 +39,9 @@ def new_shots(names):
 
 def replace_shots(shots, new):
     new = {s[0]: s for s in new}                          # в имени сцены бывает подчёркивание (valya_mock): имя кадра — из списка
-    return [(s[0],) + tuple(new.pop(s[0].replace('_', '-'), s)[1:]) for s in shots] + list(new.values())
+    old = {s[0].replace('_', '-') + '-lady': s[0] + '-lady' for s in shots}
+    out = [(s[0],) + tuple(new.pop(s[0].replace('_', '-'), s)[1:]) for s in shots]
+    return out + [(old.get(n, n),) + tuple(s[1:]) for n, s in new.items()]
 
 
 SHOTS = replace_shots(SHOTS, new_shots(f[:-3] for f in os.listdir(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'shots'))

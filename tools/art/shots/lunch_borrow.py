@@ -1,18 +1,20 @@
 """«Сотка до зарплаты»: карманы наружу, монета на ладони, купюра среди расписок, два пустых кармана, спина «ОХРАНА»."""
 from shots.kit import *  # noqa: F401, F403
+from shots.arms import *  # noqa: F401, F403
 from chars import npc_tolik
 from shots.common import note
-from shots.smoke import cap
+from shots.smoke import cap, stamp
 
 
 def s1(f=0):
     im = porch(f, 330)
-    m = Man(im, npc_tolik, 176, 18 + (0, 1, 2, 1)[f], 1.36, BLACK, tilt=-7).draw(talk=f in (1, 2)); cap(im, m.x, m.y, m.k, m.tilt, -2, 4, -6)
+    m = Man(im, npc_tolik, 176, 18 + (0, 1, 2, 1)[f], 1.36, BLACK, tilt=-7).draw(talk=f in (1, 2), badge=False); cap(im, m.x, m.y, m.k, m.tilt, -2, 4, -6)
     for s in (-1, 1):                                      # вывернутые карманы: он тянет их за уголки
-        e, w = (263 + 122 * s, 212), (263 + 104 * s, 176)
-        m.arm(s, e, w, None); x = 263 + 62 * s
-        o = part(im, [(x - 13, 178, 1), (x + 13, 178, 1), (x + 20, 216), (x, 228), (x - 19, 215)], CREAM); part(im, [(x + 3, 178), (x + 13, 178), (x + 20, 216), (x + 4, 226)], 'd6c0c7', o); stroke(im, [(x - 6, 188), (x - 5, 212)], 'd6c0c7', 2, 1, o)
-        hand(im, 'grip', (263 + 104 * s, 180), 180 if s > 0 else 0, 1.2, m.sk, s * -1); body.cuff(im, (263 + 104 * s, 180), 0, 1.36, BLACK[0], BLACK[2])
+        k = 1.25; g = 176 if s > 0 else 4; w = aim((263 + 40 * s, 218), g, k, s, (54, 4)); sleeve_(im, (263 + 54 * s, 192), (263 + 134 * s, 242), w, k, BLACK); x = 263 + 28 * s
+
+        def lining():
+            o = part(im, [(x - 19 * s, 186, 1), (x + 19 * s, 186, 1), (x + 19 * s, 206), (x + 23 * s, 226, 1), (x - 2 * s, 224), (x - 16 * s, 208)], CREAM); part(im, [(x + 5, 186), (x + 19, 186), (x + 17, 210), (x + 10, 226), (x + 4, 212)], 'd6c0c7', o); stroke(im, [(x - 8, 190), (x + 2 * s, 208), (x + 16 * s, 222)], 'c0a6ae', 2, 1, o); stroke(im, [(x - 22, 185), (x + 22, 185)], INK, 5, 5)
+        pinch_(im, place(*w, g, k, s), m.sk, k, lining)
     im.rect(0, 238, W, 62, '2f3749'); im.rect(0, 234, W, 6, 'b9c4d4')
     # всё богатство на перилах
     stroke(im, [(210, 228), (232, 231)], GOLD, 5); part(im, [(196, 227), (204, 220), (213, 226), (206, 234)], GOLD); part(im, [(201, 227), (205, 224), (209, 227), (205, 230)], '2f3749'); stroke(im, [(226, 231), (226, 236)], GOLD, 3)
@@ -25,10 +27,10 @@ def s1(f=0):
 
 def s2(f=0):
     im = porch(f, 360)
-    m = Man(im, npc_tolik, 34, 16, 1.6, BLACK, tilt=9).draw(mood='sad', blink=f == 3, talk=f in (1, 2)); cap(im, m.x, m.y, m.k, m.tilt, 0, 4, 4)
-    m.arm(-1, (66, 268), (104, 216 + (0, 1, 2, 1)[f]), 'flat', -14)
-    w = (330, 214); m.arm(1, (264, 262), w, 'cup', -4)
-    coin(im, 388, 186 + (0, -1, -2, -1)[f], 20); glint(im, 378, 176, (0, 4, 7, 3)[f])
+    m = Man(im, npc_tolik, 34, 16, 1.6, BLACK, tilt=9).draw(mood='sad', blink=f == 3, talk=f in (1, 2), badge=False); cap(im, m.x, m.y, m.k, m.tilt, 0, 4, 4)
+    k = 1.5; w = (92, 250 + (0, 1, 2, 1)[f]); sleeve_(im, (74, 218), (30, 300), w, k, BLACK); rest(im, place(*w, -26, k, -1), m.sk, k)
+    w = (322, 226); sleeve_(im, (196, 218), (250, 292), w, k, BLACK); open_(im, place(*w, -6, k, -1), m.sk, k)
+    y = 204 + (0, -1, -2, -1)[f]; coin(im, 362, y, 20); glint(im, 352, y - 10, (0, 4, 7, 3)[f])
     return im
 
 
@@ -45,25 +47,25 @@ def s3a(f=0):
     y = (18, 26, 34, 26)[f]
     note(im, [(258, y), (318, y + 6), (306, y + 126), (246, y + 120)])
     # пальцы Толика заталкивают сотню: рука сверху, со стороны хозяина куртки
-    body.arm(im, (420, -60), (392, 0), (338, y + 14), 1.6, BLACK); hand(im, 'point', (338, y + 14), 158, 1.6, SKINS[1], -1); body.cuff(im, (338, y + 14), 158, 1.6, BLACK[0], BLACK[2])
+    k = 1.5; w = aim((286, y + 56), 146, k, 1); sleeve_(im, (560, -150), (450, -36), w, k, BLACK); point2(im, place(*w, 146, k, 1), SKINS[1], k)
     o = P(im, [(118, 148), (402, 148), (418, 300), (102, 300)], '402b2f'); P(im, [(118, 148), (402, 148), (403, 164), (117, 164)], '6a4d58', o)
     for i in range(24):
         im.rect(124 + i * 12, 170, 7, 2, 'debd52')
-    P(im, [(196, 186), (324, 186), (326, 226), (194, 226)], GOLD); P(im, [(199, 189), (321, 189), (323, 223), (197, 223)], '2a191c'); say(im, 'ОXРАНА', 260, 198, 4, GOLD, True)
+    stamp(im, 260, 196, 4, BLACK, 3)
     return im
 
 
-def s3b(f=0, skin=1):
+def s3b(f=0, skin=1, lady=False):
     """Двое с пустыми карманами, как в зеркале."""
     im = porch(f, 512, None); sk = SKINS[int(skin)]
     im.rect(0, 238, W, 62, '222838')
-    m = Man(im, npc_tolik, 34, 26, 1.24, BLACK, tilt=6).draw(mood='sad', talk=f == 2); cap(im, m.x, m.y, m.k, m.tilt, 0, 4, 5)
-    back(im, 400, 34, 1.2, sk)
+    m = Man(im, npc_tolik, 34, 26, 1.24, BLACK, tilt=6).draw(mood='sad', talk=f == 2, badge=False); cap(im, m.x, m.y, m.k, m.tilt, 0, 4, 5)
+    hero_back(im, 400, 34, 1.2, sk, lady, f)
     for x0, c, h in ((113, BLACK, SKINS[1]), (400, HERO, sk)):
         for s in (-1, 1):
-            d = (0, 2, 0, -2)[(f + (x0 > 200)) % 4]; body.arm(im, (x0 + 58 * s, 170), (x0 + 96 * s, 206), (x0 + 80 * s, 198), 1.15, c, folds=False)
-            x = x0 + 42 * s; o = part(im, [(x - 12, 196, 1), (x + 12, 196, 1), (x + 18 + d, 232), (x + d, 246), (x - 17 + d, 232)], CREAM); part(im, [(x + 2, 196), (x + 12, 196), (x + 18 + d, 232), (x + 3 + d, 244)], 'd6c0c7', o)
-            hand(im, 'grip', (x0 + 82 * s, 198), 180 if s > 0 else 0, 1.0, h, -s)
+            d = (0, 2, 0, -2)[(f + (x0 > 200)) % 4]; k = 1.02; g = 176 if s > 0 else 4; w = aim((x0 + 36 * s, 230), g, k, s, (54, 4)); sleeve_(im, (x0 + 46 * s, 186), (x0 + 100 * s, 244), w, 1.08, c, CUFF if c is HERO else None)
+            x = x0 + 26 * s; o = part(im, [(x - 17 * s, 200, 1), (x + 17 * s, 200, 1), (x + 17 * s, 220), (x + 19 * s, 238, 1), (x - 2 * s, 237 + d), (x - 15 * s, 222)], CREAM); part(im, [(x + 5, 200), (x + 17, 200), (x + 15, 222), (x + 9, 238), (x + 4, 226)], 'd6c0c7', o); stroke(im, [(x - 20, 199), (x + 20, 199)], c[3], 5, 5)
+            pinch_(im, place(*w, g, k, s), h, k, lambda: None)
     for y in range(6, 236, 16):
         im.rect(255, y, 3, 9, 'fce497')
     return im
@@ -72,7 +74,7 @@ def s3b(f=0, skin=1):
 def s3c(f=0):
     im = porch(f, 340)
     back(im, 236, 34, 1.5, SKINS[1], BLACK, cap=NAVY, collar=BLACK[2])
-    P(im, [(152, 196), (320, 196), (318, 238), (154, 238)], GOLD); P(im, [(156, 200), (316, 200), (314, 234), (158, 234)], '2a191c'); say(im, 'ОXРАНА', 236, 206, 5, GOLD, True)
+    stamp(im, 236, 190, 3, BLACK, 6)
     puff(im, 372, 90 - f * 2, 40 + f); puff(im, 446, 50 - f * 3, 30 + f, ('8797b0', '6f82a0', '5b6d89'))
     stroke(im, [(286, 116), (306, 120), (330, 108)], 'b9c4d4', 6, 14)
     return im
