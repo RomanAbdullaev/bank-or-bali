@@ -1,5 +1,6 @@
 """«Кофейная гуща»: угол за бисером; Гадалка с протянутой ладонью; пять рисунков на дне; глаз над донышком."""
 from shots.cafe import *  # noqa: F401, F403
+from shots.arms import *  # noqa: F401, F403
 from chars import npc_fortune
 
 G = '3a1a16'
@@ -36,7 +37,7 @@ def s2(f=0):
     im = new('161a26')
     for x in range(8, W, 32):
         im.rect(x, 0, 14, 214, '222838')
-    part(im, oval(70, 130, 190, 130), '402b2f'); part(im, oval(70, 136, 120, 86), '6c2418'); beads(im, (454, 480, 506), f); m = Man(im, npc_fortune, 134, 8, 1.42, RED, 2, tilt=-4).draw(talk=f in (1, 2), blink=f == 3); table(im, 220, VIOL + ('3f3170',)); candle(im, 66, 236, 1.3, f); d = (0, 4, 7, 3)[f]; m.arm(1, (330, 262), (366 + d, 206), 'cup', -14); m.arm(-1, (142, 256), (188, 238), 'flat', 2); return im
+    part(im, oval(70, 130, 190, 130), '402b2f'); part(im, oval(70, 136, 120, 86), '6c2418'); beads(im, (454, 480, 506), f); m = Man(im, npc_fortune, 134, 8, 1.42, RED, 2, tilt=-4).draw(talk=f in (1, 2), blink=f == 3); table(im, 220, VIOL + ('3f3170',)); candle(im, 66, 236, 1.3, f); d = (0, 4, 7, 3)[f]; k = 1.38; C = (RED[0], RED[2]); w = (194, 248); limb2(im, (178, 192), (138, 260), w, k, RED, False, 0, C); rest(im, place(*w, 2, k, -1), m.sk, k); w = (362 + d, 216); limb2(im, (288, 192), (316, 268), w, k, RED, False, 0, C); open_(im, place(*w, -14, k, -1), m.sk, k); return im
 
 
 def grounds(im, pts, w=6, o=None):
@@ -82,7 +83,7 @@ def s3b(f=0):
     for x in range(8, W, 32):
         im.rect(x, 0, 14, 214, '222838')
     beads(im, (12, 38), f); m = Man(im, npc_fortune, 104, 10, 1.42, RED, 2, tilt=-10).draw(mood='side' if f % 3 else 'smirk', blink=False); table(im, 220, VIOL + ('3f3170',)); candle(im, 430, 242, 1.3, f, True); x, y = 170, 122; q = rot(x, y, -14)
-    part(im, oval(x, y, 50, 47), '6a4d58'); part(im, oval(x - 2, y - 2, 48, 45), 'ffffff'); part(im, oval(x + 4, y + 4, 38, 35), 'eee2e6'); p = oval(x, y, 27, 25); stroke(im, p + p[:1], 'c0a6ae', 5, 5); p = oval(x - 2, y - 2, 46, 43, 30); stroke(im, p + p[:1], '81b7e2', 3, 3); m.arm(-1, (76, 240), (100, 176), 'grip', -62); m.arm(1, (300, 256), (258, 238), 'flat', 176, -1); return im
+    part(im, oval(x, y, 50, 47), '6a4d58'); part(im, oval(x - 2, y - 2, 48, 45), 'ffffff'); part(im, oval(x + 4, y + 4, 38, 35), 'eee2e6'); p = oval(x, y, 27, 25); stroke(im, p + p[:1], 'c0a6ae', 5, 5); p = oval(x - 2, y - 2, 46, 43, 30); stroke(im, p + p[:1], '81b7e2', 3, 3); k = 1.36; C = (RED[0], RED[2]); w = (90, 176); limb2(im, (142, 198), (72, 256), w, k, RED, False, 0, C); rest(im, place(*w, -48, k, -1), m.sk, k, None, 0, 6); w = (264, 246); limb2(im, (256, 194), (306, 262), w, k, RED, False, 0, C); rest(im, place(*w, 178, k, 1), m.sk, k); return im
 
 
 SHOTS = {'1': s1, '2': s2, '3b': s3b}
