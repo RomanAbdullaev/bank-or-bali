@@ -38,6 +38,14 @@ def draw(talk=False, blink=False, mood=None):
     return im
 
 
+
+def pin(m, on):
+    """Значок на лацкане: у рисунка он там, где в кадре начинается рукав, поэтому переезжает ближе к вороту."""
+    from shots.common import part
+    im, k = m.im, m.k; e = lambda x, y, r: [(m.x + (x + r * math.cos(i * math.tau / 14)) * k, m.y + (y + r * math.sin(i * math.tau / 14)) * k) for i in range(14)]
+    part(im, e(25, 129, 7.5), m.cloth[1]); part(im, e(39, 126, 5.4), 'ae6942'); part(im, e(38.6, 125.4, 4.8), 'debd52'); part(im, e(37.4, 124, 2.2), 'fff0d9')
+
+
 def below(m):
     """Продолжение рисунка ниже его края: ворс ткани, рубашка, галстук и значок не обрываются по линейке."""
     from shots.common import part

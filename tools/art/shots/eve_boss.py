@@ -4,11 +4,13 @@ from shots.arms import *  # noqa: F401, F403
 from shots.lunch_diplo import case
 from chars import npc_snezh, palych_v, npc_cyborg
 
+MAUVE = ('e7a3b8', 'c96a90', '9a3f6b', '6a2a4c')            # пиджак Снежаночки — тон в тон с портретом
+
 
 def pair(im, f, shock=False):
     for x in (130, 386):
         seat(im, x, 46, 238, 260)
-    P(im, [(0, 0), (0, 0), (0, 0)], INK); a = Man(im, palych_v, 60, 10, 1.36, BLACK, tilt=0 if shock else 6).draw(mood='shock' if shock else 'laugh'); b = Man(im, npc_snezh, 282, 14, 1.34, PINK, tilt=(0, 3, 5, 3)[f] if shock else -5, nail='c03a5b').draw(props=False, talk=f in (1, 2), mood='sweet' if shock else 'sly'); return a, b
+    P(im, [(0, 0), (0, 0), (0, 0)], INK); a = Man(im, palych_v, 60, 10, 1.36, BLACK, tilt=0 if shock else 6).draw(mood='shock' if shock else 'laugh'); b = Man(im, npc_snezh, 282, 14, 1.34, MAUVE, tilt=(0, 3, 5, 3)[f] if shock else -5, nail='c03a5b').draw(props=False, talk=f in (1, 2), mood='sweet' if shock else 'sly'); return a, b
 
 
 def s1(f=0):
@@ -28,9 +30,9 @@ def s1(f=0):
 
 
 def s2(f=0):
-    im = new('263b84'); a, b = pair(im, f); k = 1.3; v = (206, 192); w = (308, 186); limb2(im, (194, 190), (182, 266), v, k, palych_v.CLOTH, False, 0, ('ffffff', 'd6c0c7')); limb2(im, (350, 190), (346, 262), w, k, PINK, False, 0, (PINK[0], PINK[2])); bucket(im, 256, 300, 96, 92); heap(im, 256, 212, 48, 28, .9, 4)
+    im = new('263b84'); a, b = pair(im, f); k = 1.3; v = (206, 192); w = (308, 186); arm_(a, 1, (232, 262), (226, 330)); arm_(b, -1, (300, 254), (300, 330)); bucket(im, 256, 300, 96, 92); arm_(a, -1, (96, 268), v, k, ('ffffff', 'd6c0c7')); arm_(b, 1, (424, 258), w, k, (MAUVE[0], MAUVE[2])); heap(im, 256, 212, 48, 28, .9, 4)
     # его ладонь накрыла её
-    rest(im, place(*w, 178, k, -1), b.sk, k, 'c03a5b'); rest(im, place(*v, -2, k, 1), a.sk, k)
+    rest(im, place(*w, 178, k, 1), b.sk, k, 'c03a5b'); rest(im, place(*v, -2, k, -1), a.sk, k)
     for i, x in enumerate((222, 240, 262, 284, 296)):
         corn(im, x, 210 + i % 2 * 3, .95)
     y = 134 - f * 6; part(im, [(256, y + 14, 1), (240, y - 3), (248, y - 13), (256, y - 6), (264, y - 13), (272, y - 3)], 'c03a5b'); return im
@@ -47,11 +49,11 @@ def s3a(f=0):
                 c = im.px[v * W + u]
                 if c and c[:3] in T:
                     im.set(u, v, T[c[:3]])
-    k = 1.3; pale = ('ffffff', 'eee2e6', 'c0a6ae', '997d84'); limb2(im, (204, 190), (226, 256), (214, 330), k, palych_v.CLOTH, False); w = (132, 238); limb2(im, (112, 190), (88, 262), w, k, palych_v.CLOTH, False, 0, ('ffffff', 'd6c0c7')); rest(im, place(*w, -24, k, -1), pale, k)
-    g = (-84, -96, -106, -94)[f]; w = (470, 134); limb2(im, (412, 190), (470, 236), w, k, PINK, False, 0, (PINK[0], PINK[2])); open_(im, place(*w, g, k, -1), b.sk, k, 'c03a5b'); r = (318, 262); limb2(im, (348, 192), (364, 262), r, k, PINK, False, 0, (PINK[0], PINK[2]))
+    k = 1.3; pale = ('ffffff', 'eee2e6', 'c0a6ae', '997d84'); arm_(a, 1, (232, 262), (226, 330)); w = (134, 238); arm_(a, -1, (74, 272), w, k, ('ffffff', 'd6c0c7')); rest(im, place(*w, -24, k, -1), pale, k)
+    g = (-84, -96, -106, -94)[f]; w = (470, 134); arm_(b, 1, (474, 238), w, k, (MAUVE[0], MAUVE[2])); open_(im, place(*w, g, k, -1), b.sk, k, 'c03a5b'); arm_(b, -1, (312, 252), (276, 300), k)
     for i in range(12):
         u = i * 47 % 240 + 130; v = 30 + i * 53 % 190; corn(im, u, v + (0, 2, 3, 2)[(f + i) % 4], 1.3)
-    bucket(im, 252, 312, 88, 76); rest(im, place(*r, 186, k, 1), b.sk, k, 'c03a5b'); return im
+    bucket(im, 252, 312, 88, 76); return im
 
 
 def s3b(f=0):

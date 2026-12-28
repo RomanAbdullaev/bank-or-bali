@@ -14,7 +14,7 @@ def s1(f=0):
 
 def s2(f=0):
     im = new(); bank(im, f, 130, False); rain(im, f, 140, 40); im.rect(0, 150, W, 14, WOOD[1]); im.rect(0, 150, W, 3, WOOD[0]); im.rect(0, 178, W, 14, WOOD[1]); im.rect(0, 178, W, 3, WOOD[0])
-    m = Man(im, npc_bum, 28, 2, 1.62, BROWN, tilt=5).draw(talk=f in (1, 2)); im.rect(0, 238, W, 62, WOOD[2]); im.rect(0, 236, W, 4, WOOD[0])
+    m = Man(im, npc_bum, 28, 2, 1.62, BROWN, tilt=5).draw(talk=f in (1, 2)).hang('l'); im.rect(0, 238, W, 62, WOOD[2]); im.rect(0, 236, W, 4, WOOD[0])
     for x in (50, 75):                                     # в глазах вывеска
         a, b = m.pt(x, 54); im.rect(int(a) - 6, int(b) - 3, 12, 5, '161a26'); im.rect(int(a) - 4, int(b) - 1, 8, 2, '8fe3a0')
     d = (0, 14, 28, 12)[f]; part(im, oval(424, 236, 66, 10), 'b86640'); k = 1.5; w = (316 + d, 224); sleeve_(im, (196, 206), (250 + d * .4, 284), w, k, BROWN); rest(im, place(*w, 2, k, 1), m.sk, k)

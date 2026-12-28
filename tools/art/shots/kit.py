@@ -146,6 +146,7 @@ class Man:
     def __init__(self, im, char, x, y, k, cloth, sk=1, tilt=0, mirror=False, bottom=300, nail=None, clip=None):
         self.im, self.char, self.x, self.y, self.k, self.cloth, self.sk = im, char, x, y, k, cloth, SKINS[sk] if isinstance(sk, int) else sk
         self.tilt, self.mirror, self.bottom, self.nail, self.clip = tilt, mirror, bottom, nail, clip
+        im.men = getattr(im, 'men', []) + [self]             # по этому списку рукав сам находит плечо (arms.owner)
         if getattr(char, 'raster', False) and cloth[1] == '402b2f':
             self.cloth = char.CLOTH                        # ткань — тон в тон с рисунком дизайнера
 
@@ -170,6 +171,13 @@ class Man:
         self.torso().head(**kw)
         if getattr(self.char, 'raster', False):
             self.char.below(self)
+        return self
+
+    def hang(self, sides='lr'):
+        """Просто опущенные руки: l — левая в кадре, r — правая. Без них плечо портрета обрезано и торчит углом."""
+        from shots.arms import arm_, joint
+        for s in [(-1, 1)['lr'.index(c)] for c in sides]:
+            x, y = joint(self, s); arm_(self, s, (x + 5 * s * self.k, y + 62 * self.k), (x + 1 * s * self.k, y + 136 * self.k))
         return self
 
     def sh(self, s):

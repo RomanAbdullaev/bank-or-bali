@@ -246,7 +246,7 @@ namespace BankOrBali.View
                         g.PreviewEnding(key, pass % 2 == 0, causes[pass]);
                         for (int k = 1; ; k++)
                         {
-                            if (seen.Add(g.Scene.Pic + "|" + g.Scene.Pages[0])) yield return LunchShot(root, $"end-{key}-{pass}{pick}-{k}");
+                            if (seen.Add(g.HeroPic(g.Scene.Pic, root.HasArt) + "|" + g.Scene.Pages[0])) yield return LunchShot(root, $"end-{key}-{pass}{pick}-{k}");
                             if (g.Scene.Choices.Count > 1) { picks = g.Scene.Choices.Count; g.Choose(pick); }
                             else if (g.GameOver) break;
                             else g.Choose(0);

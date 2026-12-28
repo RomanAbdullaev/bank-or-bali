@@ -85,7 +85,7 @@ def s3c(f=0):
     im = new(); bank(im)
     b = (0, 1, 0, 0)[f]
     for c, x, y, k, cl, sk, m in ((granny, 236, 62, 1.12, RED, 1, 'flat'), (npc_zaven, 330, 46, 1.14, WHITE, 2, 'side'), (npc_masha, 424, 56, 1.1, GREEN, 1, 'side')):
-        Man(im, c, x, y + b, k, cl, sk, tilt=6, mirror=c is not npc_masha).draw(mood=m)
+        Man(im, c, x, y + b, k, cl, sk, tilt=6, mirror=c is not npc_masha).draw(mood=m).hang('lr')
     # прищепка у бабушки не нужна: она держит нос
     P(im, [(176, 0), (206, 0), (206, 300), (176, 300)], '6c2418'); P(im, [(0, 0), (178, 0), (178, 300), (0, 300)], '94432e')
     for x in (50, 110):

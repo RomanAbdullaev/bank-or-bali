@@ -21,7 +21,7 @@ def s1(f=0):
 
 def cyb(im, x, y, k, f, o=None, red=False, wet=True):
     t = Img(W, H); m = Man(t, npc_cyborg, x, y, k, BLACK, tilt=-3).draw(talk=f in (1, 2), blink=red); c = (x + 124 * k, y + 104 * k); K = 1.02 * k; brolly(t, x + 122 * k, y + 14 * k, 1.05 * k, RED, False)
-    w = hold_wrist(c, -106, K, 4); limb2(t, (x + 106 * k, y + 148 * k), (x + 142 * k, y + 184 * k), w, K, BLACK, False, 0, (BLACK[0], BLACK[2])); hold(t, c, -90, -106, K, SKINS[1], lambda: stroke(t, [(x + 122 * k, y + 10 * k), (x + 125 * k, y + 142 * k)], INK, 5 * k, 5 * k), 4); lay(im, t, o)
+    w = hold_wrist(c, -106, K, 4); arm_(m, -1, (x - 6 * k, y + 170 * k), (x + 2 * k, y + 220 * k)); arm_(m, 1, (x + 150 * k, y + 176 * k), w, K); hold(t, c, -90, -106, K, SKINS[1], lambda: stroke(t, [(x + 122 * k, y + 10 * k), (x + 125 * k, y + 142 * k)], INK, 5 * k, 5 * k), 4); lay(im, t, o)
     return m
 
 

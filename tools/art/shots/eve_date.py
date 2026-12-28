@@ -27,7 +27,7 @@ def s2(f, who, lady=False):
         im.rect(x - 1, 0, 2, 70, '263b84')
     seat(im, 150, 70, 250, 240); seat(im, 390, 70, 230, 240, ('6f55b8', '5b1018', '3a1a16', '2a191c')); c, cl = (npc_date_f, SKY) if who == 'f' else (npc_date_m, GREEN)
     t = Img(W, H); hero_back(t, 386, 44, 1.24, SKINS[1], lady, f); lay(im, tint(t, ('161a26', '222838', '2a191c', '3a1a16'))); P(im, [(256, 210), (296, 210), (302, 300), (250, 300)], WOOD[1]); P(im, [(250, 204), (302, 204), (302, 216), (250, 216)], WOOD[0])
-    m = Man(im, c, 62, 14, 1.4, cl, tilt=(4, 5, 6, 5)[f]).draw(talk=f in (1, 2), blink=f == 3); limb2(im, (338 if lady else 328, 196), (344, 262), (296, 224), 1.24, ('2f3749', '222838', '161a26'), False)
+    m = Man(im, c, 62, 14, 1.4, cl, tilt=(4, 5, 6, 5)[f]).draw(talk=f in (1, 2), blink=f == 3).hang('l'); limb2(im, (338 if lady else 328, 196), (344, 262), (296, 224), 1.24, ('2f3749', '222838', '161a26'), False)
     k = 1.36; w = (250, 214); limb2(im, (222, 190), (206, 258), w, k, cl, False, 0, (cl[0], cl[2])); rest(im, place(*w, -2, k, 1), SKINS[1], k, None, (0, 1, 2, 1)[f]); return im
 
 

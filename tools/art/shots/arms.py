@@ -69,7 +69,10 @@ def bent(s, w, l1, l2, side=1):
 
 
 def limb2(im, s, e, w, k, c, slim=True, plaid=0, cuff=None, light=(-.5, -.85)):
-    """Рука от плеча до запястья. slim — тонкая голая, иначе рукав."""
+    """Рука от плеча до запястья. slim — тонкая голая, иначе рукав. Рукав человека из кадра сам крепится к плечу портрета."""
+    m = None if slim or plaid else owner(im, s, k, c)
+    if m:
+        return arm_(m[0], m[1], e, w, k, cuff)
     r = (10.5, 11.2, 9.6, 8.6, 9.2, 6.2) if slim else (15, 15, 14, 13, 13, 10.5)
     m = lambda a, b, t: (a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t)
     # локоть скруглён: ось проходит чуть внутри угла
@@ -196,6 +199,75 @@ def sleeve_(im, s, e, w, k, c, cuff=None, rim=None):
     if rim:
         limb2(im, s, e, w, k * 1.14, (rim,) * 3, False)
     return limb2(im, s, e, w, k, c, False, 0, cuff or (c[0], c[2]))
+
+
+_TOP = {}
+
+
+def owner(im, s, k, c):
+    """Чей это рукав: человек с той же тканью, чьё плечо рядом с точкой s."""
+    best = None
+    for m in getattr(im, 'men', ()):
+        if m.cloth[1] == c[1] and m.k >= .8 and not m.char.__name__.endswith('kirill'):
+            for d in (-1, 1):
+                j = joint(m, d); r = math.hypot(j[0] - s[0], j[1] - s[1]) / m.k
+                if r < 27 and (best is None or r < best[2]):
+                    best = (m, d, r)
+    return best
+
+
+def joint(m, s):
+    """Плечевой сустав, посчитанный по самому портрету: s = -1 — левое в кадре, 1 — правое. Рукав продолжает линию плеча, а не растёт из груди."""
+    n = m.char.__name__
+    if n not in _TOP:
+        try:
+            g = m.char.draw(props=False)
+        except TypeError:
+            g = m.char.draw()
+        a, b = extent(m.char); r = []
+        for x in (a + 10, b - 11):
+            y = 127
+            while y > 60 and g.px[y * 128 + x]:
+                y -= 1
+            r.append((x, y + 1))
+        _TOP[n] = r
+    x, y = _TOP[n][(s > 0) != bool(m.mirror)]; x = 128 - x if m.mirror else x
+    return (m.x + x * m.k, m.y + (y + 15.5) * m.k)
+
+
+def arm_(m, s, e, w, k=None, cuff=None, clip=None, c=None, end=None, light=(-.5, -.85)):
+    """Рука от плеча портрета: тень на корпусе, рукав той же ткани, шов проймы, складки у локтя. e — локоть, w — запястье.
+    end — рукав кончается на этой доле пути к локтю, дальше голая рука. Рисовать ОБЕ руки, даже если кисть спрятана."""
+    im = m.im; k = k or m.k; c = c or m.cloth; S = joint(m, s); K = m.k
+    mid = lambda a, b, t: (a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t)
+    P_ = [(*S, 16.5 * K), (*mid(S, e, .45), 15.5 * K), (*mid(mid(S, e, .9), mid(e, w, .1), .5), 14 * K), (*mid(e, w, .4), 12.8 * k), (*w, 10.5 * k)]
+    cl = {tuple(int(z[i:i + 2], 16) for i in (0, 2, 4)) for z in c[:3]}
+    hx = lambda p: None if p is None else tuple(int(p[i:i + 2], 16) for i in (0, 2, 4)) if isinstance(p, str) else tuple(p[:3])
+    on = {(i % im.w, i // im.w) for i, p in enumerate(im.px) if hx(p) in cl}; on = on if clip is None else on & clip
+    if s < 0 and hasattr(m.char, 'pin'):                   # значок рисунка попал под пройму — переколот на лацкан
+        m.char.pin(m, on)
+    tube(im, [(x - s * 2.4 * K, y + 2.8 * K, r) for x, y, r in P_], (c[2],) * 3, clip=on)   # тень рукава ложится только на ткань корпуса
+    if end:
+        limb2(im, S, e, w, k, m.sk); E = mid(S, e, end); o = tube(im, [P_[0], (*mid(S, e, end * .55), 15.5 * K), (*E, 14.5 * K)], c, light, lo=-.55, hi=.62, clip=clip)
+        n = math.hypot(e[0] - S[0], e[1] - S[1]) or 1; u = ((e[0] - S[0]) / n, (e[1] - S[1]) / n); q = lambda a, b: (E[0] + u[0] * a * K - u[1] * b * K, E[1] + u[1] * a * K + u[0] * b * K, 1)
+        o |= part(im, [q(-1, -15), q(13, -16), q(13, 16), q(-1, 15)], c[1], clip) or set(); stroke(im, [q(12, -15)[:2], q(12, 15)[:2]], c[2], 3 * K, 3 * K)
+    else:
+        o = tube(im, P_, c, light, lo=-.42, hi=.62, clip=clip)
+    if getattr(m.char, 'raster', False) and c is m.char.CLOTH:   # ворс пиджака Палыча — и на рукаве
+        for x, y in o:
+            if (x // 2 * 7919 + y // 2 * 104729 + x // 2 * (y // 2) * 31) % 17 < 2 and hx(im.px[y * im.w + x]) == hx(c[1]):
+                im.set(x, y, c[0])
+    d = -s; r = 16 * K; L = [(S[0] + d * r * math.cos(t), S[1] + r * math.sin(t)) for t in (-1.0, -.6, -.15, .3, .7)]
+    stroke(im, L, c[2], 1.1 * K, 1, clip)                  # пройма
+    if not end:                                            # складки на сгибе
+        x, y = mid(mid(S, e, .9), mid(e, w, .1), .5); u = (S[0] + w[0] - 2 * e[0], S[1] + w[1] - 2 * e[1]); n = math.hypot(*u) or 1; u = (u[0] / n, u[1] / n)
+        if n > 60:
+            for t, l in ((-.75, 17), (.3, 11)):
+                v = (-u[0] * math.cos(t) + u[1] * math.sin(t), -u[0] * math.sin(t) - u[1] * math.cos(t)); p = (x + u[0] * 14 * K, y + u[1] * 14 * K); stroke(im, [p, (p[0] + v[0] * l * K, p[1] + v[1] * l * K)], c[2], 2.2 * K, 1, o)
+        if cuff:
+            n = math.hypot(w[0] - e[0], w[1] - e[1]) or 1; u = ((w[0] - e[0]) / n, (w[1] - e[1]) / n); R = 11 * k; q = lambda a, b: (w[0] + u[0] * a * k - u[1] * b, w[1] + u[1] * a * k + u[0] * b, 1)
+            z = part(im, [q(-4, -R), q(3, -R), q(3, R), q(-4, R)], cuff[0], clip); v = 1 if u[0] >= 0 else -1; part(im, [q(-4, v * R * .35), q(3, v * R * .35), q(3, v * R), q(-4, v * R)], cuff[1], z)
+    return o
 
 
 def pinch_(im, q, sk, k, obj, nail=None):

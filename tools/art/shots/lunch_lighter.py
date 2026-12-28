@@ -24,7 +24,7 @@ def s1(f=0):
 
 def s2(f=0):
     im = porch(f, 340)
-    m = Man(im, npc_rimma, 98, 4, 1.72, RED, tilt=-8, nail='c03a5b').draw(mood='duel', blink=f == 3, props=False)
+    m = Man(im, npc_rimma, 98, 4, 1.72, RED, tilt=-8, nail='c03a5b').draw(mood='duel', blink=f == 3, props=False).hang('l')
     k = 1.5; w = aim((342, 188), -104, k, 1, (48, 4)); sleeve_(im, (270, 224), (356, 330), w, k, RED); q = place(*w, -104, k, 1)
     fan(im, q, m.sk, k, (((20, -8), (30, -10), (28, -3)), ((23, -4), (36, -6), (35, 1)), ((24, 0), (40, -3), (42, 3))), None); digit(im, [p[:2] for p in q((10, 7), (26, 13), (43, 9))], m.sk, 4.4 * k, 3.4 * k, 'c03a5b')
     # мундштук в камеру: чем ближе, тем толще

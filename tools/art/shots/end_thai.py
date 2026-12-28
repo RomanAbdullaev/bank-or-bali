@@ -1,4 +1,5 @@
 """Концовка «Таиланд»."""
+from shots.friends import *  # noqa: F401, F403
 from shots.ends import *  # noqa: F401, F403
 from shots.food import dish, mash, patty
 from chars import npc_match_f
@@ -31,10 +32,12 @@ def s2(f=0, skin=1):
     P(im, [(330, 0), (390, 0), (510, 214), (260, 214)], '9e1e26'); P(im, [(340, 30), (500, 30), (500, 122), (340, 122)], INK); P(im, [(346, 36), (494, 36), (494, 116), (346, 116)], '6f55b8'); say(im, 'ШОУ', 420, 46, 8, 'fce497', True); say(im, 'УНИКАЛЬНО', 420, 96, 3, 'f8a6b8', True)
     for i in range(12):
         part(im, oval(340 + i * 14.4, (30, 122)[i % 2], 4, 4, 8), 'ffffff' if (i + f) % 3 else 'debd52')
-    m = Man(im, npc_match_f, 92, 6, 1.4, VIOL, 3, tilt=(3, 5, 3, 1)[f]).draw(talk=f in (1, 2)); table(im, 220, VIOL + ('3f3170',)); m.arm(-1, (82, 262), (130, 240), 'flat', 4); m.arm(1, (320, 250), (346, 192), 'grip', -40)
-    for i, c in enumerate(('c03a5b', 'debd52', '8fe3a0')):
-        x = 396 + i * 4; p = oval(382 + i * 17, 178 + i * 7, 19, 13); stroke(im, p + p[:1], c, 6, 6)
-    reach(im, (560, 320), (482, 232), 1.4, SKINS[int(skin)], 'cup', deg=196, up=-1); return im
+    m = Man(im, npc_match_f, 92, 6, 1.4, YELL, 3, tilt=(3, 5, 3, 1)[f]).draw(talk=f in (1, 2)); table(im, 220, VIOL + ('3f3170',)); k = 1.34; w = (142, 250); sleeve_(im, (128, 194), (96, 264), w, k, YELL); rest(im, place(*w, 4, k, -1), m.sk, k, '9e1e26'); w = aim((378, 168), -24, k, -1, (52, 4)); sleeve_(im, (230, 194), (268, 270), w, k, YELL)
+
+    def rings():
+        for i, c in enumerate(('f8a6b8', 'debd52', '8fe3a0')):
+            p = oval(388 + i * 12, 184 + i * 7, 18, 13); stroke(im, p + p[:1], c, 6, 6)
+    pinch_(im, place(*w, -24, k, -1), m.sk, k, rings, '9e1e26'); w = (474, 248); sleeve_(im, (640, 390), (556, 308), w, k, HERO, CUFF); open_(im, place(*w, 192, k, 1), SKINS[int(skin)], k); return im
 
 
 def s3(f=0):

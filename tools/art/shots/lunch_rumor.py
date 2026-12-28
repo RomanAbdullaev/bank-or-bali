@@ -23,7 +23,7 @@ def s1(f=0):
     P(im, [(24, 30), (170, 26), (170, 120), (24, 124)], '3a1a16'); P(im, [(30, 36), (164, 32), (164, 114), (30, 118)], '2a191c'); say(im, 'МЕНЮ', 98, 44, 4, GOLD, True)
     for i, w in enumerate((62, 50, 70, 44)):
         im.rect(42, 74 + i * 10, w, 3, CREAM); im.rect(134, 74 + i * 10, 18, 3, GOLD)
-    m = Man(im, valya, 176, 6, 1.4, V, tilt=6).draw(talk=f in (1, 2))
+    m = Man(im, valya, 176, 6, 1.4, V, tilt=6).draw(talk=f in (1, 2)).hang('l')
     counter(im, 196)
     for x, c, d in ((70, 'debd52', 'fce497'), (212, 'ae6942', 'cd8d59'), (400, '9e1e26', 'c03a5b')):
         part(im, oval(x, 222, 64, 20), STEEL[3]); part(im, oval(x, 220, 58, 16), INK); o = part(im, oval(x, 221, 54, 14), c); part(im, oval(x - 12, 218, 26, 6), d, o); steam(im, x, 204, f, 40, 'd6c0c7')
@@ -53,7 +53,7 @@ def s2(f, sign):
         o = part(im, oval(135, 78, 74, 15), 'debd52'); part(im, oval(130, 74, 60, 9), 'fce497', o); o = part(im, [(100, 76, 1), (102, 48), (120, 34), (150, 34), (168, 48), (172, 76, 1), (136, 84)], 'debd52'); part(im, [(150, 34), (168, 48), (172, 76), (150, 82)], 'cd8d59', o); part(im, [(100, 62), (136, 70), (171, 62), (172, 76), (136, 84), (100, 76)], '9e1e26', o)
     else:
         o = part(im, [(98, 84, 1), (100, 58), (118, 42), (146, 40), (168, 54), (174, 84, 1), (136, 78)], '456fa6'); part(im, [(146, 40), (168, 54), (174, 84), (154, 80)], '263b84', o); part(im, [(102, 60), (120, 45), (140, 43), (118, 58)], '81b7e2', o); part(im, [(104, 80), (80, 80), (50, 90), (60, 98), (100, 94), (140, 88)], '263b84'); im.rect(132, 38, 10, 5, '81b7e2')
-    m = Man(im, valya, 250, 0, 1.64, V, tilt=-11).draw(talk=f in (1, 3), mood='wink' if f == 2 else None)
+    m = Man(im, valya, 250, 0, 1.64, V, tilt=-11).draw(talk=f in (1, 3), mood='wink' if f == 2 else None).hang('r')
     counter(im, 236)
     x, y = 306, 160
     k = 1.5; w = (270, 196); sleeve_(im, (294, 212), (236, 276), w, k, V); rest(im, place(*w, -64 + (0, 2, 0, -2)[f], k, -1), m.sk, k)

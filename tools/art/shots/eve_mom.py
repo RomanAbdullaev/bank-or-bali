@@ -57,7 +57,7 @@ def s3a(f=0, skin=1, lady=False):
         P(im, [(x0 - 8, 18), (x0 + 208, 18), (x0 + 208, 238), (x0 - 8, 238)], 'eee2e6'); im.rect(x0 - 16, 236, 232, 12, 'd6c0c7'); im.rect(x0 - 16, 248, 232, 4, '161a26')
     a = P(im, [(20, 26), (220, 26), (220, 230), (20, 230)], 'debd52'); b = P(im, [(292, 26), (492, 26), (492, 230), (292, 230)], 'debd52'); part(im, oval(60, 40, 90, 70), 'fce497', a); part(im, oval(450, 40, 90, 70), 'fce497', b)
     sk = SKINS[int(skin)]; o = Img(W, H); k = 1.05; c = (157, 100); w = hold_wrist(c, -118, k, 8); hero_back(o, 114, 54, 1.06, sk, lady, f); limb2(o, (158 if lady else 166, 186), (202, 222), w, k, HERO, False, 0, CUFF); hold(o, c, -82, -118, k, sk, lambda: phone(o, 156, 98, 20, 58, 8), 8); lay(im, o, a)
-    o = Img(W, H); m = Man(o, npc_mom, 312, 44, 1.14, PINK, tilt=-4, mirror=True).draw(talk=f in (1, 2)); k = 1.14; c = (342, 112); w = hold_wrist(c, -58, k, 7); limb2(o, (340, 184), (304, 224), w, k, PINK, False, 0, (PINK[0], PINK[1])); hold(o, c, -96, -58, k, SKINS[1], lambda: handset(o, c, -96, 1.0, 1), 7); lay(im, o, b)
+    o = Img(W, H); m = Man(o, npc_mom, 312, 44, 1.14, PINK, tilt=-4, mirror=True).draw(talk=f in (1, 2)).hang('r'); k = 1.14; c = (342, 112); w = hold_wrist(c, -58, k, 7); limb2(o, (340, 184), (304, 224), w, k, PINK, False, 0, (PINK[0], PINK[1])); hold(o, c, -96, -58, k, SKINS[1], lambda: handset(o, c, -96, 1.0, 1), 7); lay(im, o, b)
     p = [(178, 120), (214, 150), (256, 162), (296, 154), (322, 142)]; stroke(im, p, '161a26', 3, 3); i = f; glint(im, (p[i][0] + p[i + 1][0]) / 2, (p[i][1] + p[i + 1][1]) / 2, 9, 'fce497'); rain(im, f, 236, 30, x0=226, x1=290); rain(im, f, 300, 30, y0=250); return im
 
 

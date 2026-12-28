@@ -27,7 +27,7 @@ def s1(f=0):
 
 def crowd(im, f, mood=None):
     for i, (c, x, y, cl, sk) in enumerate(((npc_friend2, -8, 60, TEAL, 1), (npc_date_m, 76, 48, GREEN, 1), (npc_match_f, 330, 44, YELL, 3), (npc_crunch, 424, 62, GREEN, 1))):
-        Man(im, c, x, y - ((0, 2, 0, 2)[(f + i) % 4] if mood else 0), .84, cl, sk, tilt=(5, 4, -4, -5)[i], mirror=x > 200).draw(mood=mood, blink=f == i)
+        Man(im, c, x, y - ((0, 2, 0, 2)[(f + i) % 4] if mood else 0), .84, cl, sk, tilt=(5, 4, -4, -5)[i], mirror=x > 200).draw(mood=mood, blink=f == i).hang('' if c.__name__.endswith('friend2') else 'lr')
 
 
 def s2(f=0):
@@ -42,7 +42,7 @@ def s2(f=0):
 def s3a(f=0):
     im = new(); panels(im, 206); tank(im, 402, 78, 98, 84, f, 1, True, .74); hang(im, 256, 4, 60, '80432e', 206, 200)
     for i, (c, x, y, cl, sk) in enumerate(((npc_friend2, 4, 56, TEAL, 1), (npc_date_m, 310, 52, GREEN, 1))):
-        n = Man(im, c, x, y, .88, cl, sk, tilt=4).draw(mood='laugh'); k = .84; e = (0, 3, 5, 2)[(f + i) % 4]; c = (x + 112, 86 - e); w = hold_wrist(c, -122, k, 13); limb2(im, (x + 96, 170), (x + 146, 186), w, k, cl, False, 0, (cl[0], cl[2])); hold(im, c, -90, -122, k, n.sk, lambda: mug(im, c[0], c[1] + 16, .86), 13, None, False)
+        n = Man(im, c, x, y, .88, cl, sk, tilt=4).draw(mood='laugh').hang('' if c.__name__.endswith('friend2') else 'l'); k = .84; e = (0, 3, 5, 2)[(f + i) % 4]; c = (x + 112, 86 - e); w = hold_wrist(c, -122, k, 13); limb2(im, (x + 96, 170), (x + 146, 186), w, k, cl, False, 0, (cl[0], cl[2])); hold(im, c, -90, -122, k, n.sk, lambda: mug(im, c[0], c[1] + 16, .86), 13, None, False)
     m = Man(im, npc_guest, 128, 8, 1.38, RED, tilt=-4).draw(mood='laugh' if f % 2 else None); table(im, 216); d = (0, 4, 7, 3)[f]; k = 1.34; c = (346, 92 - d); w = hold_wrist(c, -118, k, 18); limb2(im, (274, 192), (384, 244), w, k, RED, False, 0, (RED[0], RED[2])); steam(im, 346, 52 - d, f, 30); hold(im, c, -90, -118, k, m.sk, lambda: mug(im, 346, 122 - d, 1.7), 18, None, False)
     q = rot(112, 238, -6); P(im, q((-76, -30), (80, -30), (80, 34), (-76, 34)), INK); P(im, q((-80, -34), (76, -34), (76, 30), (-80, 30)), CREAM); stroke(im, q((-66, -10), (66, -10), (66, 20), (-66, 20), (-66, -10)), 'c03a5b', 3, 3); a = q((0, -2))[0]; say(im, 'ОПЛАЧЕНО', a[0], a[1], 3, 'c03a5b', True, -6); a = q((-70, -28))[0]; say(im, 'СЧЕТ', a[0], a[1], 2, '997d84', False, -6); return im
 

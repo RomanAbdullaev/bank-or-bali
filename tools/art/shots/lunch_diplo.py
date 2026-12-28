@@ -24,7 +24,7 @@ def s1(f=0):
 
 def s2(f=0):
     im = porch(f, 512, None)
-    k = 2.3; m = Man(im, npc_diplo, 72, -58, k, TAN, tilt=-3).draw(props=False)
+    k = 2.3; m = Man(im, npc_diplo, 72, -58, k, TAN, tilt=-3).draw(props=False).hang('lr')
     for a, b in ((40, 57), (65, 84)):                      # вывеска банка в стёклах
         p = [m.pt(a, 48), m.pt(b, 48), m.pt(b - 2, 59), m.pt(a + 3, 59)]; P(im, p, NIGHT); x, y = p[0]
         n = 'БАНК'; im.rect(x + 2, y + 5, 36, 15, '3c4a31'); say(im, n, x + 21, y + 8, 2, '8fe3a0', True)

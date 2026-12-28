@@ -55,7 +55,7 @@ def s3a(f=0):
 
 def s3b(f=0, skin=1, lady=False):
     im = new(); bank(im, f, 170, False); sk = SKINS[int(skin)]; P(im, [(0, 20), (214, 20), (214, 300), (0, 300)], '9e1e26'); P(im, [(0, 34), (200, 34), (200, 206), (0, 206)], 'fce497'); awning(im, 0, 232)
-    m = Man(im, npc_zaven, 26, 36, 1.16, WHITE, 2, tilt=8).draw(talk=f in (1, 2), blink=True); im.rect(0, 212, 222, 9, 'b86640'); im.rect(0, 212, 222, 3, 'e3775c'); im.rect(0, 221, 214, 79, '9e1e26')
+    m = Man(im, npc_zaven, 26, 36, 1.16, WHITE, 2, tilt=8).draw(talk=f in (1, 2), blink=True).hang('l'); im.rect(0, 212, 222, 9, 'b86640'); im.rect(0, 212, 222, 3, 'e3775c'); im.rect(0, 221, 214, 79, '9e1e26')
     k = 1.12; w = (152, 116 + (0, 6, 0, 0)[f]); sleeve_(im, (144, 182), (196, 208), w, k, WHITE); rest(im, place(*w, 206, k, -1), m.sk, k)
     x = 300 + f * 3; b = f % 2 * 2                          # двойник идёт мимо
     o = part(im, [(x - 36, 262, 1), (x - 42, 150), (x - 30, 126), (x, 116), (x + 30, 126), (x + 42, 150), (x + 38, 262, 1)], HERO[1]); part(im, [(x + 12, 120), (x + 30, 126), (x + 42, 150), (x + 38, 262), (x + 16, 262)], HERO[2], o); stroke(im, [(x + 6, 126), (x + 8, 258)], HERO[3], 2, 2, o)

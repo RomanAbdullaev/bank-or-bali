@@ -54,7 +54,7 @@ def s2(f=0):
     for i in range(12):
         a = math.radians(i * 30 + f * 3); P(im, [(452, 28), (452 + 620 * math.cos(a), 28 + 620 * math.sin(a)), (452 + 620 * math.cos(a + .24), 28 + 620 * math.sin(a + .24))], '2f3749')
     part(im, oval(452, 28, 54, 54), 'debd52'); part(im, oval(452, 28, 40, 40), 'fce497'); part(im, oval(452, 28, 24, 24), 'ffffff')
-    m = Man(im, npc_host, 206, 8, 1.44, YELL, tilt=-6).draw(talk=f in (1, 2)); d = (0, 4, 7, 3)[f]; k = 1.4; c = (110 + d, 204); w = hold_wrist(c, 198, k, 10); limb2(im, (242, 200), (246, 272), w, k, YELL, False, 0, (YELL[0], YELL[2]))
+    m = Man(im, npc_host, 206, 8, 1.44, YELL, tilt=-6).draw(talk=f in (1, 2)).hang('r'); d = (0, 4, 7, 3)[f]; k = 1.4; c = (110 + d, 204); w = hold_wrist(c, 198, k, 10); limb2(im, (242, 200), (246, 272), w, k, YELL, False, 0, (YELL[0], YELL[2]))
     for i, (x, y) in enumerate(((236, 210), (330, 230), (372, 200), (290, 246))):
         glint(im, x, y, (0, 5, 9, 4)[(f + i) % 4])
     hold(im, c, -104, 198, k, m.sk, lambda: mike(im, 86 + d, 108, 2.5, -14), 10); return im

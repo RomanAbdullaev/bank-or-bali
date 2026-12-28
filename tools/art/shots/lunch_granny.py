@@ -35,7 +35,7 @@ def s3a(f=0, skin=1, lady=False):
     im = new('161a26'); sk = SKINS[int(skin)]
     for r, c in ((230, '222838'), (164, '2f3749'), (110, '3c4a31')):
         part(im, oval(270, 170, r * 1.15, r * .8), c)
-    m = Man(im, granny, 8, 4, 1.44, RED, tilt=9).draw(props=False, talk=f in (1, 2)); hero_back(im, 430, 44, 1.3, sk, lady, f)
+    m = Man(im, granny, 8, 4, 1.44, RED, tilt=9).draw(props=False, talk=f in (1, 2)).hang('l'); hero_back(im, 430, 44, 1.3, sk, lady, f)
     k = 1.3; h = (356, 218); sleeve_(im, (376, 192), (392, 268), h, k, HERO, CUFF); edge_back(im, place(*h, 196, k, 1), sk, k)
     d = (0, 3, 6, 3)[f]; g = (174 + d, 134); sleeve_(im, (156, 188), (208, 254), g, 1.36, RED)
     at = phone(im, 282, 176, 88, 136, 0, 'ffffff'); P(im, [at(0, 0), at(1, 0), at(1, .36), at(0, .36)], '3c4a31'); a = at(.5, .18); shake(im, a[0], a[1], 1.0); glint(im, 304, 134, (0, 6, 10, 5)[f])
@@ -49,7 +49,7 @@ def s3a(f=0, skin=1, lady=False):
 def s3b(f=0):
     im = new(); hall(im)
     for c, x, y, k, cl, sk, kw in ((npc_bum, 410, 64, .9, BROWN, 1, {'mood': 'side'}), (npc_zaven, 300, 52, 1.0, WHITE, 2, {'blink': f == 2})):
-        Man(im, c, x, y, k, cl, sk, tilt=5).draw(**kw)
+        Man(im, c, x, y, k, cl, sk, tilt=5).draw(**kw).hang('lr')
     P(im, [(0, 0), (52, 0), (52, 300), (0, 300)], '80432e'); im.rect(48, 0, 5, 300, 'b86640')
     m = Man(im, granny, 82, 6, 1.46, RED, tilt=(-4, -4, -6, -4)[f]).draw(props=False, mood='angry', talk=f in (1, 2))
     # руки скрещены: правая поверх левой
