@@ -200,7 +200,7 @@ namespace BankOrBali.View
                         for (int k = 1; ; k++)
                         {
                             left.Remove(g.Scene.Pic);
-                            if (seen.Add(g.Scene.Pic + "|" + g.Scene.Pages[0])) yield return LunchShot(root, $"eve-{id}-{pass}{pick}-{k:00}");
+                            if (seen.Add(g.HeroPic(g.Scene.Pic, root.HasArt) + "|" + g.Scene.Pages[0])) yield return LunchShot(root, $"eve-{id}-{pass}{pick}-{k:00}");
                             if (g.AtSleep) break;
                             if (g.CookStep != null) g.Choose(g.Scene.Choices.FindIndex(c => (c.Label == g.CookStep) == (pass == 0)));
                             else if (g.Scene.Choices.Count > 1) { picks = g.Scene.Choices.Count; g.Choose(pick); }

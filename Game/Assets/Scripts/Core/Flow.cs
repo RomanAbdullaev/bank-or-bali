@@ -52,6 +52,15 @@ namespace BankOrBali.Core
                 return S.Hero.Face != null && S.Hero.Face.Length == 3 && int.TryParse(S.Hero.Face.Substring(1), out int i) && i < all.Length ? all[i].ToString() : "1";
             }
         }
+        /// <summary>Какой вариант кадра показать этому герою: &lt;кадр&gt;-lady — героиня, -s1 … -s4 — тон кожи; нет варианта — общий кадр.</summary>
+        public string HeroPic(string pic, Func<string, bool> has)
+        {
+            string skin = "-s" + HeroSkin;
+            if (S.Hero.Gender == "f")
+                foreach (var p in new[] { pic + "-lady", pic + "-lady" + skin })
+                    if (has(p + "_0")) return p;
+            return has(pic + "_0") ? pic : pic + skin;
+        }
         private JNode St => C.S;
         private int Price => C.N["baliPrice"].Int;
 

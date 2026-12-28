@@ -48,6 +48,18 @@ namespace BankOrBali.Tests
             Assert.That(g.SalaryCut, Is.EqualTo(pick == 1));
         }
 
+        [TestCase("eve-pyramid-1", "f", "f01", "eve-pyramid-1-lady")]
+        [TestCase("eve-pyramid-1", "m", "m00", "eve-pyramid-1")]
+        [TestCase("eve-debt-1", "f", "f03", "eve-debt-1-lady-s3")]
+        [TestCase("eve-debt-1", "m", "m00", "eve-debt-1-s3")]
+        [TestCase("eve-board-3a", "f", "f01", "eve-board-3a-s1")]
+        [TestCase("eve-bday-2", "f", "f01", "eve-bday-2")]
+        public void PictureFollowsHero(string pic, string gender, string face, string want)
+        {
+            string dir = Path.Combine(Application.dataPath, "Art", "Gen", "Scenes");
+            Assert.That(Start(gender, face).HeroPic(pic, s => File.Exists(Path.Combine(dir, s + ".png"))), Is.EqualTo(want));
+        }
+
         [Test]
         public void HeroSkinFollowsFace()
         {

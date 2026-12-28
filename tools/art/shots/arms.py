@@ -1,0 +1,133 @@
+"""Рука по анатомии: одна плавная форма, свет по объёму. Кисти рисуются под кадр."""
+import math
+
+from shots.kit import *  # noqa: F401, F403
+from shots.smoke import back_f
+from planes import curve
+INKS='2a191c'
+
+
+def tube(im,pts,c,light=(-.45,-.9),lo=-.5,hi=.5,clip=None,plaid=0,edge=None,deep=None):
+    """pts — (x, y, радиус) по оси; c — свет, основной, тень. Возвращает маску."""
+    ax=curve([p[:2] for p in pts],closed=False,step=1.0); L=[0]
+    for a,b in zip(ax,ax[1:]): L.append(L[-1]+math.hypot(b[0]-a[0],b[1]-a[1]))
+    # радиус — по ближайшей опорной точке оси
+    idx=[min(range(len(ax)),key=lambda i:(ax[i][0]-p[0])**2+(ax[i][1]-p[1])**2) for p in pts]; idx[0]=0; idx[-1]=len(ax)-1
+    R=[]
+    j=0
+    for i in range(len(ax)):
+        while j<len(idx)-2 and i>idx[j+1]: j+=1
+        t=(i-idx[j])/max(1,idx[j+1]-idx[j]); t=max(0,min(1,t)); t=t*t*(3-2*t); R.append(pts[j][2]+(pts[j+1][2]-pts[j][2])*t)
+    best={}
+    for i in range(0,len(ax)):
+        x,y=ax[i]; r=R[i]
+        for v in range(int(y-r)-1,int(y+r)+2):
+            for u in range(int(x-r)-1,int(x+r)+2):
+                d=math.hypot(u+.5-x,v+.5-y)/r
+                if d<=1 and 0<=u<im.w and 0<=v<im.h and (clip is None or (u,v) in clip) and d<best.get((u,v),(9,))[0]: best[(u,v)]=(d,i)
+    n=math.hypot(*light); lx,ly=light[0]/n,light[1]/n
+    for (u,v),(d,i) in best.items():
+        x,y=ax[i]; r=R[i]; s=((u+.5-x)*lx+(v+.5-y)*ly)/r
+        col=c[0] if hi<s<.86 else c[2] if s<lo else c[1]
+        if edge and s<-.8: col=edge
+        if plaid:
+            a,b=ax[max(0,i-2)],ax[min(len(ax)-1,i+2)]; tx,ty=b[0]-a[0],b[1]-a[1]; q=math.hypot(tx,ty) or 1; off=(-(u+.5-x)*ty+(v+.5-y)*tx)/q
+            if i>2 and 4<L[i]%(plaid*24)<4+plaid*4 or i>0 and abs(off-r*.35)<plaid*1.6 : col=INKS
+        im.set(u,v,col)
+    return set(best)
+
+
+def digit(im,pts,sk,w=6,tip=4.2,nail=None,shade=True):
+    """Палец: сустав, сгибы, кончик. Тень только снизу, без обводки кругом."""
+    n=len(pts); P_=[(x,y,w+(tip-w)*i/(n-1)) for i,(x,y) in enumerate(pts)]
+    o=tube(im,[(x+.6,y+1.4,r) for x,y,r in P_],(sk[3],)*3); o|=tube(im,P_,(sk[0],sk[1],sk[1]),light=(-.3,-1),hi=.35)
+    for a,b,c_ in zip(P_,P_[1:],P_[2:]):                      # сгиб сустава — короткая чёрточка
+        dx,dy=c_[0]-a[0],c_[1]-a[1]; q=math.hypot(dx,dy) or 1; stroke(im,[(b[0]-dy/q*b[2]*.1,b[1]+dx/q*b[2]*.1),(b[0]-dy/q*b[2]*.75,b[1]+dx/q*b[2]*.75)],sk[2],1,1,o)
+    if nail:
+        a,b=pts[-2],pts[-1]; q=math.hypot(b[0]-a[0],b[1]-a[1]); ux,uy=(b[0]-a[0])/q,(b[1]-a[1])/q; part(im,[(b[0]+ux*tip*.95,b[1]+uy*tip*.95),(b[0]-uy*2.4,b[1]+ux*2.4),(b[0]-ux*2.5,b[1]-uy*2.5),(b[0]+uy*2.4,b[1]-ux*2.4)],nail,o)
+    return o
+
+
+def mass(im,pts,sk,lit=(),dark=()):
+    """Тыл кисти или ладонь одной массой."""
+    o=part(im,pts,sk[1]); 
+    if lit: part(im,lit,sk[0],o)
+    if dark: part(im,dark,sk[2],o)
+    return o
+
+
+def place(x, y, deg, k, up=1):
+    """Точки кисти: u — от запястья к пальцам, v — в сторону большого пальца. up=1 — большой по часовой стрелке от направления пальцев."""
+    c, s = math.cos(math.radians(deg)), math.sin(math.radians(deg))
+    return lambda *p: [(x + (a * c - b * up * s) * k, y + (a * s + b * up * c) * k) + tuple(h) for a, b, *h in p]
+
+
+def bent(s, w, l1, l2, side=1):
+    """Локоть по длине плечевой части и предплечья: длина не меняется, когда рука движется."""
+    dx, dy = w[0] - s[0], w[1] - s[1]; d = max(1, min(math.hypot(dx, dy), l1 + l2 - 1)); a = (l1 * l1 - l2 * l2 + d * d) / (2 * d); h = math.sqrt(max(0, l1 * l1 - a * a)); n = math.hypot(dx, dy) or 1
+    return (s[0] + dx / n * a - dy / n * h * side, s[1] + dy / n * a + dx / n * h * side)
+
+
+def limb2(im, s, e, w, k, c, slim=True, plaid=0, cuff=None, light=(-.5, -.85)):
+    """Рука от плеча до запястья. slim — тонкая голая, иначе рукав."""
+    r = (10.5, 11.2, 9.6, 8.6, 9.2, 6.2) if slim else (15, 15, 14, 13, 13, 10.5)
+    m = lambda a, b, t: (a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t)
+    # локоть скруглён: ось проходит чуть внутри угла
+    o = tube(im, [(*s, r[0] * k), (*m(s, e, .42), r[1] * k), (*m(m(s, e, .9), m(e, w, .1), .5), r[2] * k), (*m(e, w, .34), r[4] * k), (*w, r[5] * k)], c, light, plaid=plaid * k if plaid else 0, lo=-.5)
+    if cuff:
+        n = math.hypot(w[0] - e[0], w[1] - e[1]) or 1; u = ((w[0] - e[0]) / n, (w[1] - e[1]) / n); R = (r[5] + .8) * k; q = lambda a, b: (w[0] + u[0] * a * k - u[1] * b, w[1] + u[1] * a * k + u[0] * b, 1)
+        z = part(im, [q(-4, -R), q(3, -R), q(3, R), q(-4, R)], cuff[0]); part(im, [q(-4, R * .35 if u[0] >= 0 else -R), q(3, R * .35 if u[0] >= 0 else -R), q(3, R if u[0] >= 0 else -R * .35), q(-4, R if u[0] >= 0 else -R * .35)], cuff[1], z)
+    return o
+
+
+def deg(a, b):
+    return math.degrees(math.atan2(b[1] - a[1], b[0] - a[0]))
+
+
+def fan(im, q, sk, k, fs, nail=None, w=3.9, t=3.0):
+    for f in fs:
+        digit(im, [p[:2] for p in q(*f)], sk, w * k, t * k, nail)
+
+
+PALM = ((-4, 6.5), (7, 9), (19, 9), (26, 5), (27, -4), (21, -10.5), (9, -9.5), (-4, -6.5))
+
+
+def rest(im, q, sk, k, nail=None, a=0, b=0):
+    """Ладонь лежит: видны тыл и пальцы, большой — у тела. a — насколько раздвинуты пальцы, b — насколько согнуты."""
+    digit(im, [p[:2] for p in q((9, 6), (19, 11), (28, 10))], sk, 4.2 * k, 3.2 * k, nail)
+    fan(im, q, sk, k, (((22, 5), (35, 6 + a), (47 - b, 3 + a)), ((23, 1), (37, 1), (50 - b, -3)), ((22, -3.5), (36, -4.5 - a * .6), (47 - b, -8 - a * .6)), ((19, -7.5), (29, -9.5 - a), (38 - b, -13 - a))), nail)
+    mass(im, q(*PALM), sk, q((2, 5), (12, 7), (22, 5), (20, 0), (6, 0)) if q((0, 1))[0][1] < q((0, 0))[0][1] else q((2, -5), (12, -7), (22, -4), (20, 0), (6, 0)), ())
+    for v in (4, 0, -4):
+        stroke(im, [p[:2] for p in q((21, v), (24, v - .4))], sk[2], 1.2, 1)
+
+
+def open_(im, q, sk, k, nail=None):
+    """Ладонь вверх: большой с дальней стороны."""
+    digit(im, [p[:2] for p in q((13, 7), (22, 13), (32, 13))], sk, 4.3 * k, 3.2 * k, nail)
+    fan(im, q, sk, k, (((25, 5), (38, 7), (50, 9)), ((26, 1.5), (41, 3), (54, 5)), ((25, -2), (39, -2), (51, .5)), ((22, -6), (33, -7), (43, -5))), nail)
+    mass(im, q(*PALM), sk, q((8, 6), (18, 7), (26, 4), (22, -2), (10, 0)), q((-4, -4), (9, -5), (24, -6), (20, -11), (9, -10), (-4, -7)))
+    stroke(im, [p[:2] for p in q((9, 5), (15, 0), (16, -5))], sk[2], 1.4, 1)
+
+
+def write(im, q, sk, k, tool, nail=None):
+    """Рука пишет: предмет между большим и указательным, остальные пальцы подобраны. Конец предмета — в точке (62, 2)."""
+    a, b, c = (p[:2] for p in q((62, 2), (52, 3), (4, 21)))
+    stroke(im, [b, c], tool[2], 7.4 * k, 7.4 * k); stroke(im, [b, c], tool[0], 5.2 * k, 5.2 * k); stroke(im, [a, b], tool[1], 3 * k, 5 * k)
+    fan(im, q, sk, k, (((20, -8), (30, -9), (27, -3)), ((23, -4), (35, -5), (33, 1)), ((24, 0), (39, -2), (40, 4))), None)
+    digit(im, [p[:2] for p in q((10, 7), (25, 11), (40, 7))], sk, 4.4 * k, 3.4 * k, nail)
+    mass(im, q((-4, 6.5), (7, 9), (18, 9), (26, 5), (27, -4), (21, -10), (9, -9.5), (-4, -6.5)), sk, q((2, -5), (12, -8), (24, -4), (24, 2), (10, 1)), ())
+    digit(im, [p[:2] for p in q((22, 3), (37, 1), (48, 4))], sk, 4 * k, 3 * k, nail)
+
+
+def point2(im, q, sk, k, nail=None):
+    """Указательный вытянут, три пальца подобраны, большой прижат к ним."""
+    fan(im, q, sk, k, (((19, -8), (28, -9), (23, -4)), ((22, -4), (33, -5), (27, 0)), ((23, 0), (36, -1), (30, 4))), None)
+    mass(im, q((-4, 6.5), (7, 9), (18, 9.5), (26, 7), (27, -2), (21, -10), (9, -9.5), (-4, -6.5)), sk, q((2, -5), (12, -8), (24, -3), (24, 4), (10, 2)), ())
+    digit(im, [p[:2] for p in q((22, 5), (38, 6), (54, 5))], sk, 4.1 * k, 3 * k, nail); digit(im, [p[:2] for p in q((8, 7), (19, 11), (29, 8))], sk, 4.3 * k, 3.3 * k, nail)
+
+
+def hero_back(im, x, y, k, sk, lady=False, f=0):
+    if lady:
+        back_f(im, x, y, k, sk, sway=(0, 3, 0, -3)[f % 4])
+    else:
+        back(im, x, y, k, sk)

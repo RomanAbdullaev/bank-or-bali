@@ -1,5 +1,6 @@
 """У Гоши дома: тёплые обои, гирлянда, самокаты, подарки, колпак, Гоша и Лена с руками."""
 from shots.home import *  # noqa: F401, F403
+from shots.arms import *  # noqa: F401, F403
 from chars import npc_friend, npc_friend2
 from shots.common import note  # noqa: F401
 
@@ -60,26 +61,34 @@ def gosha(im, x, y, k, **kw):
 
 
 def lena(im, x, y, k, arms='lr', **kw):
-    """arms — какие руки просто опущены (l — левая в кадре, r — правая); остальные рисует сцена."""
+    """Корпус с талией. arms — какие руки просто опущены (l — левая в кадре, r — правая); остальные рисует сцена."""
     m = Man(im, npc_friend2, x, y, k, TEAL, **kw)
+    def q(*p):
+        return [(x + u * k, y + v * k) for u, v in p]
+    o = part(im, [t + (1,) if i < 2 else t for i, t in enumerate(q((24, 120), (104, 120), (100, 146), (94, 172), (98, 230), (32, 230), (35, 172), (28, 146)))], TEAL[1]); part(im, q((86, 118), (106, 118), (100, 146), (94, 172), (100, 232), (80, 232), (80, 170)), TEAL[2], o)
+    for p in (((40, 150), (48, 160), (60, 162)), ((90, 150), (80, 160), (72, 161)), ((44, 176), (42, 200), (46, 228))):
+        stroke(im, q(*p), TEAL[2 if p[0][0] < 90 else 3], 2.4 * k, 1, o)
     for s in [v for n, v in (('l', -1), ('r', 1)) if n in arms]:
-        a = (x + (64 + 41 * s) * k, y + 121 * k); limb(im, a, (a[0] + 11 * s * k, a[1] + 72 * k), (a[0] + 6 * s * k, a[1] + 150 * k), k, TEAL, m.sk, None, size=.8, bare=True)
-    return m.torso(24, 106)
-
-
-def sleeve(m, s, e, w, kind='flat', deg=None, up=1, **kw):
-    """Рука Гоши: рукав в клетку."""
-    m.arm(s, e, w, kind, deg, up, **kw); a = m.sh(s)
-    for p, q in ((a, e), (e, w)):
-        n = math.hypot(q[0] - p[0], q[1] - p[1]) or 1; nx, ny = -(q[1] - p[1]) / n, (q[0] - p[0]) / n
-        for t in (.3, .62):
-            c = (p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t); r = 12 * m.k; stroke(m.im, [(c[0] - nx * r, c[1] - ny * r), (c[0] + nx * r, c[1] + ny * r)], INK, 2.6 * m.k, 2.6 * m.k)
+        limb2(im, *q((64 + 42 * s, 121), (64 + 54 * s, 176), (64 + 50 * s, 236)), k, m.sk, light=(-1, -.3))
     return m
 
 
-def bare(m, s, e, w, kind='flat', deg=None, up=1, **kw):
-    """Рука Лены: голая от плеча."""
-    a = (m.x + (64 + 40 * s) * m.k, m.y + 122 * m.k); limb(m.im, a, e, w, m.k, m.cloth, m.sk, kind, deg, up, 'c03a5b', size=.8, bare=True, **kw); return m
+def lsh(m, s):
+    """Плечо Лены: внутри силуэта майки."""
+    return (m.x + (64 + 37 * s) * m.k, m.y + 124 * m.k)
+
+
+def gsh(m, s):
+    """Плечо Гоши."""
+    return (m.x + (64 + 46 * s) * m.k, m.y + 119 * m.k)
+
+
+def larm(m, s, e, w):
+    limb2(m.im, lsh(m, s), e, w, m.k, m.sk); return deg(e, w)
+
+
+def garm(m, s, e, w, at=None):
+    limb2(m.im, at or gsh(m, s), e, w, m.k, RED, False, 1, (RED[0], RED[1])); return deg(e, w)
 
 
 def candle(im, x, y, h, f=0, lit=True, lean=0, c='81b7e2', k=1.0):
@@ -133,7 +142,7 @@ def lena_back(im, x, y, k):
     def q(*p):
         return [(x + a * k, y + b * k) + tuple(h) for a, b, *h in p]
     for s in (-1, 1):
-        limb(im, q((44 * s, 112))[0], q((56 * s, 160))[0], q((40 * s, 214))[0], k, TEAL, SKINS[1], None, size=.7, bare=True)
+        limb2(im, q((41 * s, 113))[0], q((54 * s, 164))[0], q((44 * s, 218))[0], k, SKINS[1], light=(-1, -.3))
     b = part(im, q((-44, 300, 1), (-46, 150), (-52, 112), (-30, 96), (0, 90), (30, 96), (52, 112), (46, 150), (44, 300, 1)), SKINS[1][1]); o = part(im, q((-44, 300, 1), (-46, 150), (-42, 122), (-32, 98, 1), (-22, 96, 1), (-14, 124), (14, 124), (22, 96, 1), (32, 98, 1), (42, 122), (46, 150), (44, 300, 1)), TEAL[1]); part(im, q((24, 120), (42, 122), (46, 150), (44, 300), (26, 300)), TEAL[2], o); stroke(im, q((-34, 130), (-36, 260)), TEAL[0], 4 * k, 2 * k, o)
     part(im, q((-12, 56), (12, 56), (15, 94), (0, 98), (-15, 94)), SKINS[1][2])
     h = part(im, q((-25, 38), (-24, 18), (0, 2), (24, 18), (25, 38), (17, 64), (0, 70), (-17, 64)), BLOND[1]); part(im, q((-25, 38), (-22, 18), (-4, 4), (-10, 30), (-12, 62)), BLOND[0], h); part(im, q((14, 8), (24, 18), (25, 38), (17, 64), (8, 66), (15, 38)), BLOND[2], h)

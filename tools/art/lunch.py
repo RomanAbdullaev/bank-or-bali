@@ -7,6 +7,7 @@
 Кадр из tools/art/shots/<место>_<код>.py (512×300) заменяет прежний с тем же именем: lunch_fil_1.py → lunch-fil-1.
 Файл со словарём SHOTS рисует всю сцену: lunch_borrow.py → lunch-borrow-1, lunch-borrow-2…
 """
+import functools
 import importlib
 import inspect
 import os
@@ -25,12 +26,15 @@ SHOTS = lunch_canteen.SHOTS + lunch_smoke.SHOTS + lunch_wc.SHOTS + lunch_street.
 
 
 def new_shots(names):
-    """(имя, функция, есть ли тон кожи) для файлов shots/: один кадр — draw(f) или draw(f, skin=1…4), вся сцена — словарь SHOTS."""
+    """(имя, функция, есть ли тон кожи) для файлов shots/: один кадр — draw(f) или draw(f, skin=1…4), вся сцена — словарь SHOTS.
+    Есть параметр lady — рисуем ещё и кадр с героиней: <имя>-lady."""
     for n in sorted(names):
         m = importlib.import_module('shots.' + n)
         for key, draw in m.SHOTS.items() if hasattr(m, 'SHOTS') else [('', m.draw)]:
-            skinned = 'skin' in inspect.signature(draw).parameters
-            yield (n + ('-' + key if key else '')).replace('_', '-'), (lambda f, s, d=draw: d(f, skin=int(s))) if skinned else draw, skinned
+            args = inspect.signature(draw).parameters
+            skinned = 'skin' in args
+            for suf, d in [('', draw)] + ([('-lady', functools.partial(draw, lady=True))] if 'lady' in args else []):
+                yield (n + ('-' + key if key else '')).replace('_', '-') + suf, (lambda f, s, d=d: d(f, skin=int(s))) if skinned else d, skinned
 
 
 def replace_shots(shots, new):

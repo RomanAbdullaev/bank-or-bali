@@ -71,17 +71,21 @@ def smoke(im, x, y, f):
 
 def s4(f=0):
     im = new(); room(im, 230); garland(im, f); flag(im, 18, 76, 110); flag(im, 392, 76, 110); m = gosha(im, 164, 14, 1.44, tilt=(0, 3, 4, 2)[f]); m.head(talk=f in (1, 2)); hat(im, m)
-    im.rect(0, 246, W, 54, '94432e'); im.rect(0, 246, W, 3, 'cd8d59'); cake(im, 440, 232, .5, False); forest(im, 440, 232, 150, 7, f, lambda j: False, 0, .6, 34)
+    im.rect(0, 236, W, 64, '94432e'); im.rect(0, 236, W, 3, 'cd8d59'); part(im, [(100, 262), (150, 254), (190, 262), (170, 274), (116, 274)], '80432e'); cake(im, 440, 232, .5, False); forest(im, 440, 232, 150, 7, f, lambda j: False, 0, .6, 34)
     for i in range(4):
         smoke(im, 384 + i * 34, 196, f + i)
-    d = (0, -4, 0, 3)[f]; sleeve(m, -1, (142, 236), (150, 208 + d), 'cup', 196, -1); sleeve(m, 1, (372, 236), (352, 206 - d), 'cup', -16, 1); return im
+    # локти на столе, ладони вверх: «ну, а ты?»
+    d = (0, -4, 0, 3)[f]; k = 1.44
+    for s, e, w, g in ((-1, (146, 256), (112, 214 + d), 204), (1, (346, 256), (378, 212 - d), -26)):
+        garm(m, s, e, w); open_(im, place(*w, g, k, -s), SKINS[1], k)
+    return im
 
 
-def mini(t, i, x0, y0, w, h, sk):
+def mini(t, i, x0, y0, w, h, sk, lady=False):
     """Снимок в ленте: 0 — герой со спины, 1 — Лена, 2 — самокат, 3 — селфи Гоши."""
     o = P(t, [(x0, y0), (x0 + w, y0), (x0 + w, y0 + h), (x0, y0 + h)], ('94432e', '80432e', '6c2418', 'ae6942')[i]); u = Img(W, H)
     if i == 0:
-        back(u, x0 + w / 2, y0 + 16, h / 130, sk)
+        hero_back(u, x0 + w / 2, y0 + 16, h / 130, sk, lady)
     elif i == 1:
         lena(u, x0 + w / 2 - h * .52, y0 + 4, h / 122, tilt=-5).head(mood='laugh')
     elif i == 2:
@@ -92,13 +96,13 @@ def mini(t, i, x0, y0, w, h, sk):
     lay(t, u, o); return o
 
 
-def s5a(f=0, skin=1):
+def s5a(f=0, skin=1, lady=False):
     im = new(); room(im, W); part(im, oval(256, 150, 250, 160), '94432e'); P(im, [(26, -14), (486, -14), (486, 262), (26, 262)], INK); P(im, [(30, -10), (482, -10), (482, 258), (30, 258)], '6a4d58'); P(im, [(36, -10), (476, -10), (476, 252), (36, 252)], 'ffffff'); im.rect(36, 0, 440, 24, 'eee2e6'); say(im, 'ГАЛЕРЕЯ: 412', 50, 7, 2, INK); say(im, '100%', 420, 7, 2, '5e6c37')
     kinds = (0, 2, 1, 2, 3, 0)
     for j, i in enumerate(kinds):
-        x, y = 44 + j % 3 * 143, 32 + j // 3 * 109; mini(im, i, x, y, 138, 104, SKINS[int(skin)])
+        x, y = 44 + j % 3 * 143, 32 + j // 3 * 109; mini(im, i, x, y, 138, 104, SKINS[int(skin)], lady)
     j = (0, 1, 3, 5)[f]; x, y = 44 + j % 3 * 143, 32 + j // 3 * 109; stroke(im, [(x, y, 1), (x + 138, y, 1), (x + 138, y + 104, 1), (x, y + 104, 1), (x, y, 1)], 'fce497', 5, 5); glint(im, x + 122, y + 16, (12, 8, 12, 8)[f])
-    sk = SKINS[1]; limb(im, (548, 330), (520, 290), (494, 236), 1.6, RED, sk, 'point', 214 + (0, 3, 0, 3)[f], -1); return im
+    k = 1.5; w = (488, 232 + (0, 3, 0, 3)[f]); limb2(im, (600, 380), (552, 300), w, k, RED, False, 1, (RED[0], RED[1])); point2(im, place(*w, 218, k, -1), SKINS[1], k); return im
 
 
 def glyphs(im, at, f):
@@ -115,8 +119,12 @@ def glyphs(im, at, f):
 
 def s5b(f=0):
     im = new(); room(im, 230); garland(im, f); l = lena(im, 6, 50, 1.16, tilt=9); l.head(mood='smirk'); m = gosha(im, 118, 14, 1.42, tilt=8); m.head(talk=f in (1, 2)); hat(im, m)
-    im.rect(0, 256, W, 44, '94432e'); im.rect(0, 256, W, 3, 'cd8d59'); at = phone(im, 402, 142, 118, 200, 6, '9e1e26'); glyphs(im, at, f); a = at(.5, .13); part(im, oval(a[0], a[1], 15, 15), 'fce497'); say(im, '?', a[0], a[1] - 7, 3, '9e1e26', True)
-    sleeve(m, 1, (376, 296), (340, 246), 'grip', -28, 1); d = (0, 6, 0, 6)[f]; sleeve(m, -1, (170, 276), (258 + d, 206), 'point', -20, 1); return im
+    im.rect(0, 244, W, 56, '94432e'); im.rect(0, 244, W, 3, 'cd8d59'); part(im, [(150, 272), (230, 262), (350, 262), (380, 272), (330, 284), (170, 284)], '80432e')
+    # его левая держит телефон: пальцы за корпусом, большой на экране; правая тычет в иероглифы
+    k = 1.42; w = (350, 246); garm(m, 1, (300, 270), w); v = place(*w, -34, k, -1); mass(im, v(*PALM), SKINS[1], v((2, 4), (12, 7), (22, 6), (20, 0), (6, 0)), v((-4, -4), (9, -5), (24, -6), (20, -11), (9, -10), (-4, -7)))
+    at = phone(im, 402, 142, 118, 200, 6, '9e1e26'); glyphs(im, at, f); a = at(.5, .13); part(im, oval(a[0], a[1], 15, 15), 'fce497'); say(im, '?', a[0], a[1] - 7, 3, '9e1e26', True)
+    digit(im, [p[:2] for p in v((4, 3), (20, 11), (35, 11))], SKINS[1], 6.2 * k, 3.5 * k)
+    d = (0, 6, 0, 6)[f]; w = (264 + d, 214); garm(m, -1, (172, 262), w); point2(im, place(*w, -16, k, -1), SKINS[1], k); return im
 
 
 SHOTS = {'1': s1, '2': s2, '3': s3, '4': s4, '5a': s5a, '5b': s5b}

@@ -536,8 +536,7 @@ namespace BankOrBali.View
 
         private string Pic(Scene sc, Game g)
         {
-            // Кадры, где видны руки героя, нарисованы для каждого тона кожи: <кадр>-s1 … -s4
-            if (sc.Pic != null) return _ui.Has(sc.Pic + "_0") ? sc.Pic : sc.Pic + "-s" + g.HeroSkin;
+            if (sc.Pic != null) return g.HeroPic(sc.Pic, _ui.Has);
             if (sc.Bg == "office") return "briefing"; // кабинет один — рисунок дизайнера
             if (sc.Bg == "home" && g.S != null && g.W1) return "homew1"; // банка «НА БАЛИ» появляется только в пятницу учебной недели
             if (sc.Bg == "home" && g.S != null && !g.W1) return g.S.Life + g.S.EveningsOut >= 8 ? "home2" : g.S.EveningsOut + g.S.Life <= 1 && g.Day > 8 ? "home0" : "home";
