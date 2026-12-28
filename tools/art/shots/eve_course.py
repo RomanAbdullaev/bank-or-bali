@@ -1,5 +1,6 @@
 """«Миллион за 3 дня»: лента; картонная яхта; урок 1 из 1; яхта тонет."""
 from shots.home import *  # noqa: F401, F403
+from shots.arms import *  # noqa: F401, F403
 from chars import npc_yar
 from shots.lunch_desk import shaw
 
@@ -27,7 +28,7 @@ def s1(f=0, skin=1):
                 x, v = 164 + j * 37 % 146, y + (j * 23 + f * 11) % 80; stroke(im, [(x, v), (x - 4, v + 12)], 'b9d9f0', 2, 1, m)
         elif i == 0:
             t = Img(W, H); shaw(t, 236, y + 44, .62, -12); lay(im, t, m)
-    sk = SKINS[int(skin)]; limb(im, (540, 330), (470, 262), (392, 176 - f * 5), 1.9, HERO, sk, 'point', 200, -1, cuffc='eee2e6'); return im
+    sk = SKINS[int(skin)]; k = 1.6; g = 212; u = place(0, 0, g, k, -1)((56, 5))[0]; w = (300 - u[0], 120 - f * 5 - u[1]); limb2(im, (w[0] + 230, w[1] + 190), (w[0] + 110, w[1] + 84), w, k, HERO, False, 0, CUFF); point2(im, place(*w, g, k, -1), sk, k); return im
 
 
 def yacht(im, x, y, k, f=0, deg=0, head=True):
@@ -56,19 +57,22 @@ def s3a(f=0):
     for a in ([(140, 108), (140, 146)], [(120, 122), (140, 116), (160, 122)], [(140, 146), (126, 172)], [(140, 146), (154, 172)]):
         stroke(im, a, C, 4, 4)
     d = f * 12; stroke(im, [(170, 128), (236, 128)], 'fce497', 6, 6); part(im, [(232, 114, 1), (254, 128, 1), (232, 142, 1)], 'fce497'); coin(im, 176 + d, 104, 10); P(im, [(226, 152), (276, 152), (276, 188), (226, 188)], '94432e'); P(im, [(226, 152), (276, 152), (276, 162), (226, 162)], 'b86640'); part(im, oval(251, 166, 4, 4), GOLD)
-    o = {(x, y) for x in range(284, 414) for y in range(24, 202)}; t = Img(W, H); m = Man(t, npc_yar, 280, 50, 1.06, VIOL, tilt=-4).draw(talk=f in (1, 2)); m.arm(-1, (276, 220), (286, 176), 'point', 200, -1); lay(im, t, o | {(x, y) for x in range(262, 284) for y in range(24, 202)}); return im
+    o = {(x, y) for x in range(284, 414) for y in range(24, 202)}; t = Img(W, H); m = Man(t, npc_yar, 280, 50, 1.06, VIOL, tilt=-4).draw(talk=f in (1, 2)); k = 1.06; w = (300, 178); q = place(*w, 186, k, 1); limb2(t, (304, 176), (330, 214), w, k, VIOL, False, 0, (VIOL[0], VIOL[1]))
+    # держит кошелёк за край: пальцы сзади, большой спереди
+    fan(t, q, SKINS[1], k, (((20, -7), (30, -9), (38, -9)), ((23, -3), (36, -4), (46, -4)))); mass(t, q(*PALM), SKINS[1], q((2, 4), (12, 7), (22, 6), (20, 0), (6, 0)), ()); P(t, [(226, 152), (276, 152), (276, 188), (226, 188)], '94432e'); P(t, [(226, 152), (276, 152), (276, 162), (226, 162)], 'b86640'); part(t, oval(251, 166, 4, 4), GOLD)
+    digit(t, [p[:2] for p in q((6, 4), (20, 9), (34, 6))], SKINS[1], 5.4 * k, 3.5 * k); lay(im, t, {(x, y) for x in range(226, 414) for y in range(24, 202)}); return im
 
 
-def s3b(f=0, skin=1):
+def s3b(f=0, skin=1, lady=False):
     im = new(); sk = SKINS[int(skin)]; plaid(im, [(0, 206, 1), (512, 194, 1), (512, 300, 1), (0, 300, 1)], 1.4)
     P(im, [(0, 0), (138, 0), (138, 252), (0, 252)], '263b84'); im.rect(0, 118, 138, 3, '81b7e2'); im.rect(0, 0, 138, 118, '81b7e2'); o = {(x, y) for x in range(0, 138) for y in range(0, 252)}; t = Img(W, H); yacht(t, 44, 112 + f * 3, .62, 0, 48, False); lay(im, t, {(x, y) for x, y in o if y < 150}); P(im, [(0, 128), (138, 122), (138, 252), (0, 252)], '263b84')
     for i, (x, y, r) in enumerate(((36, 176, 7), (64, 160, 5), (90, 190, 9), (52, 214, 5), (106, 156, 6))):
         p = oval(x, y - f * 5, r, r); stroke(im, p + p[:1], 'b9d9f0', 2, 2)
     P(im, [(150, -10), (362, -10), (362, 262), (150, 262)], INK); g = P(im, [(162, -10), (350, -10), (350, 262), (162, 262)], '161a26'); part(im, [(300, -10, 1), (330, -10, 1), (220, 262, 1), (190, 262, 1)], '222838', g)
-    t = Img(W, H); back(t, 256, 40, 1.1, SKINS[1]); lay(im, tint(t, ('2f3749', '415069', '415069', '5b6d89')), g)
+    t = Img(W, H); hero_back(t, 256, 40, 1.1, SKINS[1], lady, f, False); lay(im, tint(t, ('2f3749', '415069', '415069', '5b6d89')), g)
     for s in (-1, 1):
         glint(im, 256 + 72 * s, 70 + 20 * s, (4, 8, 4, 0)[f])
-    limb(im, (560, 330), (488, 262), (414 - f * 6, 188), 1.8, HERO, sk, 'point', 196, -1, cuffc='eee2e6'); return im
+    k = 1.5; g = 228; u = place(0, 0, g, k, -1)((56, 5))[0]; w = (330 - f * 6 - u[0], 146 - u[1]); limb2(im, (w[0] + 210, w[1] + 200), (w[0] + 92, w[1] + 92), w, k, HERO, False, 0, CUFF); point2(im, place(*w, g, k, -1), sk, k); return im
 
 
 SHOTS = {'1': s1, '2': s2, '3a': s3a, '3b': s3b}

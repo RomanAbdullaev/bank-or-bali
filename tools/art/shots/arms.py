@@ -126,8 +126,32 @@ def point2(im, q, sk, k, nail=None):
     digit(im, [p[:2] for p in q((22, 5), (38, 6), (54, 5))], sk, 4.1 * k, 3 * k, nail); digit(im, [p[:2] for p in q((8, 7), (19, 11), (29, 8))], sk, 4.3 * k, 3.3 * k, nail)
 
 
-def hero_back(im, x, y, k, sk, lady=False, f=0):
+CUFF = ('eee2e6', 'c0a6ae')
+
+
+def hold(im, c, bar, hd, k, sk, obj, r=8, nail=None, thumb=True):
+    """Кулак вокруг ручки. c — середина хвата, bar — куда смотрит ручка со стороны указательного, hd — куда смотрит предплечье.
+    obj() рисует предмет между ладонью и пальцами. Возвращает запястье: руку до него рисуют раньше — hold_wrist."""
+    w = hold_wrist(c, hd, k, r); a = math.radians(bar); up = 1 if (w[0] - c[0]) * -math.sin(a) + (w[1] - c[1]) * math.cos(a) < 0 else -1
+    b = place(*c, bar, k, up); h = place(*w, hd, k, 1); e = h((-4, 6.5), (-4, -6.5)); x = b((-20, -r - 5), (20, -r - 6))
+    if math.dist(e[0][:2], x[0][:2]) + math.dist(e[1][:2], x[1][:2]) > math.dist(e[0][:2], x[1][:2]) + math.dist(e[1][:2], x[0][:2]):
+        e = e[::-1]
+    mass(im, [e[0], *b((-19, -r - 3), (-17, 3), (17, 4), (20, -r - 4)), e[1]], sk, (), ()); obj()
+    # пальцы разной длины, согнуты к мизинцу; кончики лежат на предмете, дальний край его виден
+    for u, v, t in ((-14, r - 10, 4.2), (-5.5, r - 5, 4.9), (4.5, r - 3, 5.1), (14, r - 6, 4.8)):
+        digit(im, [p[:2] for p in b((u * .8, -r - 9), (u * 1.12 + 1.5, -r + 1), (u * .95 - 2.5, v))], sk, t * k, (t - 1) * k, nail)
+    mass(im, [e[0], *b((-19, -r - 9), (-15, -r - 4), (-5, -r - 3), (5, -r - 2.5), (15, -r - 4), (20, -r - 9)), e[1]], sk, b((-12, -r - 7), (12, -r - 6), (9, -r - 13), (-8, -r - 13)), ())
+    if thumb:
+        digit(im, [p[:2] for p in b((13, -r - 11), (24, -r - 5), (33, -r + 3))], sk, 4.8 * k, 3.6 * k, nail)
+    return w
+
+
+def hold_wrist(c, hd, k, r=8):
+    a = math.radians(hd); return (c[0] - math.cos(a) * (28 + r) * k, c[1] - math.sin(a) * (28 + r) * k)
+
+
+def hero_back(im, x, y, k, sk, lady=False, f=0, tail=True, **kw):
     if lady:
-        back_f(im, x, y, k, sk, sway=(0, 3, 0, -3)[f % 4])
+        back_f(im, x, y, k, sk, sway=(0, 3, 0, -3)[f % 4], tail=tail, **kw)
     else:
-        back(im, x, y, k, sk)
+        back(im, x, y, k, sk, **kw)

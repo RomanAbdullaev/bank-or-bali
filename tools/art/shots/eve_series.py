@@ -1,17 +1,22 @@
 """«Ещё одну серию»: сыщик в телевизоре; отсчёт; рассвет и ноги под пледом; касса на пляже."""
 from shots.home import *  # noqa: F401, F403
+from shots.arms import *  # noqa: F401, F403
 from shots.common import note
 from chars import npc_tv
+from pix import rgb
 
 
 def tv(im, x0, y0, x1, y1, c='161a26'):
     P(im, [(x0 - 12, y0 - 12), (x1 + 12, y0 - 12), (x1 + 12, y1 + 12), (x0 - 12, y1 + 12)], '161a26'); P(im, [(x0 - 9, y0 - 9), (x1 + 9, y0 - 9), (x1 + 9, y1 + 9), (x0 - 9, y1 + 9)], '6a4d58'); return P(im, [(x0, y0), (x1, y0), (x1, y1), (x0, y1)], c)
 
 
-def s1(f=0):
+def s1(f=0, skin=1, lady=False):
     im = new(); paperwall(im); part(im, oval(330, 110, 240, 170), '3b4560'); o = tv(im, 188, 16, 484, 196, '263b84'); t = Img(W, H); city(t, 188, 16, 484, 196, f, True, seed=5); lay(im, t, o)
-    t = Img(W, H); m = Man(t, npc_tv, 184, 24, 1.16, TAN, tilt=4).draw(talk=f in (1, 2)); w = (374, 168); note(t, [(392, 92), (470, 82), (476, 122), (398, 132)]); part(t, oval(414, 108, 37, 37), INK); g = part(t, oval(414, 108, 31, 31), '8fe3a0'); part(t, oval(414, 108, 15, 14), '5e6c37', g); say(t, '1', 415, 98, 4, '8fe3a0', True); stroke(t, [(394, 96), (402, 86)], 'ffffff', 5, 3); stroke(t, [(390, 134), (374, 160)], INK, 9, 9); m.arm(1, (330, 214), (362, 172), 'grip', -30); lay(im, t, o)
-    im.rect(0, 218, W, 82, '402b2f'); im.rect(0, 218, W, 4, '6a4d58'); back(im, 106, 72, 1.24, SKINS[1]); plaid(im, [(0, 300, 1), (6, 224), (40, 188), (92, 176), (124, 176), (172, 188), (208, 224), (216, 300, 1)], 1.2); return im
+    t = Img(W, H); m = Man(t, npc_tv, 184, 24, 1.16, TAN, tilt=4).draw(talk=f in (1, 2)); note(t, [(392, 92), (470, 82), (476, 122), (398, 132)]); part(t, oval(414, 108, 37, 37), INK); g = part(t, oval(414, 108, 31, 31), '8fe3a0'); part(t, oval(414, 108, 15, 14), '5e6c37', g); say(t, '1', 415, 98, 4, '8fe3a0', True); stroke(t, [(394, 96), (402, 86)], 'ffffff', 5, 3); k = 1.16; c = (378, 154); w = hold_wrist(c, -20, k, 5); limb2(t, (306, 164), (316, 216), w, k, TAN, False, 0, ('ffffff', 'd6c0c7')); hold(t, c, -52, -20, k, SKINS[1], lambda: stroke(t, [(392, 134), (362, 173)], INK, 9, 9), 5); lay(im, t, o)
+    im.rect(0, 218, W, 82, '402b2f'); im.rect(0, 218, W, 4, '6a4d58'); t = Img(W, H); hero_back(t, 106, 72, 1.24, SKINS[int(skin)], lady, f); lay(im, t); plaid(im, [(0, 300, 1), (6, 224), (40, 188), (92, 176), (124, 176), (172, 188), (208, 224), (216, 300, 1)], 1.2)
+    if lady:                                               # хвост лежит поверх пледа
+        lay(im, t, {(x, y) for x in range(80, 134) for y in range(150, 266) if t.px[y * W + x] in {rgb(c) for c in ('6a4d58', '402b2f', '2a191c', 'c03a5b', 'f8a6b8')}})
+    return im
 
 
 def s2(f=0):

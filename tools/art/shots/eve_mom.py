@@ -1,5 +1,6 @@
 """«Звонок мамы»: телефон на подоконнике; мамина кухня; два окна; вторая тарелка под блюдцем."""
 from shots.home import *  # noqa: F401, F403
+from shots.arms import *  # noqa: F401, F403
 from chars import npc_mom
 
 
@@ -28,20 +29,26 @@ def s1(f=0):
     return im
 
 
-def tube(im, w, deg, k):
-    s = -1 if math.cos(math.radians(deg)) < 0 else 1; q = axis(w[0], w[1], deg, k, s); stroke(im, q((-30, 10), (14, 15), (58, 10)), '9e1e26', 13 * k, 13 * k); part(im, q((-44, -14), (-24, -16), (-20, 12), (-40, 16)), '9e1e26'); part(im, q((52, -16), (72, -12), (70, 16), (50, 14)), '820f0f'); stroke(im, q((-26, 12), (14, 18), (52, 13)), 'c03a5b', 3, 2)
+def handset(im, c, deg, k, up):
+    """Трубка: c — середина ручки, v+ (up) — к голове."""
+    q = place(*c, deg, k, up); stroke(im, [p[:2] for p in q((-34, 0), (0, -3), (34, 0))], '9e1e26', 13 * k, 13 * k)
+    for s in (-1, 1):
+        part(im, q((24 * s, -6), (42 * s, -5), (45 * s, 14), (23 * s, 15)), '9e1e26' if s > 0 else '820f0f')
+    stroke(im, [p[:2] for p in q((-30, -5), (0, -7), (30, -5))], 'c03a5b', 3, 2)
 
 
 def s2(f=0):
     im = new(); kitchen(im); P(im, [(14, 92), (124, 92), (124, 214), (14, 214)], 'eee2e6'); im.rect(14, 92, 110, 5, 'ffffff'); P(im, [(28, 124), (110, 124), (110, 190), (28, 190)], 'fce497'); P(im, [(36, 60), (100, 60), (96, 92), (40, 92)], 'c03a5b'); im.rect(30, 56, 76, 6, '9e1e26'); part(im, oval(68, 52, 8, 5), INK); steam(im, 68, 44, f, 34, 'ffecdb')
-    win(im, 420, 30, 490, 110, f); m = Man(im, npc_mom, 166, 2, 1.46, PINK, tilt=5).draw(talk=f in (1, 2), blink=f == 3); w = (352, 118); cloth(im, 212)
-    m.arm(-1, (166, 238), (206, 226), 'flat', 4); tube(im, w, -100, 1.2); m.arm(1, (382, 226), w, 'grip', -100, -1)
+    win(im, 420, 30, 490, 110, f); m = Man(im, npc_mom, 166, 2, 1.46, PINK, tilt=5).draw(talk=f in (1, 2), blink=f == 3); cloth(im, 212); sk = SKINS[1]; k = 1.46; C = (PINK[0], PINK[1])
     for x in (72, 444):
         dish(im, x, 236, 58, .22); part(im, oval(x, 234, 34, 8), '9e1e26'); part(im, oval(x - 6, 232, 12, 3), 'ffffff'); steam(im, x, 226, f, 28, 'ffecdb')
+    # правая лежит на скатерти, левая держит трубку у уха, локоть на столе
+    part(im, [(150, 272), (200, 262), (270, 262), (284, 272), (250, 282), (170, 282)], '9e1e26'); limb2(im, (200, 180), (164, 260), (232, 258), k, PINK, False, 0, C); rest(im, place(232, 258, 3, k, -1), sk, k)
+    c = (330, 92 + (0, 1, 0, 1)[f]); w = hold_wrist(c, -122, k, 7); limb2(im, (320, 180), (374, 250), w, k, PINK, False, 0, C); hold(im, c, -86, -122, k, sk, lambda: handset(im, c, -86, 1.25, -1), 7)
     return im
 
 
-def s3a(f=0, skin=1):
+def s3a(f=0, skin=1, lady=False):
     im = new('2f3749')
     for v in range(8, H, 18):
         im.rect(0, v, W, 2, '222838')
@@ -49,9 +56,9 @@ def s3a(f=0, skin=1):
     for x0, c in ((20, 'debd52'), (292, 'debd52')):
         P(im, [(x0 - 8, 18), (x0 + 208, 18), (x0 + 208, 238), (x0 - 8, 238)], 'eee2e6'); im.rect(x0 - 16, 236, 232, 12, 'd6c0c7'); im.rect(x0 - 16, 248, 232, 4, '161a26')
     a = P(im, [(20, 26), (220, 26), (220, 230), (20, 230)], 'debd52'); b = P(im, [(292, 26), (492, 26), (492, 230), (292, 230)], 'debd52'); part(im, oval(60, 40, 90, 70), 'fce497', a); part(im, oval(450, 40, 90, 70), 'fce497', b)
-    sk = SKINS[int(skin)]; o = Img(W, H); back(o, 114, 54, 1.06, sk); limb(o, (182, 184), (222, 214), (166, 124), 1.05, HERO, sk, 'grip', -120, -1, cuffc='eee2e6'); phone(o, 152, 98, 20, 48, 8); lay(im, o, a)
-    o = Img(W, H); m = Man(o, npc_mom, 312, 44, 1.14, PINK, tilt=-4, mirror=True).draw(talk=f in (1, 2)); w = (322, 128); tube(o, w, -80, .95); m.arm(-1, (302, 216), w, 'grip', -80); lay(im, o, b)
-    p = [(178, 120), (214, 150), (256, 162), (296, 154), (318, 134)]; stroke(im, p, '161a26', 3, 3); i = f; glint(im, (p[i][0] + p[i + 1][0]) / 2, (p[i][1] + p[i + 1][1]) / 2, 9, 'fce497'); rain(im, f, 236, 30, x0=226, x1=290); rain(im, f, 300, 30, y0=250); return im
+    sk = SKINS[int(skin)]; o = Img(W, H); k = 1.05; c = (157, 100); w = hold_wrist(c, -118, k, 8); hero_back(o, 114, 54, 1.06, sk, lady, f); limb2(o, (158 if lady else 166, 186), (202, 222), w, k, HERO, False, 0, CUFF); hold(o, c, -82, -118, k, sk, lambda: phone(o, 156, 98, 20, 58, 8), 8); lay(im, o, a)
+    o = Img(W, H); m = Man(o, npc_mom, 312, 44, 1.14, PINK, tilt=-4, mirror=True).draw(talk=f in (1, 2)); k = 1.14; c = (342, 112); w = hold_wrist(c, -58, k, 7); limb2(o, (340, 184), (304, 224), w, k, PINK, False, 0, (PINK[0], PINK[1])); hold(o, c, -96, -58, k, SKINS[1], lambda: handset(o, c, -96, 1.0, 1), 7); lay(im, o, b)
+    p = [(178, 120), (214, 150), (256, 162), (296, 154), (322, 142)]; stroke(im, p, '161a26', 3, 3); i = f; glint(im, (p[i][0] + p[i + 1][0]) / 2, (p[i][1] + p[i + 1][1]) / 2, 9, 'fce497'); rain(im, f, 236, 30, x0=226, x1=290); rain(im, f, 300, 30, y0=250); return im
 
 
 def s3b(f=0):
