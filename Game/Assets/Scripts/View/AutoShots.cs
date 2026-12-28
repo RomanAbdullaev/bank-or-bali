@@ -223,7 +223,11 @@ namespace BankOrBali.View
             g.PreviewEvening("cFortune", true);
             g.Choose(0);
             yield return LunchShot(root, "eve-cFortune-invited");
-            _report.Add($"OK evening: экранов {seen.Count + 4}");
+            Hero(g, 1, false);
+            g.PreviewTreat();
+            if (g.Scene.Pic != "eve-treat-1") _report.Add("FAIL evening: звонок друзей не показан");
+            yield return LunchShot(root, "eve-treat");
+            _report.Add($"OK evening: экранов {seen.Count + 5}");
         }
 
         /// <summary>Все концовки: тёплый и грустный финал, причины увольнения, каждый выбор с банкой.</summary>

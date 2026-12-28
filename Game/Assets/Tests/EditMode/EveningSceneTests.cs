@@ -189,24 +189,62 @@ namespace BankOrBali.Tests
                 if (o[k].Exists) foreach (var s in EndShots(o[k])) yield return s;
         }
 
-        [TestCase("home")]
-        [TestCase("cinema")]
-        [TestCase("cafe")]
-        public void EveryEveningIsDrawn(string place)
+        [Test]
+        public void FriendsCallWhenNowhereToGo()
+        {
+            var g = Start("m");
+            g.PreviewTreat();
+            Assert.That((g.Scene.Pic, g.Scene.Choices.Count), Is.EqualTo(("eve-treat-1", 1)));
+            g.Choose(0);
+            Assert.That(g.Treat, Is.True);
+            Assert.That(g.Scene.Pic, Does.StartWith("eve-debt").Or.StartWith("eve-kitchen").Or.StartWith("eve-board"));
+        }
+
+        [Test]
+        public void FriendsTreatOnlyToFreeEvenings()
+        {
+            var g = Start("m");
+            g.Treat = true;
+            Assert.That(g.EveAvail("friends").Select(e => e["id"].Str), Is.EquivalentTo(new[] { "fDebt", "fKitchen", "fBoard" }));
+        }
+
+        [TestCase(true)]
+        [TestCase(false)]
+        public void LoanIsAlwaysYourOwnMoney(bool treat)
+        {
+            var g = Start("m");
+            g.PreviewEvening("fDebt", treat);
+            while (g.Scene.Choices.Count == 1) g.Choose(0);
+            g.Choose(0);
+            Assert.That(g.S.Money, Is.EqualTo(900));
+        }
+
+        [Test]
+        public void PyramidTakesExactlyHundred()
+        {
+            var g = Outcome("m", "fPyramid", 0);
+            Assert.That((g.Scene.Pic, g.S.Money), Is.EqualTo(("eve-pyramid-4a", 900)));
+        }
+
+        [TestCase("home", 6)]
+        [TestCase("cinema", 6)]
+        [TestCase("cafe", 6)]
+        [TestCase("friends", 5)]
+        public void EveryEveningIsDrawn(string place, int count)
         {
             string dir = Path.Combine(Application.dataPath, "Art", "Gen", "Scenes");
             var eve = JNode.Parse(Read("story.json"))["evening"];
             var home = eve["events"].Items.Where(e => e["place"].Str == place).ToList();
             var g = Start("m");
-            Assert.That(home.Count, Is.EqualTo(6));
+            Assert.That(home.Count, Is.EqualTo(count));
             foreach (var e in home)
             {
                 string id = e["id"].Str;
-                Assert.That(e["shots"].Items.Count(), Is.EqualTo(2), id);
+                Assert.That(e["shots"].Items.Count(), Is.EqualTo(id == "fBday" ? 4 : id == "fPyramid" ? 3 : 2), id);
                 foreach (var o in e["opts"].Items) Assert.That(Ends(o), Is.True, $"{id}: нет развязки у «{o["label"].Str}»");
                 foreach (var say in e["shots"].Items.Concat(e["opts"].Items.SelectMany(EndShots)).SelectMany(s => s["say"].Items).Where(s => s["who"].Exists && s["who"].Str != "hero" && s["who"].Str != "boss"))
                     Assert.That(eve["npcs"][say["who"].Str].Exists, Is.True, $"{id}: кто такой {say["who"].Str}?");
-                foreach (var p in g.EvePics(id).Append("eve-flood-note"))
+                foreach (var p in g.EvePics(id).Append("eve-flood-note").Append("eve-treat-1"))
                     for (int f = 0; f < 4; f++)
                         Assert.That(File.Exists(Path.Combine(dir, $"{p}_{f}.png")) || Enumerable.Range(1, 4).All(k => File.Exists(Path.Combine(dir, $"{p}-s{k}_{f}.png"))), Is.True, $"{id}: нет кадра {p}_{f}");
             }

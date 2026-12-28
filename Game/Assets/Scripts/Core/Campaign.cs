@@ -665,7 +665,7 @@ namespace BankOrBali.Core
         private JNode Eve => St["evening"];
 
         public List<JNode> EveAvail(string place) => Eve["events"].Items.Where(e => e["place"].Str == place && !S.UsedEve.Contains(e["id"].Str) && EvCond(e["cond"])
-            && (Treat || !e["need"].Exists || S.Money >= e["need"].Int) && (!Eve["places"][place]["ticket"].Exists || Treat || S.Money >= Eve["places"][place]["ticket"].Int)).ToList();
+            && (!e["need"].Exists || !Treat && S.Money >= e["need"].Int) && (!Eve["places"][place]["ticket"].Exists || Treat || S.Money >= Eve["places"][place]["ticket"].Int)).ToList();
 
         private string PlaceTitle(string place) => Txt.Fill(Eve["placeTitle"].Str, "place", place.ToUpperInvariant());
 
@@ -685,13 +685,15 @@ namespace BankOrBali.Core
             var order = Eve["order"].Strings();
             bool Open(string p) => p != ban && (p == "home" || EveAvail(p).Count > 0);
             string invPlace = Invite?.Split('|')[0];
-            if (!order.Any(Open) && !(invPlace != null && order.Contains(invPlace)))
+            // Кроме друзей идти некуда, а на платный вечер у них не хватает — зовут сами
+            if (!order.Any(p => p != "friends" && Open(p)) && (ban == "friends" || !EveAvail("friends").Any(e => e["need"].Exists)) && !(invPlace != null && order.Contains(invPlace)))
             {
                 Treat = true;
                 var pool = ban != "friends" ? EveAvail("friends") : new List<JNode>();
                 if (pool.Count > 0)
                 {
                     var t = Talk("friends", Txt.Fill(Eve["title"].Str, "n", Day), null, null, Eve["treat"].Str);
+                    t.Pic = "eve-treat-1";
                     t.Choices.Add(new Choice { Label = Eve["treatGo"].Str, Act = () => PlayEvening("friends", _r.Pick(pool)) });
                     Show(t);
                     return;
@@ -786,6 +788,14 @@ namespace BankOrBali.Core
         private IEnumerable<JNode> EveShots => Eve["events"].Items.Where(e => e["shots"].Exists);
         public List<string> EveScenes() => EveShots.Select(e => e["id"].Str).ToList();
         public HashSet<string> EvePics(string id) => ScenePics(EveShots.First(e => e["id"].Str == id));
+
+        /// <summary>Звонок друзей: дома уже были вчера, на остальное нет ни денег, ни событий.</summary>
+        public void PreviewTreat()
+        {
+            foreach (var e in Eve["events"].Items.Where(e => e["place"].Str != "friends")) S.UsedEve.Add(e["id"].Str);
+            S.Money = 0; S.LastEvening = "home"; Invite = null;
+            CampEvening();
+        }
 
         public void PreviewEvening(string id, bool invited = false)
         {

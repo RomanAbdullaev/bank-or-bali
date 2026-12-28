@@ -115,6 +115,7 @@ namespace BankOrBali.Core
                 case "money": S.Money += a.Int; return;
                 case "life": S.Life += a.Int; return;
                 case "pay": x.V = EvPayArg(a); Pay(x.V.Value); return;
+                case "lend": x.V = a.Int; S.Money -= Math.Min(S.Money, x.V.Value); return; // в долг — свои, даже когда друзья угощают
                 case "flag":
                     if (a.Str != null) S.Flags.Add(a.Str);
                     else foreach (var kv in a.Fields) { if (kv.Value.Str != null) S.Vals[kv.Key] = kv.Value.Str; else if (kv.Value.Bool) S.Flags.Add(kv.Key); else S.Flags.Remove(kv.Key); }
