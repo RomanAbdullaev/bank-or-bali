@@ -1,5 +1,6 @@
 """«Последний ряд»: луч фонарика; Палыч и Снежаночка; белый как билет; из последнего ряда."""
 from shots.kino import *  # noqa: F401, F403
+from shots.arms import *  # noqa: F401, F403
 from shots.lunch_diplo import case
 from chars import npc_snezh, palych_v, npc_cyborg
 
@@ -27,7 +28,11 @@ def s1(f=0):
 
 
 def s2(f=0):
-    im = new('263b84'); a, b = pair(im, f); bucket(im, 256, 300, 96, 92); heap(im, 256, 212, 48, 28, .9, 4); a.arm(1, (206, 262), (212, 190), None); b.arm(-1, (314, 262), (300, 190), None); hand(im, 'grip', (222, 194), -20, 1.34, a.sk); hand(im, 'flat', (296, 188), 190, 1.3, b.sk, -1, 'c03a5b'); body.cuff(im, (222, 194), -20, 1.34, 'ffffff', 'd6c0c7'); body.cuff(im, (296, 188), 190, 1.3, PINK[0], PINK[2])
+    im = new('263b84'); a, b = pair(im, f); k = 1.3; v = (206, 192); w = (308, 186); limb2(im, (194, 190), (182, 266), v, k, BLACK, False, 0, ('ffffff', 'd6c0c7')); limb2(im, (350, 190), (346, 262), w, k, PINK, False, 0, (PINK[0], PINK[2])); bucket(im, 256, 300, 96, 92); heap(im, 256, 212, 48, 28, .9, 4)
+    # его ладонь накрыла её
+    rest(im, place(*w, 178, k, -1), b.sk, k, 'c03a5b'); rest(im, place(*v, -2, k, 1), a.sk, k)
+    for i, x in enumerate((222, 240, 262, 284, 296)):
+        corn(im, x, 210 + i % 2 * 3, .95)
     y = 134 - f * 6; part(im, [(256, y + 14, 1), (240, y - 3), (248, y - 13), (256, y - 6), (264, y - 13), (272, y - 3)], 'c03a5b'); return im
 
 
@@ -42,10 +47,11 @@ def s3a(f=0):
                 c = im.px[v * W + u]
                 if c and c[:3] in T:
                     im.set(u, v, T[c[:3]])
-    b.arm(-1, (274, 266), (300, 250), None); w = (468, 118); b.arm(1, (482, 214), w, 'flat', (-84, -100, -112, -98)[f], -1)
+    k = 1.3; pale = ('ffffff', 'eee2e6', 'c0a6ae', '997d84'); limb2(im, (204, 190), (226, 256), (214, 330), k, BLACK, False); w = (132, 238); limb2(im, (112, 190), (88, 262), w, k, BLACK, False, 0, ('ffffff', 'd6c0c7')); rest(im, place(*w, -24, k, -1), pale, k)
+    g = (-84, -96, -106, -94)[f]; w = (470, 134); limb2(im, (412, 190), (470, 236), w, k, PINK, False, 0, (PINK[0], PINK[2])); open_(im, place(*w, g, k, -1), b.sk, k, 'c03a5b'); r = (318, 262); limb2(im, (348, 192), (364, 262), r, k, PINK, False, 0, (PINK[0], PINK[2]))
     for i in range(12):
         u = i * 47 % 240 + 130; v = 30 + i * 53 % 190; corn(im, u, v + (0, 2, 3, 2)[(f + i) % 4], 1.3)
-    bucket(im, 252, 312, 88, 76); return im
+    bucket(im, 252, 312, 88, 76); rest(im, place(*r, 186, k, 1), b.sk, k, 'c03a5b'); return im
 
 
 def s3b(f=0):

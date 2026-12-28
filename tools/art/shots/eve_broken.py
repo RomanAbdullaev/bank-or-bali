@@ -1,5 +1,6 @@
 """«Технические неполадки»: плёнка горит; Кассирша в плёнке; возврат денег; «КОНЕЦ» в два часа ночи."""
 from shots.kino import *  # noqa: F401, F403
+from shots.arms import *  # noqa: F401, F403
 from shots.common import note
 from shots.lunch_phone import clock
 from chars import npc_kassa
@@ -42,19 +43,20 @@ def s2(f=0):
     return im
 
 
-def s3a(f=0, skin=1):
+def s3a(f=0, skin=1, lady=False):
     im = new('820f0f'); drape(im, 0, W, 300, ('9e1e26', '9e1e26', '820f0f', '820f0f')); P(im, [(46, 24), (360, 24), (360, 220), (46, 220)], WOOD[3]); o = P(im, [(56, 34), (350, 34), (350, 214), (56, 214)], 'fce497'); im.rect(218, 2, 126, 34, '5b1018'); say(im, 'КАССА', 281, 10, 5, 'fce497', True)
-    t = Img(W, H); m = Man(t, npc_kassa, 72, 40, 1.24, WHITE, tilt=-5).draw(talk=f in (1, 2)); film(t, [(98, 208), (92, 180), (112, 168), (128, 190), (110, 214)], 15); lay(im, t, o); stroke(im, [(68, 100), (108, 44)], 'ffffff', 8, 4); stroke(im, [(68, 128), (90, 98)], 'ffffff', 4, 2); P(im, [(36, 214), (370, 214), (380, 236), (26, 236)], WOOD[1]); im.rect(36, 214, 334, 4, WOOD[0]); d = (0, 6, 10, 5)[f]; note(im, [(256 + d, 166), (336 + d, 158), (340 + d, 194), (260 + d, 202)]); m.im = im; m.arm(1, (204, 210), (232 + d, 186), 'grip', -10); film(im, [(70, 214), (60, 250), (80, 280), (64, 304)], 15); back(im, 432, 50, 1.3, SKINS[int(skin)]); return im
+    t = Img(W, H); m = Man(t, npc_kassa, 72, 40, 1.24, WHITE, tilt=-5).draw(talk=f in (1, 2)); film(t, [(98, 208), (92, 180), (112, 168), (128, 190), (110, 214)], 15); lay(im, t, o); stroke(im, [(68, 100), (108, 44)], 'ffffff', 8, 4); stroke(im, [(68, 128), (90, 98)], 'ffffff', 4, 2); P(im, [(36, 214), (370, 214), (380, 236), (26, 236)], WOOD[1]); im.rect(36, 214, 334, 4, WOOD[0]); d = (0, 6, 10, 5)[f]; k = 1.2; w = (228 + d, 188); limb2(im, (196, 192), (178, 236), w, k, WHITE, False, 0, (WHITE[0], WHITE[2])); edge_(im, place(*w, -6, k, -1), m.sk, k, lambda: note(im, [(256 + d, 166), (336 + d, 158), (340 + d, 194), (260 + d, 202)])); film(im, [(70, 214), (60, 250), (80, 280), (64, 304)], 15); hero_back(im, 432, 50, 1.3, SKINS[int(skin)], lady, f); return im
 
 
-def s3b(f=0, skin=1):
+def s3b(f=0, skin=1, lady=False):
     im = new('222838'); drape(im, 0, 40); drape(im, 472, 512); screen(im, 60, 10, 452, 142, '3a1a16' if f != 2 else '2a191c'); [im.rect(*b, 'fce497') for b in ((74, 24, 364, 3), (74, 126, 364, 3), (74, 24, 3, 104), (435, 24, 3, 104))]; say(im, 'КОНЕЦ', 256, 48, 11, 'fce497' if f != 2 else 'debd52', True); P(im, [(60, 150), (452, 150), (512, 230), (0, 230)], '2f3749')
     for i in range(9):
         seat(im, 20 + i * 60, 158, 56, 50, ('9e1e26', '820f0f', '5b1018', '3a1a16'))
-    back(im, 178, 142, .72, SKINS[int(skin)])
+    hero_back(im, 178, 142, .72, SKINS[int(skin)], lady, f)
     for i in range(6):
         seat(im, 18 + i * 96, 206, 90, 100)
-    sk = SKINS[int(skin)]; w = (380, 196); limb(im, (560, 330), (490, 272), w, 1.8, HERO, sk, 'flat', 212, -1, cuffc='eee2e6'); q = rot(400, 210, 36); part(im, q((-13, -38, 1), (13, -38, 1), (13, 38, 1), (-13, 38, 1)), '80432e'); clock(im, 400, 210, 24, 2, 0); return im
+    sk = SKINS[int(skin)]; k = 1.6; w = (350, 188); v = (412, 232); tube(im, [(*v, 11.5 * k), (376, 207, 10.5 * k), (*w, 7.5 * k)], (sk[0], sk[1], sk[2])); limb2(im, (640, 400), (520, 308), v, k * 1.12, HERO, False, 0, CUFF); rest(im, place(*w, 212, k, -1), sk, k, None, 3)
+    q = rot(381, 210, 36); part(im, q((-11, -21, 1), (11, -21, 1), (11, 21, 1), (-11, 21, 1)), '80432e'); clock(im, 381, 210, 19, 2, 0); return im
 
 
 SHOTS = {'1': s1, '2': s2, '3a': s3a, '3b': s3b}

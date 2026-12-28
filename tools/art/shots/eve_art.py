@@ -1,5 +1,6 @@
 """«Зелёный слон»: афиша; зал с тремя зрителями; глаз слона; цветной город."""
 from shots.kino import *  # noqa: F401, F403
+from shots.arms import *  # noqa: F401, F403
 from chars import npc_scarf
 
 
@@ -23,23 +24,23 @@ def slon(im, x, y, k, o=None, f=0):
         stroke(im, q((-101 + i, -60 + i * 14), (-93 + i, -62 + i * 14)), G[2], 2 * k, 1, o)
 
 
-def s1(f=0, skin=1):
+def s1(f=0, skin=1, lady=False):
     im = new('2f3749')
     for v in range(10, 236, 22):
         im.rect(0, v, W, 2, '222838')
     im.rect(0, 236, W, 64, '222838'); im.rect(0, 236, W, 3, '415069'); P(im, [(198, 4), (494, 4), (494, 206), (198, 206)], INK); P(im, [(202, 8), (490, 8), (490, 202), (202, 202)], 'debd52'); o = P(im, [(210, 16), (482, 16), (482, 194), (210, 194)], CREAM); say(im, 'ЗЕЛЁНЫЙ СЛОН', 346, 24, 4, '3c4a31', True); slon(im, 356, 160, .94, o, f); im.rect(210, 158, 272, 3, '3c4a31'); say(im, '3 ЧАСА  БЕЗ СЛОВ'.replace('  ', ' - '), 346, 170, 3, '9e1e26', True)
     for x in (196, 330):
         im.rect(x, 206, 5, 70, GOLD); part(im, oval(x + 2, 204, 6, 6), 'fce497'); part(im, oval(x + 2, 278, 14, 4), 'ae6942')
-    stroke(im, [(200, 214), (264, 240), (332, 214)], '9e1e26', 8, 8); back(im, 104, 50, 1.28, SKINS[int(skin)]); rain(im, f, 296, 110, '6f82a0'); return im
+    stroke(im, [(200, 214), (264, 240), (332, 214)], '9e1e26', 8, 8); hero_back(im, 104, 50, 1.28, SKINS[int(skin)], lady, f); rain(im, f, 296, 110, '6f82a0'); return im
 
 
-def s2(f=0):
+def s2(f=0, skin=1, lady=False):
     im = new('222838'); drape(im, 0, 46); drape(im, 466, 512); o = screen(im, 66, 8, 400, 150, 'fce497'); P(im, [(66, 118), (400, 118), (400, 150), (66, 150)], 'debd52', o); P(im, [(66, 8), (86, 8), (86, 150), (66, 150)], 'cd8d59', o); slon(im, 222, 140, .96, o, f)
     from shots.lunch_phone import clock
     clock(im, 434, 44, 27, 3 - f * .4, 0); 
     for i in range(6):
         seat(im, 44 + i * 86, 168, 82, 60, ('9e1e26', '820f0f', '5b1018', '3a1a16'))
-    t = Img(W, H); back(t, 256, 148, .62, SKINS[1]); lay(im, t); 
+    t = Img(W, H); hero_back(t, 256, 148, .62, SKINS[int(skin)], lady, f); lay(im, t); 
     lay(im, layer(npc_scarf, 368, 122, .86, tilt=-3, mirror=True, blink=f == 3)); part(im, oval(122, 172, 17, 20), BROWN[1]); part(im, oval(116, 166, 9, 9), 'f8a691'); part(im, [(88, 214), (92, 192), (120, 186), (150, 196), (152, 214)], '5e6c37')
     for i in range(3):
         say(im, 'ХР', 96 - i * 26 + f, 152 - i * 24 - f * 2, 2 + i, 'b9c4d4')
@@ -68,7 +69,7 @@ def s3a(f=0):
     part(im, oval(256, 122, 7, 8), 'f8a691', p); part(im, [(244, 142, 1), (247, 131), (265, 131), (268, 142, 1)], '5b6d89', p); part(im, oval(222, 82, 16, 12), 'ffffff', o); part(im, oval(294, 150, 7, 6), 'ffffff', o); part(im, [(66, 118), (122, 58), (200, 28), (300, 26), (392, 60), (446, 118), (390, 74), (300, 42), (200, 44), (124, 74)], '3c4a31', o); return im
 
 
-def s3b(f=0, skin=1):
+def s3b(f=0, skin=1, lady=False):
     im = new(); city(im, 86, 0, 426, 214, f, seed=11, lit=.6); sk = SKINS[int(skin)]
     for x, y, w, h, c in ((106, 60, 52, 22, 'c03a5b'), (112, 112, 16, 58, '8fe3a0'), (352, 48, 60, 24, '9b7bff'), (384, 96, 18, 62, 'e3775c'), (318, 128, 44, 18, '81b7e2')):
         P(im, [(x - 3, y - 3), (x + w + 3, y - 3), (x + w + 3, y + h + 3), (x - 3, y + h + 3)], '161a26'); im.rect(x, y, w, h, c); im.rect(x + 4, y + 4, w - 8, h - 8, '222838') if f != 2 or x != 384 else None; stroke(im, [(x + 9, y + h / 2), (x + w - 9, y + h / 2)], c, 3, 3) if w > h else stroke(im, [(x + w / 2, y + 9), (x + w / 2, y + h - 9)], c, 3, 3)
@@ -79,9 +80,9 @@ def s3b(f=0, skin=1):
             stroke(im, [(x + j % 2 * 5, 214 + j * 18 + i % 3 * 4), (x + 30 - j * 3, 214 + j * 18 + i % 3 * 4)], c, 5, 3)
     for s in (-1, 1):
         x = 256 + 212 * s; P(im, [(256 + 256 * s, 0), (x - 42 * s, 0), (x - 42 * s, 280), (256 + 256 * s, 300)], '9e1e26'); P(im, [(x - 42 * s, 0), (x - 32 * s, 0), (x - 32 * s, 280), (x - 42 * s, 280)], 'c03a5b'); P(im, [(x + 26 * s, 24), (x - 18 * s, 24), (x - 18 * s, 126), (x + 26 * s, 126)], '5b1018'); P(im, [(x + 22 * s, 28), (x - 14 * s, 28), (x - 14 * s, 122), (x + 22 * s, 122)], 'debd52'); im.rect(x - 28 * s - 4, 150, 8, 44, GOLD)
-    back(im, 256, 68, 1.22, sk)
     for s in (-1, 1):
-        limb(im, (256 + 74 * s, 210), (256 + 134 * s, 168), (256 + 132 * s, 92 + (0, 3, 5, 3)[f]), 1.24, HERO, sk, 'flat', -90 + 14 * s, s, cuffc='eee2e6')
+        k = 1.2; w = (256 + 122 * s, 112 + (0, 3, 5, 3)[f]); limb2(im, (256 + (48 if lady else 56) * s, 212), (256 + 142 * s, 206), w, k, HERO, False, 0, CUFF); rest(im, place(*w, -90 + 8 * s, k, -s), sk, k, None, 5)
+    hero_back(im, 256, 68, 1.22, sk, lady, f)
     rain(im, f, 296, 90, 'b9d9f0', 90, 420); return im
 
 

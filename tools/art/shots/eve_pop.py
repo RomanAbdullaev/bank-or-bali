@@ -1,5 +1,6 @@
 """«Крыло самолёта»: витрина буфета; Кассирша и два ведра; гора в кресле; одна попкорнина."""
 from shots.kino import *  # noqa: F401, F403
+from shots.arms import *  # noqa: F401, F403
 from chars import npc_kassa
 
 
@@ -10,7 +11,7 @@ def can(im, x, y, k, f, o=None):
         a = q((u, v + (f * 5 if i in (1, 4) else 0)))[0]; part(im, oval(a[0], a[1], 3 * k, 4 * k, 8), 'b9d9f0', b)
 
 
-def s1(f=0):
+def s1(f=0, lady=False):
     im = new('161a26'); im.rect(0, 232, W, 68, '222838'); P(im, [(210, 232), (500, 232), (512, 300), (150, 300)], '80432e'); P(im, [(196, 0), (506, 0), (506, 240), (196, 240)], '5b1018'); im.rect(196, 0, 310, 34, '9e1e26'); say(im, 'БУФЕТ', 351, 8, 5, 'fce497', True)
     for i in range(16):
         part(im, oval(204 + i * 19.6, 38, 4, 4, 8), 'ffffff' if (i + f) % 3 else 'debd52')
@@ -19,7 +20,7 @@ def s1(f=0):
         P(im, [(214 + i * 42, 198), (234 + i * 42, 198), (234 + i * 42, 240), (214 + i * 42, 240)], 'ffecdb')
     for i in range(3):
         corn(im, 270 + i * 66, 84 - (0, 14, 22, 12)[(f + i) % 4], 1.1)
-    t = Img(W, H); back(t, 104, 62, 1.24, SKINS[1]); lay(im, tint(t, ('161a26', '222838', '2a191c', '402b2f'))); stroke(im, [(188, 210), (180, 178), (150, 164)], 'debd52', 4, 2); return im
+    t = Img(W, H); hero_back(t, 104, 62, 1.24, SKINS[1], lady, f); lay(im, tint(t, ('161a26', '222838', '2a191c', '402b2f'))); stroke(im, [(188, 210), (180, 178), (150, 164)], 'debd52', 4, 2); return im
 
 
 def s2(f=0):
@@ -28,10 +29,11 @@ def s2(f=0):
         im.rect(x, 0, 14, 220, '80432e')
     chef(im, 24, 34, 100, 54); P(im, [(24, 34), (124, 34), (124, 88), (24, 88)], '222838'); say(im, 'ВКУСНО', 74, 44, 3, 'fce497', True); say(im, 'ДОРОГО', 74, 66, 3, 'ffecdb', True)
     m = Man(im, npc_kassa, 132, 4, 1.4, WHITE, tilt=-4).draw(talk=f in (1, 2), blink=f == 3); im.rect(0, 216, W, 84, '9e1e26'); im.rect(0, 216, W, 5, 'c03a5b'); heap(im, 414, 92, 86, 64, 1.2, 3); bucket(im, 414, 234, 176, 148, 5, '50'); bucket(im, 66, 232, 36, 34, 3); heap(im, 66, 196, 17, 12, .8, 2); P(im, [(88, 206), (124, 206), (124, 230), (88, 230)], GOLD); say(im, '20', 106, 212, 3, INK, True)
-    m.arm(-1, (142, 240), (166, 228), 'flat', 4); m.arm(1, (298, 246), (322, 176 + (0, 3, 0, -3)[f]), 'flat', -20); return im
+    k = 1.36; C = (WHITE[0], WHITE[2]); w = (194, 250); limb2(im, (172, 186), (138, 252), w, k, WHITE, False, 0, C); rest(im, place(*w, 2, k, -1), m.sk, k)
+    w = (312, 196 + (0, 3, 0, -3)[f]); limb2(im, (272, 186), (300, 260), w, k, WHITE, False, 0, C); open_(im, place(*w, -18, k, -1), m.sk, k); return im
 
 
-def s3a(f=0, skin=1):
+def s3a(f=0, skin=1, lady=False):
     im = new('222838'); drape(im, 0, 44); drape(im, 468, 512); o = screen(im, 60, 8, 452, 150, '263b84'); beams(im, 256, 90, '2f4a9a', 0, 9, 500, o); can(im, 256, 96, .78, f, o); sk = SKINS[int(skin)]; seat(im, 256, 82, 268, 230); heap(im, 256, 306, 236, 186, 1.35, 9)
     # глаза героя в горе
     h = part(im, [(206, 142), (212, 122), (236, 112), (276, 112), (300, 122), (306, 142), (300, 170), (212, 170)], sk[2]); part(im, [(204, 142), (208, 118), (232, 104), (280, 104), (304, 118), (308, 142), (296, 128), (256, 122), (216, 128)], '402b2f')
@@ -41,13 +43,17 @@ def s3a(f=0, skin=1):
             stroke(im, [(x - 13, 146), (x, 150), (x + 13, 146)], INK, 4, 4)
         else:
             part(im, oval(x, 146, 15, 14), 'ffffff'); part(im, oval(x + d, 148, 7, 8), INK); part(im, oval(x + d - 2, 145, 2.4, 2.4, 6), 'ffffff')
+    if lady:                                               # хвост через плечо, ресницы
+        for s in (-1, 1):
+            x = 256 + 22 * s; v = 150 if f == 3 else 138; stroke(im, [(x + 12 * s, v), (x + 20 * s, v - 6)], INK, 3, 2)
+        part(im, [(300, 118), (318, 122), (328, 146), (327, 166), (320, 174, 1), (309, 166), (310, 146)], '402b2f'); part(im, [(302, 120), (312, 124), (320, 150), (317, 170), (310, 164), (311, 146)], '6a4d58'); stroke(im, [(300, 124), (312, 118)], 'c03a5b', 6, 6)
     for i in range(14):
         corn(im, 196 + i * 9.4, 170 + (i % 3) * 5, 1.3)
     corn(im, 228, 104, 1.3); corn(im, 288, 108, 1.2); return im
 
 
 def s3b(f=0, skin=1):
-    im = new('222838'); drape(im, 0, 44); drape(im, 468, 512); o = screen(im, 60, 8, 452, 164, '263b84'); beams(im, 256, 90, '2f4a9a', 0, 9, 500, o); can(im, 256, 148, 1.1, f, o); say(im, 'СКОРО', 134, 74, 5, 'ffffff', True); say(im, 'НАЧНЁМ', 378, 74, 5, 'ffffff', True); rows(im, 184, 2, heads=False); w = (328, 262); part(im, oval(252, 236, 100, 34), '3a1a16'); limb(im, (560, 340), (450, 306), w, 2.1, HERO, SKINS[int(skin)], 'cup', 188, -1, cuffc='eee2e6'); corn(im, 250, 226 - (0, 2, 3, 1)[f], 2.2); glint(im, 268, 208, (0, 6, 10, 5)[f], 'fce497')
+    im = new('222838'); drape(im, 0, 44); drape(im, 468, 512); o = screen(im, 60, 8, 452, 164, '263b84'); beams(im, 256, 90, '2f4a9a', 0, 9, 500, o); can(im, 256, 148, 1.1, f, o); say(im, 'СКОРО', 134, 74, 5, 'ffffff', True); say(im, 'НАЧНЁМ', 378, 74, 5, 'ffffff', True); rows(im, 184, 2, heads=False); k = 2.0; w = (312, 258); part(im, oval(252, 236, 100, 34), '3a1a16'); limb2(im, (680, 380), (470, 310), w, k, HERO, False, 0, CUFF); open_(im, place(*w, 188, k, 1), SKINS[int(skin)], k); corn(im, 250, 226 - (0, 2, 3, 1)[f], 2.2); glint(im, 268, 208, (0, 6, 10, 5)[f], 'fce497')
     q = rot(92, 236, 18); P(im, q((-18, -24), (18, -24), (13, 22), (-13, 22)), 'ffffff'); P(im, q((-7, -24), (6, -24), (5, 22), (-5, 22)), '9e1e26'); return im
 
 
