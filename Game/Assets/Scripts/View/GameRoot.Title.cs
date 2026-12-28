@@ -11,7 +11,7 @@ namespace BankOrBali.View
     public sealed partial class GameRoot
     {
         // ================= Титул =================
-        private const float TermMenuX = 32, TermMenuY = 118, TermMenuW = 208, KeyH = 26;
+        private const float TermMenuX = 32, TermMenuY = 118, TermMenuW = 208, KeyH = 26, KeyStep = 32, MainKeyH = 22, MainKeyStep = 26;
         private RectTransform _titleRoot, _titleMain, _titleSettings;
         private Button _keyContinue, _keySound, _keyScreen;
         private State _titleSaveCache;
@@ -61,9 +61,9 @@ namespace BankOrBali.View
         private string T(string key) => Content.G["title"][key].Str;
 
         /// <summary>Клавиша меню — та же, что «ВЫПОЛНИТЬ» и «ОТКАЗАТЬ» на терминале.</summary>
-        private Button Key(string id, Transform parent, string color, string label, int row, Action onClick)
+        private Button Key(string id, Transform parent, string color, string label, int row, Action onClick, float h = KeyH, float step = KeyStep)
         {
-            var b = _ui.Button(id, parent, color, label.ToUpper(), 0, row * (KeyH + 6), TermMenuW - 40, KeyH, Ui.Paper, onClick);
+            var b = _ui.Button(id, parent, color, label.ToUpper(), 0, row * step, TermMenuW - 40, h, Ui.Paper, onClick);
             _targets[id] = (RectTransform)b.transform;
             return b;
         }
@@ -90,16 +90,17 @@ namespace BankOrBali.View
             _titleMain = Ui.Rect("Main", term.transform, 20, 22, TermMenuW - 40, 130);
             _titleSettings = Ui.Rect("Settings", term.transform, 20, 22, TermMenuW - 40, 130);
 
-            _keyContinue = Key("continue", _titleMain, "green", "", 0, () => { var s = ReadSave(); if (s != null) { _savedSeq = -1; Game.Load(s); } });
+            _keyContinue = Key("continue", _titleMain, "green", "", 0, () => { var s = ReadSave(); if (s != null) { _savedSeq = -1; Game.Load(s); } }, MainKeyH, MainKeyStep);
             Key("new", _titleMain, "green", T("new"), 1, () =>
             {
                 _savedSeq = -1;
                 Game.NewGame(Seed != 0 ? Seed : Environment.TickCount & 0x7fffffff);
                 OpenCreate();
                 StartIntro();
-            });
-            Key("settings", _titleMain, "green", T("settings"), 2, () => OpenSettings(true));
-            Ui.Show(Key("quit", _titleMain, "red", T("quit"), 3, Application.Quit), !web);
+            }, MainKeyH, MainKeyStep);
+            Key("settings", _titleMain, "green", T("settings"), 2, () => OpenSettings(true), MainKeyH, MainKeyStep);
+            Key("lang", _titleMain, "blue", Content.English ? "Language: English" : "Language: Русский", 3, SwitchLanguage, MainKeyH, MainKeyStep);
+            Ui.Show(Key("quit", _titleMain, "red", T("quit"), 4, Application.Quit, MainKeyH, MainKeyStep), !web);
 
             _ui.Label("Head", _titleSettings, T("settings").ToUpper(), 0, 4, TermMenuW - 40, 14, Ui.Phos, TextAnchor.UpperCenter, true);
             _ui.Image("Line", _titleSettings, "pixel", 0, 22, TermMenuW - 40, 1, Ui.PhosDim);
@@ -113,6 +114,14 @@ namespace BankOrBali.View
             float vw = _ui.Width(ver) + 16;
             var tag = _ui.Image("VersionBg", _titleRoot, "dark_b3", W - 6 - vw, 338, vw, 18);
             _ui.Label("Version", tag.transform, ver, 8, 3, vw, 12, Ui.Fog);
+        }
+
+        /// <summary>Русский ↔ английский: тексты и картинки собираются заново, сохранение остаётся.</summary>
+        private void SwitchLanguage()
+        {
+            PlayerPrefs.SetString("lang", Content.English ? "ru" : "en");
+            PlayerPrefs.Save();
+            UnityEngine.SceneManagement.SceneManager.LoadScene(UnityEngine.SceneManagement.SceneManager.GetActiveScene().buildIndex);
         }
 
         private void ShowTitle()

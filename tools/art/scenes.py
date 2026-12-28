@@ -1,6 +1,7 @@
 """Иллюстрации 320×180 (показываются ×2): места дня, катсцены и кадры концовок."""
 import random
 from hands import grip
+import lang
 from pix import Img
 from portraits import CLOTH, SKIN
 from faces import face, NAMED
@@ -87,13 +88,16 @@ TINY4 = {'Н': ['1001', '1001', '1111', '1001', '1001'], 'А': ['0110', '1001', 
          'Л': ['0111', '0101', '0101', '0101', '1101'], 'И': ['1001', '1011', '1101', '1001', '1001']}
 
 
+TINY3.update(lang.ROWS); TINY4.update(lang.ROWS)
+
+
 def tiny3(im, text, x, y, c):
-    for ch in text:
+    for ch in lang.tr(text):
         for gy, row in enumerate(TINY3[ch]):
             for gx, v in enumerate(row):
                 if v == '1':
                     im.set(x + gx, y + gy, c)
-        x += 4
+        x += len(TINY3[ch][0]) + 1
 
 
 def rainfall(im, n=260, c='mist', seed=3):
@@ -391,13 +395,13 @@ def jar_close():
     im.rect(x + 2, y + 112, 30, 6, 'phos')
     im.rect(x + 12, y + 34, 52, 34, 'paper'); im.hline(x + 12, x + 63, y + 67, 'papers')
     for (t, ty) in (('НА', y + 40), ('БАЛИ', y + 54)):
-        tx = x + 38 - (len(t) * 10 - 2) // 2
+        t = lang.tr(t); tx = x + 38 - (sum(len(TINY4[ch][0]) + 1 for ch in t) * 2 - 2) // 2
         for ch in t:
             for gy, row in enumerate(TINY4[ch]):
                 for gx, v in enumerate(row):
                     if v == '1':
                         im.rect(tx + gx * 2, ty + gy * 2, 2, 2, 'red')
-            tx += 10
+            tx += (len(TINY4[ch][0]) + 1) * 2
     im.vline(x + 3, y + 16, y + 118, 'white'); im.vline(x + 4, y + 20, y + 60, 'white')
     im.outline('ink')
     grip(im, x - 6, y + 72, SKIN['1'], CLOTH['blue'], (x - 112, y + 190), False, k=1.15); grip(im, x + 82, y + 72, SKIN['1'], CLOTH['blue'], (x + 188, y + 190), k=1.15)

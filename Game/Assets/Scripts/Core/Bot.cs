@@ -48,11 +48,11 @@ namespace BankOrBali.Core
             foreach (var p in sc.Pages) Check(p);
             if (sc.Rows != null) foreach (var r in sc.Rows) Check(r.Text);
             foreach (var p in sc.Info) Check(p);
-            if (sc.Kind == "create") { _g.CreateHero(_r.Chance(0.5) ? "m" : "f", "Тест", "Ботов", null); return; }
+            if (sc.Kind == "create") { _g.CreateHero(_r.Chance(0.5) ? "m" : "f", _g.C.English ? "Test" : "Тест", _g.C.English ? "Botman" : "Ботов", null); return; }
             var en = sc.Choices.Select((c, i) => (c, i)).Where(x => x.c.Enabled).ToList();
             if (en.Count == 0) throw new Exception("Сцена без доступных кнопок: " + sc.Title);
             int pick = en[0].i;
-            if (sc.Title.StartsWith("ВЕЧЕР ·") && sc.Choices.Count == 4)
+            if (Content.IsTitle(sc.Title, _g.C.S["evening"]["title"]) && sc.Choices.Count == 4)
             {
                 // Выбор места вечера
                 // Вчерашнее место — нельзя (кнопка вернёт на тот же выбор)
@@ -63,30 +63,32 @@ namespace BankOrBali.Core
                 _tried.Add(pick);
                 if (_tried.Count > 4) _tried.Clear();
             }
-            else if (sc.Title.Contains("ЗВОНОК")) pick = _style == Style.Thai ? 0 : 1;
-            else if (sc.Title.Contains("КАБИНЕТ ПАЛЫЧА"))
+            else if (sc.Title == _g.C.S["camp"]["turagent"]["title"].Str) pick = _style == Style.Thai ? 0 : 1;
+            else if (sc.Title == _g.C.S["camp"]["final"]["title"].Str)
             {
                 // Финал: «Ходок» увольняется ради своей жизни, жадный и «тайский» — летят, если хватает
-                int bali = sc.Choices.FindIndex(x => x.Label.Contains("Бали"));
+                int bali = sc.Choices.FindIndex(x => x.Label.StartsWith(_g.C.S["camp"]["final"]["bali"].Str.Split('{')[0]));
                 pick = _style == Style.Walker ? sc.Choices.Count - 1 : (_style == Style.Greedy || _style == Style.Thai) && bali >= 0 ? bali : 0;
             }
             else if (en.Count > 1) pick = en[_r.Int(en.Count)].i;
-            if (!sc.Title.StartsWith("ВЕЧЕР · ДЕНЬ")) _tried.Clear();
+            if (!sc.Title.StartsWith(_g.C.S["evening"]["title"].Str.Split('{')[0])) _tried.Clear();
             _g.Choose(pick);
         }
 
         private readonly HashSet<int> _tried = new HashSet<int>();
 
-        private static void Check(string text)
+        private void Check(string text)
         {
             if (text == null) return;
             if (text.Contains("{") || text.Contains("}") || text.Contains("NaN") || text.Contains("(а)")) throw new Exception("Сырой текст: " + text);
+            if (_g.C.English && System.Text.RegularExpressions.Regex.IsMatch(text, "[А-Яа-яЁё]")) throw new Exception("Русский текст в английской версии: " + text);
         }
 
         private void ShiftStep()
         {
             _g.Tick(0.5);
             if (_g.Phase != Phase.Shift) return;
+            Check(_g.Speech); Check(_g.Toast);
             if (_g.Busy) { if (_g.AwaitClick) _g.Next(); else _g.Tick(5); return; }
             if (_g.Current == null)
             {

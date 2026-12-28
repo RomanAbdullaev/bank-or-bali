@@ -14,6 +14,7 @@ import os
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+import lang  # noqa: E402
 from pix import Img  # noqa: E402
 from planes import mask, plane, rows, stroke  # noqa: E402
 
@@ -136,8 +137,9 @@ def draw(talk=False, blink=False, mood=None, badge=True):
     # нашивка охраны
     pt = [(80, 115, 1), (109, 112, 1), (110, 121, 1), (81, 124, 1)]
     plane(im, pt, '263b84'); stroke(im, [(80, 115, 1), (109, 112, 1), (110, 121, 1), (81, 124, 1), (80, 115, 1)], 'debd52', 1)
-    for i, g in enumerate((('xxx', 'x.x', 'x.x', 'xxx'), ('x.x', '.x.', 'x.x', 'x.x'), ('xx.', 'x.x', 'xx.', 'x..'), ('.x.', 'x.x', 'xxx', 'x.x'), ('x.x', 'xxx', 'x.x', 'x.x'), ('.x.', 'x.x', 'xxx', 'x.x'))):
-        rows(im, 84 + i * 4, 117 - i // 2, g, {'x': 'fce497'})
+    guard = (('xxx', 'x..', 'x.x', 'xxx'), ('x.x', 'x.x', 'x.x', 'xxx'), ('.x.', 'x.x', 'xxx', 'x.x'), ('xx.', 'x.x', 'xx.', 'x.x'), ('xx.', 'x.x', 'x.x', 'xx.'))
+    for i, g in enumerate(guard if lang.EN else (('xxx', 'x.x', 'x.x', 'xxx'), ('x.x', '.x.', 'x.x', 'x.x'), ('xx.', 'x.x', 'xx.', 'x..'), ('.x.', 'x.x', 'xxx', 'x.x'), ('x.x', 'xxx', 'x.x', 'x.x'), ('.x.', 'x.x', 'xxx', 'x.x'))):
+        rows(im, (86 if lang.EN else 84) + i * 4, 117 - i // 2, g, {'x': 'fce497'})
     return im
 
 

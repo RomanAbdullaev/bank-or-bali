@@ -10,6 +10,7 @@ from pix import Img  # noqa: E402
 from planes import mask, plane, stroke  # noqa: E402, F401
 from shots import body  # noqa: E402
 from shots.body import FIST, axis, grip, flat, pinch  # noqa: E402, F401
+import lang  # noqa: E402
 from shots.common import GLYPHS, SKINS, cutlet, finger, glint, lay, layer, letters, part, pigeon, star, tint  # noqa: E402, F401
 from shots.porch import cable, dino, terminal, window, yard  # noqa: E402, F401
 from shots.smoke import back, cig, puff, wisp  # noqa: E402, F401
@@ -53,7 +54,7 @@ def P(im, pts, c, clip=None):
 
 
 def wide(s, k=1):
-    return sum((len(GLYPHS[ch].split('|')[0]) + 1) * k for ch in s) - k
+    return sum((len(GLYPHS[ch].split('|')[0]) + 1) * k for ch in lang.tr(s)) - k
 
 
 def say(im, s, x, y, k, c, mid=False, tilt=0):

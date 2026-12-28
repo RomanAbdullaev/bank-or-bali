@@ -89,6 +89,7 @@ namespace BankOrBali.Core
         public void Load(State s)
         {
             S = s;
+            S.Localize(C.Localize);
             GameOver = false; EndingId = null;
             StartDay();
         }

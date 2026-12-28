@@ -7,8 +7,8 @@
 #   build-trial — сборка для тестировщиков (только учебная неделя) в Game/Builds/Trial + zip в Game/Builds
 #   screenshot  — кадр стойки 640×480 в Game/Builds/Screens/counter.png
 #   selfcheck   — в собранной игре (build-win) бот проходит всю кампанию: скриншоты и проверка кликов
-#                 в Game/Builds/Screens/auto (окно 1280×720, ×2) и auto-wide (1500×1000, с рамкой)
-param([Parameter(Mandatory = $true)][ValidateSet('setup', 'test', 'build-win', 'build-web', 'build-trial', 'screenshot', 'selfcheck')][string]$Command)
+#                 в Game/Builds/Screens/auto (окно 1280×720, ×2) и auto-wide (1500×1000, с рамкой); -Lang en — английская версия, папки auto-en и auto-wide-en
+param([Parameter(Mandatory = $true)][ValidateSet('setup', 'test', 'build-win', 'build-web', 'build-trial', 'screenshot', 'selfcheck')][string]$Command, [ValidateSet('ru', 'en')][string]$Lang = 'ru')
 
 $ErrorActionPreference = 'Stop'
 $game = (Resolve-Path (Join-Path $PSScriptRoot '..\Game')).Path
@@ -25,12 +25,12 @@ if ($Command -eq 'selfcheck') {
     if (-not (Test-Path $exe)) { throw 'Нет сборки — сначала build-win.' }
     $fail = 0
     # Оба окна — одновременно: у каждого своя папка со снимками, сохранением и логом
-    $runs = @(@('auto', 1280, 720), @('auto-wide', 1500, 1000))
+    $runs = @(@('auto', 1280, 720), @('auto-wide', 1500, 1000)) | ForEach-Object { , @($(if ($Lang -eq 'ru') { $_[0] } else { "$($_[0])-$Lang" }), $_[1], $_[2]) }
     $procs = foreach ($run in $runs) {
         $dir = "$game\Builds\Screens\$($run[0])"
         if (Test-Path $dir) { Remove-Item -Recurse -Force $dir }
         New-Item -ItemType Directory -Force $dir | Out-Null
-        Start-Process -FilePath $exe -ArgumentList @('-screen-width', $run[1], '-screen-height', $run[2], '-screen-fullscreen', '0', '-logFile', "`"$dir\player.log`"", '-bob-shots', "`"$dir`"") -PassThru
+        Start-Process -FilePath $exe -ArgumentList @('-screen-width', $run[1], '-screen-height', $run[2], '-screen-fullscreen', '0', '-logFile', "`"$dir\player.log`"", '-bob-shots', "`"$dir`"", '-lang', $Lang) -PassThru
     }
     $until = (Get-Date).AddMinutes(20)
     foreach ($p in $procs) {

@@ -87,8 +87,8 @@ namespace BankOrBali.View
 
         // Первые две форманты гласных: а, э, и, о, у
         private static readonly (float f1, float f2)[] Formants = { (750, 1250), (530, 1800), (300, 2250), (480, 880), (330, 700) };
-        private const string Vowels = "аяэеиыйоёую";
-        private static readonly int[] VowelOf = { 0, 0, 1, 1, 2, 2, 2, 3, 3, 4, 4 };
+        private const string Vowels = "аяэеиыйоёуюaeiyou";
+        private static readonly int[] VowelOf = { 0, 0, 1, 1, 2, 2, 2, 3, 3, 4, 4, 0, 1, 2, 2, 3, 4 };
 
         /// <summary>Короткий слог: гармоники голоса, усиленные вблизи двух формант гласной.</summary>
         private static AudioClip MakeVowel(float pitch, float tract, (float f1, float f2) v)

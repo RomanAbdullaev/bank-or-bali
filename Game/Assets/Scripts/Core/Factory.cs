@@ -111,7 +111,7 @@ namespace BankOrBali.Core
         private string RandomName(string g)
         {
             var all = _c.G["names"].Strings();
-            var pool = g == null ? all : all.Where(x => GuessGender(x) == g).ToList();
+            var pool = g == null ? all : all.Where(x => GuessGender(_c.RussianName(x)) == g).ToList();
             string n = _r.Pick(pool);
             for (int k = 0; k < 20 && _namesToday.Contains(n); k++) n = _r.Pick(pool);
             _namesToday.Add(n);
@@ -174,7 +174,7 @@ namespace BankOrBali.Core
         public Client Make(Spec sp)
         {
             var c = new Client { Id = "c" + _r.Int(int.MaxValue), Service = sp.Svc, Lesson = sp.Lesson, Hints = sp.Hints };
-            c.Gender = sp.Gender ?? (sp.Name != null ? GuessGender(sp.Pass ?? sp.Name) : (_r.Chance(0.5) ? "m" : "f"));
+            c.Gender = sp.Gender ?? (sp.Name != null ? GuessGender(_c.RussianName(sp.Pass ?? sp.Name)) : (_r.Chance(0.5) ? "m" : "f"));
             c.Name = sp.Name ?? RandomName(c.Gender);
             string passName = sp.Pass ?? c.Name;
             c.Face = sp.Face ?? RandomFace(c.Gender);
@@ -476,7 +476,7 @@ namespace BankOrBali.Core
             string tr = ch["trick"].Str;
             string trick = string.IsNullOrEmpty(tr) ? (honest || !TrickPoolChar.ContainsKey(svc) ? null : _r.Pick(TrickPoolChar[svc])) : CharTrick.TryGetValue(tr, out var t) ? t : null;
             string name = ch["name"].Str ?? "";
-            if (kind != "Уникальный") { var parts = name.Trim().Split(' '); if (parts.Length > 1) name = string.Join(" ", parts.Skip(1)) + " " + parts[0]; }
+            if (kind != "Уникальный" && !_c.English) name = Content.FirstLast(name);
             string g = ch["gender"].Str == "ж" ? "f" : ch["gender"].Str == "м" ? "m" : null;
             string Line(string k) => string.IsNullOrEmpty(ch[k].Str) ? null : ch[k].Str;
             if (kind == "Уникальный" && ch["unique"]["mode"].Str == "choice")

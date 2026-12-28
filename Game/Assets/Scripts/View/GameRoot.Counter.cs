@@ -324,7 +324,8 @@ namespace BankOrBali.View
             }
             if (h + 27 > MemoMaxH)
             {
-                text = text.Replace("Острова ", "о-ва ").Replace("Республика ", "Респ. ").Replace("Княжество ", "Кн. ");
+                text = text.Replace("Острова ", "о-ва ").Replace("Республика ", "Респ. ").Replace("Княжество ", "Кн. ")
+                    .Replace("Republic of ", "Rep. ").Replace("Principality of ", "Pr. ").Replace(" Islands", " Is.");
                 Ui.SetText(_memoText, text);
                 h = _ui.Measure(text, tw, false, 0.86f);
             }
@@ -709,7 +710,7 @@ namespace BankOrBali.View
                 _toastSeen = g.ToastSeq;
                 _toastT = 3f;
                 if (g.ToastBad) _sfx.Play("bad");
-                else if (g.Toast.StartsWith("«Благодарность»")) _sfx.Play("envelope");
+                else if (g.Toast.StartsWith(Content.G["msg"]["bribeGot"].Str.Split('{')[0])) _sfx.Play("envelope");
             }
             _toastT -= dt;
             string status = "";

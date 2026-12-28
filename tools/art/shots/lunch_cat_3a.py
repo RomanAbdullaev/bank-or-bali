@@ -5,6 +5,7 @@ import os
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+import lang  # noqa: E402
 from pix import Img  # noqa: E402
 from planes import stroke  # noqa: E402
 from shots.cat import C0, C1, C2, C3, head  # noqa: E402
@@ -24,7 +25,7 @@ def draw(f=0):
     for p in ([(40, 0), (0, 70)], [(70, 0), (0, 124)], [(500, 40), (474, 90)]):
         stroke(im, p, S1, 6, 6)
     im.rect(0, 0, W, 9, N); im.rect(0, 9, W, 3, S0)
-    part(im, [(84, 12, 1), (214, 12, 1), (214, 40, 1), (84, 40, 1)], N); letters(im, 'ОКНО 1', lambda u, v: (102 + u, 17 + v), 4, '8fe3a0')
+    part(im, [(84, 12, 1), (214, 12, 1), (214, 40, 1), (84, 40, 1)], N); letters(im, 'ОКНО 1', lambda u, v: (102 + u, (19 if lang.EN else 17) + v), 3 if lang.EN else 4, '8fe3a0')
     # записка на стекле с той стороны
     q = [(132, 62), (250, 56), (254, 118), (136, 124)]
     part(im, [(x + 4, y + 4, 1) for x, y in q], S4); part(im, [p + (1,) for p in q], 'ffe5ce'); part(im, [(180, 52, 1), (206, 50, 1), (207, 64, 1), (181, 66, 1)], 'fce497')

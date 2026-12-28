@@ -12,6 +12,7 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.dirname(HERE))
 from chars import chair, npc_kirill  # noqa: E402
+import lang  # noqa: E402
 from pix import Img  # noqa: E402
 from planes import plane, stroke  # noqa: E402
 from shots.common import spot, cutlet, glint, lay, layer, letters, part  # noqa: E402
@@ -46,7 +47,7 @@ def draw(f=0):
     for d in (-10, -3, 4, 11):
         stroke(im, [(x + d, y + 22), (x + d - 1, y + 6)], 'd6c0c7', 3, 2)
     stroke(im, [(x - 12, y + 23), (x + 13, y + 23)], '997d84', 4)
-    letters(im, 'ЧЕСТНО - ЗНАЧИТ', lambda u, v: at(24 + u, 194 + v), 2, 'c03a5b'); letters(im, 'ВМЕСТЕ!', lambda u, v: at(176 + u, 192 + v), 5, '9e1e26')
+    letters(im, 'ЧЕСТНО - ЗНАЧИТ', lambda u, v: at(24 + u, 194 + v), 2, 'c03a5b'); letters(im, 'ВМЕСТЕ!', lambda u, v: at(176 + u, 192 + v), 4 if lang.EN else 5, '9e1e26')
     # от руки: стрелка и «ВЫ»
     letters(im, 'ВЫ', lambda u, v: at(281 + u, 32 + v - u * .1), 4, 'c03a5b')
     stroke(im, [at(302, 58), at(296, 76), at(306, 98)], 'c03a5b', 3, 3); stroke(im, [at(297, 90), at(306, 100), at(312, 88)], 'c03a5b', 3, 2)

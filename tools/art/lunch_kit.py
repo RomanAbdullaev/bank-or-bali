@@ -8,6 +8,7 @@
 import os
 
 import traits
+import lang
 from faces import NAMED
 from hands import arm, fan, grip, offer, point, rest, spread, tube  # noqa: F401 — руки берут отсюда же
 from pix import Img, load_png, rgb, shrink
@@ -134,6 +135,8 @@ FONT.update({
 
 
 def glyph(ch):
+    if ch in lang.ROWS:
+        return lang.ROWS[ch]
     g = FONT[{'Ё': 'Е'}.get(ch, ch)]
     if ch == '—':
         return ['000', '000', '111', '000', '000']
@@ -144,7 +147,7 @@ def glyph(ch):
 def text(im, s, x, y, c, k=1):
     """Надпись заглавными, буквы 5 строк высотой, масштаб k. Возвращает ширину."""
     x0 = x
-    for ch in s:
+    for ch in lang.tr(s):
         g = glyph('И' if ch == 'Й' else ch)
         if ch == 'Й':  # кратка — над буквой
             im.rect(x + k, y - 2 * k, 2 * k, k, c)
@@ -159,7 +162,7 @@ def text(im, s, x, y, c, k=1):
 
 
 def text_mid(im, s, cx, y, c, k=1):
-    text(im, s, cx - sum((len(glyph(ch)[0]) + 1) * k for ch in s) // 2, y, c, k)
+    text(im, s, cx - sum((len(glyph(ch)[0]) + 1) * k for ch in lang.tr(s)) // 2, y, c, k)
 
 
 def silhouette(img, c='night'):

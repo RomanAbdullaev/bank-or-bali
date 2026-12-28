@@ -52,7 +52,10 @@ namespace BankOrBali.View
             var s = Resources.Load<TextAsset>("Data/story");
             var c = Resources.Load<TextAsset>("Data/characters");
             if (g == null || s == null) { Debug.LogError("[BankOrBali] Нет Resources/Data/*.json — Bank or Bali → Настроить проект"); enabled = false; return; }
-            Content = new Content(g.text, s.text, c != null ? c.text : null);
+            var en = Resources.Load<TextAsset>("Data/en");
+            bool english = en != null && (AutoShots.Lang ?? PlayerPrefs.GetString("lang", "ru")) == "en";
+            Content = new Content(g.text, s.text, c != null ? c.text : null, en != null ? en.text : null, english);
+            Ui.English = Art.English = english;
             Game = new Game(Content) { TrialOnly = Trial, WaitLeave = true };
             _ui = new Ui(Art);
             _cam = Camera.main;

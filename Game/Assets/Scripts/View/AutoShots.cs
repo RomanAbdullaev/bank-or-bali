@@ -25,6 +25,17 @@ namespace BankOrBali.View
             }
         }
 
+        /// <summary>Язык самопроверки: «-lang en» в командной строке; без него — русский. null — обычная игра, язык из настроек.</summary>
+        public static string Lang
+        {
+            get
+            {
+                var args = Environment.GetCommandLineArgs();
+                int i = Array.IndexOf(args, "-lang");
+                return i >= 0 && i + 1 < args.Length ? args[i + 1] : Dir != null ? "ru" : null;
+            }
+        }
+
         private string _dir;
         private readonly HashSet<string> _taken = new HashSet<string>();
         private readonly List<string> _report = new List<string>();
@@ -101,17 +112,17 @@ namespace BankOrBali.View
             string shot = null;
             if (g.Phase == Phase.Scene && sc != null)
             {
-                if (g.S.UpBrief == null && g.S.Coffee && sc.Title.Contains("БРИФИНГ") && !_taken.Contains("briefing-upgrade")) shot = "briefing-upgrade";
+                if (g.S.UpBrief == null && g.S.Coffee && Content.IsTitle(sc.Title, g.C.S["titles"]["brief"]) && !_taken.Contains("briefing-upgrade")) shot = "briefing-upgrade";
                 else if (sc.Popup) shot = "popup-" + (sc.Choices.Count > 1 ? "choice-" : "") + (g.EventToday ?? "talk");
                 else if (sc.Kind == "summary") shot = g.Day == 1 ? "summary" : g.Day == 5 ? "week-summary-1" : null;
-                else if (sc.Title.StartsWith("ИТОГИ НЕДЕЛИ")) shot = "week-summary-" + g.Week;
+                else if (Content.IsTitle(sc.Title, g.C.S["camp"]["week"]["title"])) shot = "week-summary-" + g.Week;
                 else if (sc.Kind == "ending") shot = "ending";
-                else if (sc.Title.Contains("ОБЕД")) shot = g.Day <= 5 ? "lunch-" + g.Day : sc.Choices.Count > 1 ? "lunch-event" : null;
-                else if (sc.Title.StartsWith("ВЕЧЕР")) shot = sc.Choices.Count == 4 ? "evening-pick" : g.Day == 5 ? "friday" : null;
+                else if (Content.IsTitle(sc.Title, g.C.S["lunch"]["title"])) shot = g.Day <= 5 ? "lunch-" + g.Day : sc.Choices.Count > 1 ? "lunch-event" : null;
+                else if (Content.IsTitle(sc.Title, g.C.S["evening"]["title"])) shot = sc.Choices.Count == 4 ? "evening-pick" : g.Day == 5 ? "friday" : null;
                 else if (g.Day == 1) shot = "briefing";
-                else if (sc.Title.Contains("БРИФИНГ") && (g.Day == 2 || g.Day == 6 || g.Day == 7)) shot = "briefing-" + g.Day;
-                else if (g.Day == 20 && sc.Title.Contains("КАБИНЕТ ПАЛЫЧА")) shot = "final";
-                else if (sc.Title.StartsWith("УТРО")) shot = "morning";
+                else if (Content.IsTitle(sc.Title, g.C.S["titles"]["brief"]) && (g.Day == 2 || g.Day == 6 || g.Day == 7)) shot = "briefing-" + g.Day;
+                else if (g.Day == 20 && sc.Title == g.C.S["camp"]["final"]["title"].Str) shot = "final";
+                else if (Content.IsTitle(sc.Title, g.C.S["titles"]["warn"])) shot = "morning";
             }
             else if (g.Phase == Phase.Shift && c != null && c.Visit) shot = "visit";
             else if (g.Phase == Phase.Shift && c != null && !g.Busy)
@@ -151,7 +162,7 @@ namespace BankOrBali.View
                     {
                         g.NewGame(1 + pass * 10 + pick);
                         bool f = (pick + pass) % 2 == 1;
-                        g.CreateHero(f ? "f" : "m", f ? "Александра" : "Александр", "Тестов", f ? "f01" : "m00");
+                        g.CreateHero(f ? "f" : "m", g.C.English ? f ? "Alexandra" : "Alexander" : f ? "Александра" : "Александр", g.C.English ? "Botman" : "Тестов", f ? "f01" : "m00");
                         g.S.Money = pass % 4 == 2 ? 0 : 1000;
                         g.S.Rep = new[] { 90, 20, 50 }[pass % 3];
                         g.S.BossAnswer = answers[pass % 3];
@@ -172,7 +183,7 @@ namespace BankOrBali.View
             for (int i = 0; i < singles; i++)
             {
                 g.NewGame(1 + i);
-                g.CreateHero("f", "Александра", "Тестова", "f01");
+                g.CreateHero("f", g.C.English ? "Alexandra" : "Александра", g.C.English ? "Botman" : "Тестова", "f01");
                 g.LunchSingles()[i]();
                 if (seen.Add(g.Scene.Pic)) yield return LunchShot(root, g.Scene.Pic);
             }
@@ -290,7 +301,7 @@ namespace BankOrBali.View
         private static void Hero(Game g, int seed, bool f)
         {
             g.NewGame(seed);
-            g.CreateHero(f ? "f" : "m", f ? "Александра" : "Александр", "Тестов", f ? "f01" : "m00");
+            g.CreateHero(f ? "f" : "m", g.C.English ? f ? "Alexandra" : "Alexander" : f ? "Александра" : "Александр", g.C.English ? "Botman" : "Тестов", f ? "f01" : "m00");
         }
 
         private IEnumerator LunchShot(GameRoot root, string name)
@@ -317,7 +328,7 @@ namespace BankOrBali.View
                 yield break;
             }
             yield return Shot(root, "title");
-            yield return Check(root, "new", "settings", "quit");
+            yield return Check(root, "new", "settings", "lang", "quit");
             root.OpenSettings(true);
             yield return Shot(root, "settings");
             yield return Check(root, "set-sound", "set-screen", "set-back");
@@ -337,7 +348,7 @@ namespace BankOrBali.View
             _report.Add((root.IntroOn ? "FAIL" : "OK") + " intro: после последнего слайда — анкета");
             yield return Shot(root, "create");
             yield return Check(root, "first", "last", "sign");
-            g.CreateHero("f", "Алёна", "Тучина", "f03");
+            g.CreateHero("f", g.C.English ? "Helen" : "Алёна", g.C.English ? "Cloudy" : "Тучина", "f03");
             var bot = new Bot(g, Bot.Style.Greedy, 7) { Slow = true };
             bool counterChecked = false, sceneChecked = false;
             int frames = 0;

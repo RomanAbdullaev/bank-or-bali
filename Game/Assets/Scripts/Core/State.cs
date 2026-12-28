@@ -131,6 +131,14 @@ namespace BankOrBali.Core
             return sb.Append('}').ToString();
         }
 
+        /// <summary>Тексты, попавшие в сохранение, — на язык игры (сохранение могли начать на другом).</summary>
+        public void Localize(Func<string, string> t)
+        {
+            MemoColor = t(MemoColor); MemoPrevColor = t(MemoPrevColor); LastOp = t(LastOp);
+            MemoStop = MemoStop.Select(t).ToList(); MemoPrevStop = MemoPrevStop?.Select(t).ToList();
+            foreach (var b in Bribes) b.Name = t(b.Name);
+        }
+
         private static string Q(string s)
         {
             var sb = new StringBuilder("\"");

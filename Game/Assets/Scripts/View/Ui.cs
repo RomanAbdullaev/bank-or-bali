@@ -14,6 +14,11 @@ namespace BankOrBali.View
         public Ui(ArtLibrary art) { _art = art; }
         public ArtLibrary Art => _art;
 
+        /// <summary>В английской версии кавычки-ёлочки показываются как “…”; в текстах они остаются «…» — по ним код отличает речь.</summary>
+        public static bool English;
+        public static string Quotes(string s) => English && s != null ? Thousands.Replace(s.Replace('«', '“').Replace('»', '”'), ",") : s;
+        private static readonly System.Text.RegularExpressions.Regex Thousands = new System.Text.RegularExpressions.Regex(@"(?<=(?<![\w.,])\d{1,3}(?: \d{3})*) (?=\d{3}(?!\w))");
+
         public const int Small = 10, Big = 12;
 
         public static Color C(string hex) => ColorUtility.TryParseHtmlString("#" + hex, out var c) ? c : Color.magenta;
@@ -94,7 +99,7 @@ namespace BankOrBali.View
             t.verticalOverflow = VerticalWrapMode.Overflow;
             t.supportRichText = true;
             t.raycastTarget = false;
-            t.text = text;
+            t.text = Quotes(text);
             return t;
         }
 
@@ -125,7 +130,7 @@ namespace BankOrBali.View
             t.horizontalOverflow = HorizontalWrapMode.Wrap;
             var settings = t.GetGenerationSettings(new Vector2(w, 1000));
             settings.scaleFactor = 1;
-            return Mathf.Ceil(_gen.GetPreferredHeight(text ?? "", settings));
+            return Mathf.Ceil(_gen.GetPreferredHeight(Quotes(text) ?? "", settings));
         }
 
         public float Width(string text, bool bold = false)
@@ -135,7 +140,7 @@ namespace BankOrBali.View
             t.horizontalOverflow = HorizontalWrapMode.Overflow;
             var settings = t.GetGenerationSettings(new Vector2(2000, 100));
             settings.scaleFactor = 1;
-            return Mathf.Ceil(_gen.GetPreferredWidth(text ?? "", settings));
+            return Mathf.Ceil(_gen.GetPreferredWidth(Quotes(text) ?? "", settings));
         }
 
         /// <summary>Кнопка-клавиша: спрайт btn-цвет_b4 с «губой» снизу; при нажатии — btn-цвет-p_b4, надпись опускается на 2 px.</summary>
@@ -157,6 +162,7 @@ namespace BankOrBali.View
         public static void SetLabel(Button b, string text)
         {
             var t = b.GetComponentInChildren<Text>(true);
+            text = Quotes(text);
             if (t != null && t.text != text) t.text = text;
         }
 
@@ -184,7 +190,8 @@ namespace BankOrBali.View
 
         public static void SetText(Text t, string s)
         {
-            if (t != null && t.text != (s ?? "")) t.text = s ?? "";
+            s = Quotes(s) ?? "";
+            if (t != null && t.text != s) t.text = s;
         }
 
         public static void Clear(Transform t)

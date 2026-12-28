@@ -25,10 +25,14 @@ namespace BankOrBali.View
             }
         }
 
+        /// <summary>Английская версия: картинка с надписью берётся из «имя-en», остальные — общие (docs/art.md).</summary>
+        [System.NonSerialized] public bool English;
+
         public bool Has(string name) => ByName.ContainsKey(name);
 
         public Sprite Get(string name)
         {
+            if (English && ByName.TryGetValue(name + "-en", out var en)) return en;
             if (ByName.TryGetValue(name, out var sprite)) return sprite;
             Debug.LogWarning("[BankOrBali] Нет спрайта " + name);
             return null;

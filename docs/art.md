@@ -93,4 +93,6 @@ Ark Pixel (OFL, `Game/Assets/Art/Fonts/ArkPixel-OFL.txt`), растр без с�
 
 `python tools/art/make_art.py` → `Game/Assets/Art/Gen/` (≈300 PNG) и `docs/art/palette.hex`; затем в Unity «Bank or Bali → Настроить проект». Суффикс `_bN` в имени — рамка 9-slice в N px. PNG в `Gen/` руками не править — менять скрипты.
 
+Английские надписи: слова — в `tools/art/lang.py`, рисует `BOB_LANG=en python tools/art/make_art.py en` (≈12 минут; часть кат-сцен по имени — `en eve-flood`). Сохраняются только картинки, которые отличаются от русских: `<имя>-en.png`; игра берёт их в английской версии. Запускать после русской генерации; надпись без перевода останавливает скрипт. Слово не влезает — взять короче.
+
 Новый рисунок дизайнера: положить оригинал (8 бит RGB/RGBA, без увеличения — «medium»/«small», а не «upscaled») в `tools/art/hand/faces/<лицо>.png` или `tools/art/hand/scenes/<сцена>.png` и запустить `make_art.py`. Портрет станет `big_<лицо>` (у окошка) и `<лицо>` 40×48; локация — `<сцена>_0` вместо своей (соответствие сцен — `HAND_SCENES` в `make_art.py`). HTML-прототип остаётся со старыми цветами и рисунками.

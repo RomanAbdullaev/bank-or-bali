@@ -9,11 +9,70 @@ namespace BankOrBali.Core
     {
         public readonly JNode G, S, C;
 
-        public Content(string game, string story, string characters)
+        /// <summary>Английская версия: тексты заменены по словарю data/en.json (docs/tech.md «Языки»).</summary>
+        public readonly bool English;
+        private readonly Dictionary<string, string> _toEn = new Dictionary<string, string>(), _toRu = new Dictionary<string, string>();
+
+        /// <param name="en">Словарь data/en.json; нужен и русской версии — перевести сохранение, начатое на английском.</param>
+        public Content(string game, string story, string characters, string en = null, bool english = false)
         {
             G = JNode.Parse(game);
             S = JNode.Parse(story);
             C = characters != null ? JNode.Parse(characters) : default;
+            if (en == null) return;
+            foreach (var kv in JNode.Parse(en)["text"].Fields) { _toEn[kv.Key] = kv.Value.Str; if (!_toRu.ContainsKey(kv.Value.Str)) _toRu[kv.Value.Str] = kv.Key; }
+            // Персонажи записаны «Фамилия Имя», у стойки их зовут «Имя Фамилия»
+            foreach (var ch in C["chars"].Items)
+            {
+                string ru = ch["name"].Str ?? "";
+                if (!_toEn.TryGetValue(ru, out var name)) continue;
+                _toEn[FirstLast(ru)] = name; _toRu[name] = ch["kind"].Str == "Уникальный" ? ru : FirstLast(ru);
+            }
+            English = english;
+            if (!english) return;
+            ToEnglish(G.Raw, null); ToEnglish(S.Raw, null); ToEnglish(C.Raw, ServiceKeys);
+        }
+
+        /// <summary>Поля карточек персонажей, которые сравнивает код: остаются русскими.</summary>
+        public static readonly HashSet<string> ServiceKeys = new HashSet<string>
+        {
+            "kind", "honesty", "gender", "service", "fraud", "temper", "cond", "ref", "note", "notes", "desc", "refText", "homage", "trick", "vis", "look", "alt", "condition",
+        };
+
+        private void ToEnglish(object node, HashSet<string> skip)
+        {
+            if (node is Dictionary<string, object> d)
+                foreach (var k in d.Keys.ToList())
+                {
+                    if (skip != null && skip.Contains(k)) continue;
+                    if (d[k] is string s) { if (_toEn.TryGetValue(s, out var t)) d[k] = t; }
+                    else ToEnglish(d[k], skip);
+                }
+            else if (node is List<object> a)
+                for (int i = 0; i < a.Count; i++)
+                    if (a[i] is string s) { if (_toEn.TryGetValue(s, out var t)) a[i] = t; }
+                    else ToEnglish(a[i], skip);
+        }
+
+        /// <summary>Строка из сохранения — на языке игры: сохранение могли начать на другом.</summary>
+        public string Localize(string s) => s != null && (English ? _toEn : _toRu).TryGetValue(s, out var t) ? t : s;
+        /// <summary>Русское имя: по нему определяется пол клиента.</summary>
+        public string RussianName(string s) => English && s != null && _toRu.TryGetValue(s, out var t) ? t : s;
+
+        /// <summary>Заголовок сцены построен по этому шаблону из данных? Сравнивается начало — до «·» или подстановки.</summary>
+        public static bool IsTitle(string title, JNode template)
+        {
+            string t = template.Str ?? "";
+            int dot = t.IndexOf('·'), hole = t.IndexOf('{');
+            int end = dot > 0 && (hole < 0 || dot < hole) ? dot : hole >= 0 ? hole : t.Length;
+            return end > 0 && title != null && title.StartsWith(t.Substring(0, end), StringComparison.Ordinal);
+        }
+
+        /// <summary>«Фамилия Имя» → «Имя Фамилия».</summary>
+        public static string FirstLast(string name)
+        {
+            var parts = name.Trim().Split(' ');
+            return parts.Length > 1 ? string.Join(" ", parts.Skip(1)) + " " + parts[0] : name;
         }
 
         public JNode N => G["numbers"];

@@ -3,6 +3,7 @@
 import math
 import os
 import random
+import lang
 from pix import Img, load_png, rgb
 
 W, H = 320, 180
@@ -17,13 +18,15 @@ GL = {
     'A': ['0110', '1001', '1111', '1001', '1001'], 'L': ['1000', '1000', '1000', '1000', '1111'],
 }
 
+GL.update(lang.ROWS)
+
 
 def width(text, s=1):
-    return sum((len(GL[c][0]) + 1) * s for c in text) - s
+    return sum((len(GL[c][0]) + 1) * s for c in lang.tr(text)) - s
 
 
 def word(im, text, x, y, c, s=1):
-    for ch in text:
+    for ch in lang.tr(text):
         for gy, row in enumerate(GL[ch]):
             for gx, v in enumerate(row):
                 if v == '1':

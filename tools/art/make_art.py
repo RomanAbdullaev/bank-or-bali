@@ -15,6 +15,7 @@ from pix import Img, PAL, rgb, load_png, shrink  # noqa: E402
 from faces import face, look_random, NAMED, look_from_words  # noqa: E402
 from portraits import portrait  # noqa: E402
 import chars  # noqa: E402
+import lang  # noqa: E402
 import traits  # noqa: E402
 import scenes  # noqa: E402
 import intro  # noqa: E402
@@ -27,7 +28,16 @@ OUT = os.path.join(ROOT, 'Game', 'Assets', 'Art', 'Gen')
 def save(img, name, sub=''):
     d = os.path.join(OUT, sub)
     os.makedirs(d, exist_ok=True)
-    img.save(os.path.join(d, name + '.png'))
+    if not lang.EN:
+        img.save(os.path.join(d, name + '.png'))
+        return
+    ru, en = os.path.join(d, name + '.png'), os.path.join(d, name + '-en.png')
+    if os.path.exists(ru) and load_png(ru).px != [rgb(p) if p is not None else None for p in img.px]:
+        img.save(en)
+    else:
+        for q in (en, en + '.meta'):
+            if os.path.exists(q):
+                os.remove(q)
 
 
 # ================= Фон стойки (320×180, показывается ×2 → 640×360) =================
@@ -548,9 +558,11 @@ TINY = {'К': ('101', '110', '100', '110', '101'),
     'Л': ['0111', '0101', '0101', '0101', '1101'], 'И': ['1001', '1011', '1101', '1001', '1001'], ' ': ['00', '00', '00', '00', '00'],
 }
 
+TINY.update(lang.ROWS)
+
 
 def tiny_text(im, text, x, y, c):
-    for ch in text:
+    for ch in lang.tr(text):
         g = TINY[ch]
         for gy, row in enumerate(g):
             for gx, v in enumerate(row):
@@ -966,17 +978,33 @@ def lunch_shot(job):
     i, skins = job
     for name, f, img in lunch.all_lunch(shots=[lunch.SHOTS[i]], skins=skins):
         save(img, '%s_%d' % (name, f), 'Scenes')
+    return sorted(lang.MISSED)
 
 
 def lunch_art(only=''):
     with multiprocessing.Pool(min(8, os.cpu_count() or 1)) as pool:
-        pool.map(lunch_shot, [(i, k) for i, s in enumerate(lunch.SHOTS) if only in s[0] for k in (lunch.SKINS if s[2] else '1')], chunksize=1)  # каждый тон кожи — отдельно
+        missed = pool.map(lunch_shot, [(i, k) for i, s in enumerate(lunch.SHOTS) if only in s[0] for k in (lunch.SKINS if s[2] else '1')], chunksize=1)  # каждый тон кожи — отдельно
+    assert not any(missed), ('нет перевода надписей', sorted({s for m in missed for s in m}))
     # Тон кожи лица анкеты — в data/game.json: руки героя в кадрах должны совпадать с портретом
     rng = random.Random(42)
     skins = json.load(open(os.path.join(ROOT, 'data', 'game.json'), encoding='utf-8'))['hero']['skins']
     for g in 'mf':
         want = ''.join(str(lk['skin']) for lk in traits.crowd([look_random(rng, g) for _ in range(24)], g))
         assert skins[g] == want, ('hero.skins', g, want)
+
+
+def words():
+    """Английская версия: всё, кроме кат-сцен, где на картинке есть надпись."""
+    save(counter_bg(), 'counter-bg'); props(); posters(); dawn()
+    face3(traits.single(NAMED['npc_tolik'], 'npc_tolik'), 'npc_tolik')  # нашивка «ОХРАНА»
+    drawn = {t for v in HAND_SCENES.values() for t in v} | {f[:-4] for f in os.listdir(os.path.join(HAND, 'scenes'))}
+    for f in range(4):
+        scenes.FRAME = f
+        for name, img in scenes.all_scenes():
+            if name not in drawn:
+                save(img, '%s_%d' % (name, f), 'Scenes')
+    intro.all_intro(save)
+    assert not lang.MISSED, ('нет перевода надписей', sorted(lang.MISSED))
 
 
 def check_palette():
@@ -987,6 +1015,12 @@ def check_palette():
 
 if __name__ == '__main__':
     check_palette()
+    assert lang.EN == (sys.argv[1:2] == ['en']), 'английские надписи: BOB_LANG=en python tools/art/make_art.py en [часть имени]'
+    if lang.EN:  # все картинки, на которых есть слова
+        if not sys.argv[2:]:
+            words()
+        lunch_art(*sys.argv[2:3])
+        sys.exit()
     if sys.argv[1:2] == ['lunch']:  # только кадры кат-сцен; второе слово — часть имени: lunch eve-flood
         lunch_art(*sys.argv[2:3])
         sys.exit()
