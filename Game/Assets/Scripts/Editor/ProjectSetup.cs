@@ -47,6 +47,10 @@ namespace BankOrBali.EditorTools
             PlayerSettings.defaultWebScreenWidth = PixelScreen.Width * 2;
             PlayerSettings.defaultWebScreenHeight = PixelScreen.Height * 2;
 
+            // Direct3D 11 первым: Direct3D 12 занимает на 300 МБ больше памяти, а пиксельному 2D ничего не даёт
+            PlayerSettings.SetUseDefaultGraphicsAPIs(BuildTarget.StandaloneWindows64, false);
+            PlayerSettings.SetGraphicsAPIs(BuildTarget.StandaloneWindows64, new[] { UnityEngine.Rendering.GraphicsDeviceType.Direct3D11, UnityEngine.Rendering.GraphicsDeviceType.Direct3D12 });
+
             // GitHub Pages не отдаёт заголовки сжатия: Gzip + Decompression Fallback.
             PlayerSettings.WebGL.compressionFormat = WebGLCompressionFormat.Gzip;
             PlayerSettings.WebGL.decompressionFallback = true;
@@ -56,6 +60,7 @@ namespace BankOrBali.EditorTools
         private static ArtLibrary BuildArtLibrary()
         {
             AssetDatabase.Refresh();
+            ScenePacks.Sync(); // первым: в конце выгружает из памяти всё незанятое
             var art = AssetDatabase.LoadAssetAtPath<ArtLibrary>(ArtLibraryPath);
             if (art == null)
             {
@@ -64,12 +69,14 @@ namespace BankOrBali.EditorTools
             }
             art.Regular = AssetDatabase.LoadAssetAtPath<Font>("Assets/Art/Fonts/ArkPixel-10.ttf");
             art.Bold = AssetDatabase.LoadAssetAtPath<Font>("Assets/Art/Fonts/ArkPixel-12.ttf");
+            var packed = new System.Collections.Generic.HashSet<string>(ScenePacks.Groups().Values.SelectMany(g => g));
+            art.SceneFrames = packed.Select(Path.GetFileNameWithoutExtension).OrderBy(n => n, System.StringComparer.Ordinal).ToList();
             art.Sprites = AssetDatabase.FindAssets("t:Sprite", new[] { ArtRoot })
-                .Select(AssetDatabase.GUIDToAssetPath).OrderBy(p => p)
+                .Select(AssetDatabase.GUIDToAssetPath).Where(p => !packed.Contains(p)).OrderBy(p => p)
                 .Select(AssetDatabase.LoadAssetAtPath<Sprite>).Where(x => x != null).ToList();
             EditorUtility.SetDirty(art);
             AssetDatabase.SaveAssets();
-            Debug.Log($"[BankOrBali] ArtLibrary: {art.Sprites.Count} спрайтов, шрифты {(art.Regular != null && art.Bold != null ? "есть" : "НЕТ")}");
+            Debug.Log($"[BankOrBali] ArtLibrary: {art.Sprites.Count} спрайтов, кадров сцен в пакетах {art.SceneFrames.Count}, шрифты {(art.Regular != null && art.Bold != null ? "есть" : "НЕТ")}");
             return art;
         }
 

@@ -118,9 +118,10 @@ namespace BankOrBali.Core
             return n;
         }
 
+        /// <summary>Чужое имя того же пола g: «брат» не окажется Лейлой.</summary>
         private string OtherName(string g, string not)
         {
-            var pool = _c.G["names"].Strings().Where(x => x != not).ToList();
+            var pool = _c.G["names"].Strings().Where(x => x != not && GuessGender(_c.RussianName(x)) == g).ToList();
             return _r.Pick(pool);
         }
 
@@ -169,6 +170,9 @@ namespace BankOrBali.Core
             public bool? Corrupt;
             public List<string> Hints;
             public string CharId;
+            /// <summary>Из карточки персонажа: сколько и куда переводит, чей счёт закрывает — чтобы документы не спорили с репликой.</summary>
+            public int Sum;
+            public string Country, Owner;
         }
 
         public Client Make(Spec sp)
@@ -221,8 +225,10 @@ namespace BankOrBali.Core
                     var real = _c.Countries.Where(x => !x.StopCapable).ToList();
                     var fictOk = _c.Countries.Where(x => x.StopCapable && !Rules.Stop.Contains(x.Id)).ToList();
                     var country = sp.Hints == null && fictOk.Count > 0 && _r.Chance(Num2(_c.N["genTricks"]["fictional"])) ? _r.Pick(fictOk) : _r.Pick(real);
+                    if (sp.Country != null) country = _c.CountryByName(sp.Country) ?? country;
                     c.Country = country.Id;
                     c.Amount = Round(1000 + _r.Int(Math.Max(1, Rules.Limit - 1000)), 500);
+                    if (sp.Sum > 0) c.Amount = Math.Min(sp.Sum, Rules.Limit);
                     var f = NewDoc(DocKind.Form, "transfer").Put("name", passName).Put("amount", Txt.Money(c.Amount)).Put("country", country.Name);
                     c.Docs.Add(Signed(f, pass));
                     c.Expected["amount"] = f["amount"];
@@ -234,7 +240,7 @@ namespace BankOrBali.Core
                     var st = NewDoc(DocKind.Statement, "close").Put("name", passName).Put("account", Account()).Put("balance", Txt.Money(_r.Int(50) * 1000 + _r.Int(10) * 100));
                     c.Docs.Add(Signed(st, pass));
                     c.Expected["account"] = st["account"];
-                    if (Rules.Day > 5 && sp.Fraud == null && _r.Chance(0.25)) AddProxy(c, st, false);
+                    if (Rules.Day > 5 && sp.Fraud == null && _r.Chance(0.25)) AddProxy(c, st, false, sp.Owner);
                     c.Expected["name"] = st["name"];
                     break;
                 }
@@ -294,7 +300,7 @@ namespace BankOrBali.Core
             }
 
             if (sp.Fraud != null && IsC2(sp.Svc)) { c.Honest = false; c.Fraud = sp.Fraud; }
-            else if (sp.Fraud != null) ApplyFraud(c, sp.Fraud);
+            else if (sp.Fraud != null) ApplyFraud(c, sp.Fraud, sp);
 
             // Реплики — как genericClient / w1c в прототипе
             var L = _c.G["lines"];
@@ -302,7 +308,7 @@ namespace BankOrBali.Core
             string hello;
             if (sp.Hello != null) hello = sp.Hello + (sp.Svc == "card" && sp.Lesson == null ? " " + colorLine : "");
             else if (IsC2(sp.Svc)) hello = _r.Pick(_c.G["camp"]["hello"][sp.Svc].Strings()).Replace("{amount}", sp.Svc == "deposit" ? Txt.Money(c.Amount) : "");
-            else hello = Txt.Fill(_r.Pick(L["hello"][sp.Svc].Strings()), "color", colorLine, "amount", c.Amount.ToString(), "cur", c.Currency ?? "", "country", c.Country != null ? _c.Country(c.Country).Name : "");
+            else hello = Txt.Fill(_r.Pick(L["hello"][sp.Svc].Strings()), "color", colorLine, "amount", c.Amount.ToString(), "cur", c.Currency ?? "", "country", c.Country != null ? _c.Country(c.Country).Name : "").Replace(" ,", ",").Replace("  ", " "); // у перевода нет валюты
             c.Lines["hello"] = Txt.HeroGender(hello, _s.Hero.Gender);
             c.Authored = sp.Hello != null;
             c.Lines["ask"] = sp.Ask ?? (c.Authored ? _r.Pick(_c.G["smooth"].Strings()) : _r.Pick(L["ask"].Strings()));
@@ -312,15 +318,15 @@ namespace BankOrBali.Core
             return c;
         }
 
-        private void AddProxy(Client c, Doc st, bool expired)
+        private void AddProxy(Client c, Doc st, bool expired, string owner = null)
         {
             var pass = c.Passport;
-            string owner = OtherName(_r.Chance(0.5) ? "m" : "f", pass["name"]);
+            owner = owner ?? OtherName(_r.Chance(0.5) ? "m" : "f", pass["name"]);
             st["name"] = owner;
             c.Docs.Add(NewDoc(DocKind.Proxy, "proxyClose").Put("from", owner).Put("name", pass["name"]).Put("expires", expired ? DateStr(-(5 + _r.Int(200))) : DateStr(20 + _r.Int(300))));
         }
 
-        private void ApplyFraud(Client c, string t)
+        private void ApplyFraud(Client c, string t, Spec sp = null)
         {
             var pass = c.Passport;
             c.Honest = false;
@@ -338,12 +344,12 @@ namespace BankOrBali.Core
                 case "mismatch":
                 {
                     var f = c.Docs.FirstOrDefault(d => d != pass && d.F("name") != null);
-                    if (f != null) { f["name"] = OtherName(c.Gender, pass["name"]); if (c.Service == "close") c.Expected["name"] = f["name"]; }
+                    if (f != null) { f["name"] = pass["name"] != c.Name ? c.Name : OtherName(c.Gender, pass["name"]); if (c.Service == "close") c.Expected["name"] = f["name"]; }
                     break;
                 }
                 case "stoplist":
                 {
-                    var country = _c.Country(_r.Pick(Rules.Stop));
+                    var country = _c.Country(sp?.Country != null && Rules.Stop.Contains(c.Country) ? c.Country : _r.Pick(Rules.Stop));
                     c.Country = country.Id;
                     c.Doc(DocKind.Form)["country"] = country.Name;
                     c.Expected["country"] = country.Name;
@@ -363,7 +369,7 @@ namespace BankOrBali.Core
                 case "poa":
                 {
                     var st = c.Doc(DocKind.Statement);
-                    AddProxy(c, st, true);
+                    AddProxy(c, st, true, sp?.Owner);
                     c.Expected["name"] = st["name"];
                     break;
                 }
@@ -449,6 +455,8 @@ namespace BankOrBali.Core
 
         private bool CondOk(JNode ch)
         {
+            // Клиент из запрещённой страны приходит, только когда она в стоп-листе: иначе отказывать не за что
+            if (ch["trick"].Str == "стоп-лист" && !Rules.Stop.Contains(_c.CountryByName(ch["country"].Str)?.Id)) return false;
             string cond = ch["unique"]["condition"].Str;
             if (string.IsNullOrEmpty(cond) || cond == "нет") return true;
             if (cond == "после звонка начальника") return _s.Flags.Contains("bossCalled");
@@ -489,13 +497,17 @@ namespace BankOrBali.Core
             }
             if (!honest && trick == null) trick = "other";
             var colors = _c.G["cardColors"].Strings();
+            string alt = Line("alt");
             var c = Make(new Spec
             {
-                Svc = svc, Fraud = honest ? null : trick, Name = name, Gender = g, Face = "c_" + ch["id"].Str, Hello = Line("hello"),
+                Sum = ch["amount"].Int, Country = Line("country"), Owner = alt, Pass = trick == "mismatch" && !honest ? alt : null, // чужой паспорт — на имя из карточки
+                Svc = svc, Fraud = honest ? null : trick, Name = name, Gender = g ?? GuessGender(_c.RussianName(name)), Face = "c_" + ch["id"].Str, Hello = Line("hello"),
+                Amount = svc == "exchange" ? ch["amount"].Int : 0,
                 Color = colors.Contains(ch["cardColor"].Str ?? "") ? ch["cardColor"].Str : null,
                 Cur = svc == "exchange" && _c.G["currencies"].Strings().Contains(ch["currency"].Str ?? "") ? ch["currency"].Str : null,
                 Ask = Line("ask"),
             });
+            c.Lines["hello"] = c.Line("hello").Replace("{amount}", Txt.Money(c.Amount));
             OwnLines(c, ch);
             // Хулиган сам предлагает деньги — на второй вопрос
             if (!c.Honest && Line("bribeLine") != null) c.Lines["q2"] = Txt.Genderize(Line("bribeLine"), c.Gender);

@@ -61,6 +61,17 @@ namespace BankOrBali.Core
                     if (has(p + "_0")) return p;
             return has(pic + "_0") ? pic : pic + skin;
         }
+        /// <summary>Чем сегодняшняя дорога на работу отличается от вчерашней: цвет автобуса, пассажиры, люди у банка.
+        /// Числа наборов взаимно простые: соседние дни не совпадают ни в чём, а вся тройка повторится через 210 дней.</summary>
+        public const int WayBuses = 5, WayRiders = 6, WayCrowds = 7;
+        public (int Bus, int Riders, int Crowd) WayToday
+        {
+            get
+            {
+                int s = (int)((uint)S.Seed % 210);
+                return ((S.Day + s) % WayBuses, (S.Day + s / 5) % WayRiders, (S.Day + s / 30) % WayCrowds);
+            }
+        }
         private JNode St => C.S;
         private int Price => C.N["baliPrice"].Int;
 

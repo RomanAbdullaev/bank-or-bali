@@ -107,14 +107,87 @@ namespace BankOrBali.View
 
         private bool DawnOn => _dawnT > 0;
 
-        /// <summary>Наступил следующий день той же игры (не загрузка и не новая игра) — показать рассвет.</summary>
+        // ================= Дорога на работу: дом → автобус → банк (tools/art/shots/way_bus.py) =================
+        private const float WayStep = 0.3f;
+        private const int WayScenes = 3, WaySteps = 8, WayHold = 2; // последний шаг держится дольше
+        private RectTransform _wayRoot;
+        private readonly Image[] _wayPics = new Image[3]; // фон, автобус или люди, герой
+        private float _wayT = -1;
+        private int _wayAt = -1;
+        private bool _wasCreate;
+        public bool WayOn => _wayT >= 0;
+        /// <summary>Идёт утро: рассвет или дорога — экран дня ещё не показан.</summary>
+        private bool MorningOn => DawnOn || WayOn;
+
+        private void BuildWay()
+        {
+            _wayRoot = Ui.Rect("Way", _screen, 0, 0, W, H);
+            _ui.Image("Back", _wayRoot, "pixel", 0, 0, W, H, Ui.Ink, true);
+            for (int i = 0; i < _wayPics.Length; i++) _wayPics[i] = _ui.Image("Pic" + i, _wayRoot, "pixel", (W - 512) / 2, (H - 300) / 2, 512, 300);
+            var skip = _ui.Button("Skip", _wayRoot, "amber", U("skip"), W - 104, H - 26, 96, 20, Ui.Ink, EndWay);
+            _targets["skip"] = (RectTransform)skip.transform;
+            Ui.Show(_wayRoot, false);
+        }
+
+        private void StartWay()
+        {
+            _wayT = 0; _wayAt = -1;
+            foreach (var pic in WayFrame(0, 0)) Art.Preload(pic);
+        }
+        private void EndWay() { if (!WayOn) return; _wayT = -1; Ui.Show(_wayRoot, false); StartFade(); }
+
+        /// <summary>Слои шага 0–7 сцены 0–2: фон, автобус или люди, герой. a — первые четыре шага, b — последние.</summary>
+        private string[] WayFrame(int scene, int step)
+        {
+            var way = Game.WayToday;
+            string at = (scene + 1) + (step < 4 ? "a" : "b"), f = "_" + step % 4, w = "way-bus-";
+            string mid = scene == 0 ? "car-" + at + "-c" + way.Bus : scene == 1 ? "ride-r" + way.Riders : "crowd-p" + way.Crowd;
+            return new[] { w + at + (scene == 1 ? "-c" + way.Bus : "") + f, w + mid + f, Game.HeroPic(w + "hero-" + at, _ui.Has) + f };
+        }
+
+        private void StepWay(float dt)
+        {
+            Ui.Show(_wayRoot, WayOn && !DawnOn);
+            if (!WayOn || DawnOn) return;
+            var kb = Keyboard.current;
+            if (kb != null && !_menuOpen && (kb.spaceKey.wasPressedThisFrame || kb.enterKey.wasPressedThisFrame)) { EndWay(); return; }
+            int per = WaySteps + WayHold, at = (int)(_wayT / WayStep);
+            if (at >= per * WayScenes) { EndWay(); return; }
+            if (at != _wayAt)
+            {
+                if (_wayAt < 0 || at / per != _wayAt / per) StartFade();
+                int step = Mathf.Min(at % per, WaySteps - 1);
+                var pics = WayFrame(at / per, step);
+                for (int i = 0; i < pics.Length; i++) _ui.SetSprite(_wayPics[i], pics[i]);
+                // Следующие четыре шага — заранее, чтобы автобус не дёрнулся
+                int half = at / per * 2 + step / 4 + 1;
+                if (half < WayScenes * 2) foreach (var pic in WayFrame(half / 2, half % 2 * 4)) Art.Preload(pic);
+                if (at % per < WaySteps && step % 2 == 0) _sfx.Play(at / per == 1 && step == 6 ? "drawer" : "steps");
+                _wayAt = at;
+            }
+            if (!_menuOpen) _wayT += dt;
+        }
+
+        /// <summary>Для самопроверки: показать шаг дороги.</summary>
+        public string HoldWay(int scene, int step)
+        {
+            _dawnT = 0; _wayT = (scene * (WaySteps + WayHold) + step + 0.5f) * WayStep; _wayAt = -1;
+            StepWay(0); _fadeT = 0;
+            foreach (var pic in WayFrame(scene, step)) if (!_ui.Has(pic)) return pic;
+            return null;
+        }
+
+        /// <summary>Наступил следующий день той же игры (не загрузка) — рассвет и дорога на работу; в первый день — только дорога.</summary>
         private void WatchDay()
         {
-            if (Game.S == null || Game.Phase == Phase.Title || Game.Phase == Phase.Ended) { _dawnDay = 0; _dawnT = 0; return; }
+            if (Game.S == null || Game.Phase == Phase.Title || Game.Phase == Phase.Ended) { _dawnDay = 0; _dawnT = 0; _wayT = -1; _wasCreate = false; return; }
+            if (Game.Scene != null && Game.Scene.Kind == "create") { _wasCreate = true; _dawnDay = Game.Day; return; }
+            if (_wasCreate) { _wasCreate = false; StartWay(); }
             if (Game.Day == _dawnDay) return;
             bool next = _dawnDay > 0 && Game.Day == _dawnDay + 1;
             _dawnDay = Game.Day;
             if (!next) return;
+            StartWay();
             _dawnT = DawnTime;
             Ui.SetText(_dawnText, Txt.Fill(Content.S["titles"]["dawn"].Str, "n", Game.Day));
             _dawnTag.rectTransform.sizeDelta = new Vector2(_ui.Width(_dawnText.text, true) + 14, 18);
@@ -142,7 +215,7 @@ namespace BankOrBali.View
 
         /// <summary>Для самопроверки (AutoShots): остановить рассвет на доле пути, чтобы снять его.</summary>
         /// <summary>Для самопроверки: снять кадр без растворения.</summary>
-        public void FinishFade() { _dawnT = 0; _fadeT = 0; }
-        public void HoldDawn(float part) { _dawnT = DawnTime * (1 - part); _fadeT = 0; }
+        public void FinishFade() { _dawnT = 0; _wayT = -1; _fadeT = 0; }
+        public void HoldDawn(float part) { _dawnT = DawnTime * (1 - part); _wayT = -1; _fadeT = 0; }
     }
 }

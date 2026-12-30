@@ -31,7 +31,8 @@ namespace BankOrBali.EditorTools
                 scenes = EditorBuildSettings.scenes.Where(s => s.enabled).Select(s => s.path).ToArray(),
                 locationPathName = path,
                 target = target,
-                options = BuildOptions.None,
+                // Кадры кат-сцен без сжатия занимают больше 2 ГБ; LZ4 — без потерь и распаковывается на лету по кускам
+                options = target == BuildTarget.WebGL ? BuildOptions.None : BuildOptions.CompressWithLz4HC,
                 extraScriptingDefines = defines,
             };
             var report = BuildPipeline.BuildPlayer(options);

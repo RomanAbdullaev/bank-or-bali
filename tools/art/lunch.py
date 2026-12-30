@@ -45,11 +45,13 @@ def replace_shots(shots, new):
 
 
 SHOTS = replace_shots(SHOTS, new_shots(f[:-3] for f in os.listdir(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'shots'))
-                                       if f.startswith(('lunch_', 'eve_', 'end_')) and f.endswith('.py')))
+                                       if f.startswith(('lunch_', 'eve_', 'end_', 'way_')) and f.endswith('.py')))
 
 
 def full(im, name):
     """Кадр непрозрачен целиком: дырку игра показала бы пустым фоном."""
+    if any(k in name for k in ('-hero-', '-car-', '-ride-', '-crowd-')):  # верхние слои дороги на работу
+        return im
     assert None not in im.px, 'прозрачные точки в кадре ' + name
     return im
 

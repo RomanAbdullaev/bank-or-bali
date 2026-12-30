@@ -36,7 +36,7 @@ namespace BankOrBali.Core
         /// <summary>Поля карточек персонажей, которые сравнивает код: остаются русскими.</summary>
         public static readonly HashSet<string> ServiceKeys = new HashSet<string>
         {
-            "kind", "honesty", "gender", "service", "fraud", "temper", "cond", "ref", "note", "notes", "desc", "refText", "homage", "trick", "vis", "look", "alt", "condition",
+            "kind", "honesty", "gender", "service", "fraud", "temper", "cond", "ref", "note", "notes", "desc", "refText", "homage", "trick", "vis", "look", "condition",
         };
 
         private void ToEnglish(object node, HashSet<string> skip)

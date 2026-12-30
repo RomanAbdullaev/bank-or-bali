@@ -66,6 +66,7 @@ namespace BankOrBali.View
             var s = sprite != null ? _art.Get(sprite) : null;
             if (img.sprite == s) return;
             img.sprite = s;
+            _art.Shown(img, s);
             img.type = s != null && s.border != Vector4.zero ? UnityEngine.UI.Image.Type.Sliced : UnityEngine.UI.Image.Type.Simple;
             img.pixelsPerUnitMultiplier = 1;
         }

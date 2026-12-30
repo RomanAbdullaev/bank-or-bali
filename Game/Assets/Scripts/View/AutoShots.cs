@@ -350,7 +350,7 @@ namespace BankOrBali.View
             yield return Check(root, "first", "last", "sign");
             g.CreateHero("f", g.C.English ? "Helen" : "Алёна", g.C.English ? "Cloudy" : "Тучина", "f03");
             var bot = new Bot(g, Bot.Style.Greedy, 7) { Slow = true };
-            bool counterChecked = false, sceneChecked = false;
+            bool counterChecked = false, sceneChecked = false, wayChecked = false;
             int frames = 0;
             while (g.Phase != Phase.Ended && g.Phase != Phase.Title && frames++ < 20000)
             {
@@ -376,11 +376,45 @@ namespace BankOrBali.View
                     yield return SoundCheck(root);
                     yield return Check(root, "op:card", "passport:name", "passport:number", "passport:sig", "form:sig", "client", "memo", "menu");
                 }
+                if (!wayChecked && g.Phase == Phase.Scene && g.Scene != null && g.Scene.Kind != "create" && g.Day == 1)
+                {
+                    wayChecked = true;
+                    // Первое утро: дорога на работу начинается сама и сама заканчивается
+                    yield return null;
+                    bool began = root.WayOn;
+                    float from = Time.unscaledTime;
+                    while (root.WayOn && Time.unscaledTime - from < 20) yield return null;
+                    _report.Add($"{(began && !root.WayOn ? "OK" : "FAIL")} way: первое утро, {Time.unscaledTime - from:0.0} с");
+                }
                 if (shot != null)
                 {
                     if (shot == "briefing-2") yield return null;
                     if (shot == "briefing-2")
                         foreach (var part in new[] { 0.1f, 0.5f, 0.95f }) { root.HoldDawn(part); yield return Shot(root, "dawn-" + (int)(part * 100), false); }
+                    if (shot == "briefing-2")
+                    {
+                        for (int k = 0; k < 24; k++)
+                        {
+                            string miss = root.HoldWay(k / 8, k % 8);
+                            if (miss != null) _report.Add("FAIL way: нет картинки " + miss);
+                            if (k % 8 == 0 || k % 8 == 5 || k % 8 == 7) yield return Shot(root, "way-" + (k / 8 + 1) + "-" + k % 8, false);
+                        }
+                        _report.Add(Hit(root, "skip"));
+                        // Следующие дни: другой автобус, другие пассажиры, другие люди у банка
+                        int today = g.S.Day;
+                        for (int d = 1; d <= 20; d++)
+                        {
+                            g.S.Day = d;
+                            for (int k = 0; k < 24; k++)
+                            {
+                                string miss = root.HoldWay(k / 8, k % 8);
+                                if (miss != null) _report.Add("FAIL way: нет картинки " + miss);
+                                if (d >= 3 && d <= 6 && (k == 4 || k == 11 || k == 20)) yield return Shot(root, "way-day" + d + "-" + (k / 8 + 1), false);
+                            }
+                        }
+                        g.S.Day = today;
+                        root.FinishFade();
+                    }
                     yield return Shot(root, shot);
                     // Все советы клиента и поля всех операций: самые длинные тексты стойки
                     if (shot.StartsWith("hint-"))
@@ -398,6 +432,7 @@ namespace BankOrBali.View
             yield return LunchShots(root);
             yield return EveShots(root);
             yield return EndShots(root);
+            _report.Add($"{(root.Art.MaxPacks <= ArtLibrary.KeepPacks ? "OK" : "FAIL")} art: загрузок кадров {root.Art.Loads}, в памяти не больше {root.Art.MaxPacks} пакетов, самая долгая загрузка {root.Art.SlowestLoadMs:0.0} мс");
             File.WriteAllLines(Path.Combine(_dir, "raycast.txt"), _report);
             foreach (var line in _report) Debug.Log("[BankOrBali] " + line);
             yield return new WaitForSeconds(0.3f);

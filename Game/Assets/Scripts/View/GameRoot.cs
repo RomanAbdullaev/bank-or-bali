@@ -84,8 +84,8 @@ namespace BankOrBali.View
         /// <summary>Допечатать текст и доиграть анимации сразу (самопроверка снимает экран без ожидания).</summary>
         public void FinishTyping()
         {
-            _dawnT = 0;
-            Ui.Show(_dawnRoot, false);
+            _dawnT = 0; _wayT = -1;
+            Ui.Show(_dawnRoot, false); Ui.Show(_wayRoot, false);
             _popTyper.Finish();
             _introTyper.Finish();
             if (Game.Scene != null && Game.Scene.Pages.Count > 0)
@@ -130,6 +130,7 @@ namespace BankOrBali.View
             BuildIntro();
             BuildTitle();
             BuildDawn();
+            BuildWay();
             BuildMenu();
             _fade = _ui.Image("Fade", _screen, "pixel", 0, 0, W, H, Ui.Ink);
             // Свой пиксельный курсор поверх всего (системный скрыт): стрелка, рука, кулак, лупа
@@ -174,7 +175,7 @@ namespace BankOrBali.View
             if (!create) _intro = -1;
             Ui.Show(_createRoot, create && !IntroOn);
             Ui.Show(_introRoot, IntroOn);
-            Ui.Show(_sceneRoot, scene && !create && !DawnOn);
+            Ui.Show(_sceneRoot, scene && !create && !MorningOn);
             // Итог дня — на фоне опустевшего рабочего места
             bool atDesk = scene && Game.Scene.Kind == "summary" && Game.Scene.Bg == "counter";
             Ui.Show(_counterRoot, shift || atDesk);
@@ -182,12 +183,13 @@ namespace BankOrBali.View
             _sfx.Ambience(shift && !_menuOpen, Game.Weather);
             _sfx.Music(!shift && !_menuOpen);
             Ui.Show(_popRoot, popup);
-            if (scene && !create && !DawnOn) RefreshScene(dt);
+            if (scene && !create && !MorningOn) RefreshScene(dt);
             if (IntroOn) RefreshIntro(dt); else if (create) RefreshCreate();
             if (shift) RefreshCounter(dt); else ResetClientView(); // после обеда за стойкой не остаётся прежний клиент
             if (popup) RefreshPopup(dt);
             if (Game.Phase == Phase.Title) RefreshTitle(dt);
             StepDawn(dt);
+            StepWay(dt);
             Ui.Show(_menuBtn, Game.Phase != Phase.Title && !create);
             if (_menuOpen) RefreshMenu();
             _tw.Step(dt);

@@ -74,8 +74,15 @@ if ($Command -eq 'build-trial' -and $p.ExitCode -eq 0) {
     $ver = ([regex]::Match((Get-Content "$game\Assets\Scripts\Core\GameVersion.cs" -Raw), 'Value = "([^"]+)"')).Groups[1].Value
     $zip = "$game\Builds\BankOrBali-test-$ver.zip"
     if (Test-Path $zip) { Remove-Item -Force $zip }
-    Get-ChildItem "$game\Builds\Trial" | Where-Object { $_.Name -notlike '*DoNotShip*' -and $_.Name -notlike '*DontShip*' } |
-        Compress-Archive -DestinationPath $zip
+    # Compress-Archive не берёт сборку больше 2 ГБ — пишем архив потоком
+    Add-Type -AssemblyName System.IO.Compression, System.IO.Compression.FileSystem
+    $root = (Resolve-Path "$game\Builds\Trial").Path
+    $arc = [IO.Compression.ZipFile]::Open($zip, 'Create')
+    try {
+        Get-ChildItem $root | Where-Object { $_.Name -notlike '*DoNotShip*' -and $_.Name -notlike '*DontShip*' } | Get-ChildItem -Recurse -File | ForEach-Object {
+            [void][IO.Compression.ZipFileExtensions]::CreateEntryFromFile($arc, $_.FullName, $_.FullName.Substring($root.Length + 1).Replace('\', '/'))
+        }
+    } finally { $arc.Dispose() }
     "Архив для тестировщиков: $zip ($([math]::Round((Get-Item $zip).Length / 1MB)) МБ)"
 }
 "Unity: код выхода $($p.ExitCode), лог $log"
