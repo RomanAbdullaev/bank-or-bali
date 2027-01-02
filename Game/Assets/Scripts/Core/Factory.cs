@@ -240,7 +240,6 @@ namespace BankOrBali.Core
                     var st = NewDoc(DocKind.Statement, "close").Put("name", passName).Put("account", Account()).Put("balance", Txt.Money(_r.Int(50) * 1000 + _r.Int(10) * 100));
                     c.Docs.Add(Signed(st, pass));
                     c.Expected["account"] = st["account"];
-                    if (Rules.Day > 5 && sp.Fraud == null && _r.Chance(0.25)) AddProxy(c, st, false, sp.Owner);
                     c.Expected["name"] = st["name"];
                     break;
                 }
@@ -276,16 +275,12 @@ namespace BankOrBali.Core
                 case "safe":
                 {
                     int box = 100 + _r.Int(400);
-                    // Каждый четвёртый честный приходит по доверенности; подвох «чужие данные» — доверенность на другого
-                    bool proxy = sp.Fraud == "mismatch" || (sp.Fraud == null && _r.Next() < 0.25);
-                    string owner = proxy ? OtherName(_r.Chance(0.5) ? "m" : "f", passName) : passName;
+                    // Подвох «чужие данные» — договор аренды на другого человека
+                    string owner = sp.Fraud == "mismatch" ? OtherName(c.Gender, passName) : passName;
                     int keyBox = sp.Fraud == "key" ? (box + 1 + _r.Int(90)) % 500 + 100 : box;
                     c.Docs.Add(NewDoc(DocKind.Key, "key").Put("box", keyBox.ToString()));
                     c.Docs.Add(NewDoc(DocKind.Contract, "contract").Put("name", owner).Put("box", box.ToString())
                         .Put("expires", sp.Fraud == "contract" ? DateStr(-(5 + _r.Int(90))) : DateStr(30 + _r.Int(300))));
-                    if (proxy)
-                        c.Docs.Add(NewDoc(DocKind.Proxy, "proxySafe").Put("from", owner)
-                            .Put("name", sp.Fraud == "mismatch" ? OtherName(c.Gender, passName) : passName).Put("expires", DateStr(20 + _r.Int(300))));
                     c.Expected["box"] = box.ToString();
                     // Опись: 4 предмета клиента; в ячейке — они и ещё 8 чужих
                     var all = Enumerable.Range(0, _c.G["safeItems"].Count).ToList();
@@ -318,14 +313,6 @@ namespace BankOrBali.Core
             return c;
         }
 
-        private void AddProxy(Client c, Doc st, bool expired, string owner = null)
-        {
-            var pass = c.Passport;
-            owner = owner ?? OtherName(_r.Chance(0.5) ? "m" : "f", pass["name"]);
-            st["name"] = owner;
-            c.Docs.Add(NewDoc(DocKind.Proxy, "proxyClose").Put("from", owner).Put("name", pass["name"]).Put("expires", expired ? DateStr(-(5 + _r.Int(200))) : DateStr(20 + _r.Int(300))));
-        }
-
         private void ApplyFraud(Client c, string t, Spec sp = null)
         {
             var pass = c.Passport;
@@ -344,7 +331,7 @@ namespace BankOrBali.Core
                 case "mismatch":
                 {
                     var f = c.Docs.FirstOrDefault(d => d != pass && d.F("name") != null);
-                    if (f != null) { f["name"] = pass["name"] != c.Name ? c.Name : OtherName(c.Gender, pass["name"]); if (c.Service == "close") c.Expected["name"] = f["name"]; }
+                    if (f != null) { f["name"] = pass["name"] != c.Name ? c.Name : c.Service == "close" && sp?.Owner != null ? sp.Owner : OtherName(c.Gender, pass["name"]); if (c.Service == "close") c.Expected["name"] = f["name"]; }
                     break;
                 }
                 case "stoplist":
@@ -366,13 +353,6 @@ namespace BankOrBali.Core
                     if (c.Service == "deposit") c.Stacks[_r.Int(c.Stacks.Count)].Fake = true;
                     else if (c.Bills.Count > 0) c.Bills[_r.Int(c.Bills.Count)].Fake = true;
                     break;
-                case "poa":
-                {
-                    var st = c.Doc(DocKind.Statement);
-                    AddProxy(c, st, true, sp?.Owner);
-                    c.Expected["name"] = st["name"];
-                    break;
-                }
                 case "blacklist":
                 {
                     var w = c.Doc(DocKind.Wallet);
@@ -427,7 +407,7 @@ namespace BankOrBali.Core
         private static readonly Dictionary<string, string> CharTrick = new Dictionary<string, string>
         {
             { "стоп-лист", "stoplist" }, { "чужой паспорт", "mismatch" }, { "чужое фото", "photo" }, { "просроченный паспорт", "expired" },
-            { "превышен лимит", "limit" }, { "фальшивые купюры", "fake" }, { "просроченная доверенность", "poa" },
+            { "превышен лимит", "limit" }, { "фальшивые купюры", "fake" },
         };
 
         private static readonly Dictionary<string, string> CharSvc = new Dictionary<string, string>
@@ -500,7 +480,7 @@ namespace BankOrBali.Core
             string alt = Line("alt");
             var c = Make(new Spec
             {
-                Sum = ch["amount"].Int, Country = Line("country"), Owner = alt, Pass = trick == "mismatch" && !honest ? alt : null, // чужой паспорт — на имя из карточки
+                Sum = ch["amount"].Int, Country = Line("country"), Owner = alt, Pass = trick == "mismatch" && !honest && svc != "close" ? alt : null, // чужой паспорт — на имя из карточки; у счёта чужая выписка
                 Svc = svc, Fraud = honest ? null : trick, Name = name, Gender = g ?? GuessGender(_c.RussianName(name)), Face = "c_" + ch["id"].Str, Hello = Line("hello"),
                 Amount = svc == "exchange" ? ch["amount"].Int : 0,
                 Color = colors.Contains(ch["cardColor"].Str ?? "") ? ch["cardColor"].Str : null,

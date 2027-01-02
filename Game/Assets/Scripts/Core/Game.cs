@@ -782,7 +782,7 @@ namespace BankOrBali.Core
                 case "expires":
                 {
                     bool bad = Txt.TryDate(d["expires"], out var exp) && exp < Today;
-                    string reason = d.Kind == DocKind.Proxy ? "poa" : d.Kind == DocKind.Contract ? "contract" : "expired";
+                    string reason = d.Kind == DocKind.Contract ? "contract" : "expired";
                     return (bad, reason, "dateOk", "dateBad");
                 }
                 case "country":

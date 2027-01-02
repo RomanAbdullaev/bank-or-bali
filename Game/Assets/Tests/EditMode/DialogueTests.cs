@@ -48,10 +48,25 @@ namespace BankOrBali.Tests
                 var ch = Char(c, id);
                 var who = Day(c, seed).CharClient(ch, Services);
                 Assert.That(who.Doc(DocKind.Statement)["name"], Is.EqualTo(ch["alt"].Str));
-                Assert.That(who.Doc(DocKind.Proxy)["from"], Is.EqualTo(ch["alt"].Str));
-                Assert.That(who.Doc(DocKind.Proxy)["name"], Is.EqualTo(who.Name));
-                Assert.That(who.Expected["name"], Is.EqualTo(ch["alt"].Str));
+                Assert.That((who.Passport["name"], who.Fraud), Is.EqualTo((who.Name, "mismatch")));
             }
+        }
+
+        [Test]
+        public void NobodyBringsAProxy([Values(false, true)] bool en)
+        {
+            var c = Make(en);
+            foreach (var f in new[] { "game.json", "story.json", "characters.json", "en.json" })
+                Assert.That(Regex.IsMatch(Read(f), "доверенност|\"poa\"", RegexOptions.IgnoreCase), Is.False, f);
+            for (int seed = 1; seed <= 120; seed++)
+                foreach (var svc in new[] { "close", "safe" })
+                {
+                    var honest = Day(c, seed, 18).Make(new Factory.Spec { Svc = svc });
+                    Assert.That(honest.Docs.Where(d => d.F("name") != null).Select(d => Txt.Norm(d["name"])).Distinct().Count(), Is.EqualTo(1), svc + " " + seed);
+                    var liar = Day(c, seed, 18).Make(new Factory.Spec { Svc = svc, Fraud = "mismatch" });
+                    Assert.That(liar.Docs.Where(d => d.F("name") != null).Select(d => Txt.Norm(d["name"])).Distinct().Count(), Is.EqualTo(2), svc + " " + seed);
+                    Assert.That(liar.Docs.Count, Is.EqualTo(honest.Docs.Count), svc + " " + seed);
+                }
         }
 
         [Test]

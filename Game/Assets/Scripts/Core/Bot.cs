@@ -195,7 +195,7 @@ namespace BankOrBali.Core
                 case "expired": _g.ClickField(p, "expires"); break;
                 case "mismatch":
                 {
-                    // Чужое имя — в справке, заявлении или доверенности: ищем документ, где ФИО не как в паспорте
+                    // Чужое имя — в справке, заявлении, выписке или договоре: ищем документ, где ФИО не как в паспорте
                     var od = c.Docs.FirstOrDefault(d => d != p && d.F("name") != null && Txt.Norm(d["name"]) != Txt.Norm(p["name"])) ?? Other("name");
                     _g.ClickField(p, "name"); _g.ClickField(od, "name"); break;
                 }
@@ -204,7 +204,6 @@ namespace BankOrBali.Core
                 case "blacklist": _g.ClickField(c.Doc(DocKind.Wallet), "address"); break;
                 case "key": _g.ClickField(c.Doc(DocKind.Key), "box"); _g.ClickField(c.Doc(DocKind.Contract), "box"); break;
                 case "contract": _g.ClickField(c.Doc(DocKind.Contract), "expires"); break;
-                case "poa": _g.ClickField(c.Doc(DocKind.Proxy), "expires"); break;
                 case "color": _g.ClickField(c.Doc(DocKind.Form), "color"); break;
                 case "fake":
                     var bill = c.Bills.FirstOrDefault(b => b.Fake) ?? c.Ejected;

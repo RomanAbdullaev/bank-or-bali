@@ -3,7 +3,7 @@ using System.Linq;
 
 namespace BankOrBali.Core
 {
-    public enum DocKind { Passport, Form, Cash, Statement, Proxy, Certificate, Wallet, Key, Contract }
+    public enum DocKind { Passport, Form, Cash, Statement, Certificate, Wallet, Key, Contract }
 
     /// <summary>Отметка лупы на поле документа.</summary>
     public enum Mark { None, Ok, Bad, Pick }
